@@ -61,6 +61,7 @@ body{
 .card.c-shakai .card-icon{background:#e3f6ea}
 .card.c-rika   .card-icon{background:#e4f4f6}
 .card.c-nnop   .card-icon{background:#fdeef0}
+.card.c-keisan .card-icon{background:#eeecff}
 
 .card h2{font-size:18px;font-weight:800;margin-bottom:4px}
 .card .desc{font-size:12.5px;color:var(--sub);line-height:1.65;margin-bottom:16px;min-height:52px}
@@ -73,6 +74,7 @@ body{
 .card.c-shakai .stat{color:#1f8a4c;background:#e3f6ea}
 .card.c-rika   .stat{color:#0f7c8a;background:#e4f4f6}
 .card.c-nnop   .stat{color:#b03a4a;background:#fdeef0}
+.card.c-keisan .stat{color:#4338ca;background:#eeecff}
 
 .spacer{flex:1}
 
@@ -90,6 +92,7 @@ body{
 .c-shakai .btn{background:linear-gradient(135deg,#34a866,#1f8a4c)}
 .c-rika   .btn{background:linear-gradient(135deg,#18a2ae,#0f7c8a)}
 .c-nnop   .btn{background:linear-gradient(135deg,#d2566c,#a8324a)}
+.c-keisan .btn{background:linear-gradient(135deg,#6d62f0,#4338ca)}
 
 .card .foot-note{margin-top:10px;font-size:10.5px;color:#9aa0ab;line-height:1.6;text-align:center}
 
@@ -148,15 +151,29 @@ body{
     <div class="card c-nnop">
       <div class="card-icon">📐</div>
       <h2>NNOP算数</h2>
-      <p class="desc">麻布中NNオープン模試の算数（第1〜5回・夏期そっくり）を、回・分野・全体正答率で絞って出題。数値は毎回変わります。</p>
+      <p class="desc">麻布中NNオープン模試の算数（第1〜5回・夏期そっくり・予想①②）を、回・分野・全体正答率で絞って出題。数値は毎回変わります。</p>
       <div class="stat-row">
-        <span class="stat">6回分 95問</span>
+        <span class="stat">8回分 126問</span>
         <span class="stat">分野×難度</span>
         <span class="stat">数値ランダム</span>
       </div>
       <div class="spacer"></div>
       <a href="/nnop/" class="btn">テストを開く</a>
       <p class="foot-note">苦手分野をねらって練習できます</p>
+    </div>
+
+    <div class="card c-keisan">
+      <div class="card-icon">✏️</div>
+      <h2>計算・逆算トレーニング</h2>
+      <p class="desc">□を求める逆算を中心に、合不合判定テストと同じ形の計算を数値を変えて出題。解答には「外からはがす順」の途中式つき。</p>
+      <div class="stat-row">
+        <span class="stat">1枚6問×2日分</span>
+        <span class="stat">整数→小数・分数</span>
+        <span class="stat">✗は翌日・1週間後に復習</span>
+      </div>
+      <div class="spacer"></div>
+      <a href="/keisan/" class="btn">テストを開く</a>
+      <p class="foot-note">毎回ちがう数・答えはきれいな数</p>
     </div>
 
   </div>
