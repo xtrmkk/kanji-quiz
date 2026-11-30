@@ -508,7 +508,7 @@ function make1(t, def, lv, rnd){
     const chunk = top.side === 'L' ? top.n.l : top.n.r;
     hint = `まず ${H(chunk)} ＝ <span class="hbox"></span> を出そう`;
   }
-  return { q: `${H(b.T)} ＝ ${numH(b.rhs, b.rhsS)}`, qt: `${Tx(b.T)}=${numT(b.rhs, b.rhsS)}`, ans: b.X.v,
+  return { q: `${H(b.T)} ＝ ${numH(b.rhs, b.rhsS)}`, qt: `${Tx(b.T)}=${numT(b.rhs, b.rhsS)}`, ans: b.X.v, rhsH: numH(b.rhs, b.rhsS),
     aH: ansH(b.X.v), aT: autoT(b.X.v), steps: st.lines, stepsT: st.tl, hint };
 }
 

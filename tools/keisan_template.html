@@ -43,6 +43,9 @@ summary{font-size:14px;font-weight:800;cursor:pointer}
 .gb .mk{font-weight:800;color:#1f8a4c;margin-right:4px}
 .gb.x{background:#fde8eb;border-color:#f3b6bf}
 .gb.x .mk{color:var(--red)}
+.cz{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin:4px 0}
+.cz .chip{padding:4px 10px;font-size:12px}
+input[type=number]{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;width:5em}
 table.st{border-collapse:collapse;font-size:12.5px;margin:6px 0;width:100%}
 table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
 .bar{height:9px;border-radius:5px;background:#eef0f5;overflow:hidden;min-width:80px}
@@ -51,13 +54,19 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
 /* ── 用紙 ── */
 #paper{padding:10px 0 40px}
 .page{width:190mm;height:277mm;margin:10px auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:0;display:flex;flex-direction:column;overflow:hidden}
-.ph{display:flex;align-items:flex-end;gap:10px;border-bottom:.6mm solid #222;padding:0 1mm 2mm;height:20mm}
-.ph .tt{font-size:19px;font-weight:800;letter-spacing:.02em}
+.ph{display:flex;align-items:flex-end;gap:10px;border-bottom:.6mm solid #222;padding:0 1mm 2mm;height:23mm}
+.ph .tt{font-size:17px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.ph .dy,.ph .ck,.ph .dt,.ph .rt{white-space:nowrap}
 .ph .dt{font-size:11px;color:#333;margin-left:6px}
 .ph .dy{font-size:13px;font-weight:800;border:.4mm solid #222;border-radius:1.5mm;padding:0 2mm;margin-left:4px}
 .ph .rt{margin-left:auto;text-align:right;font-size:11px;line-height:1.7}
 .ph .cd{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;letter-spacing:.06em}
 .ph .nmf{display:inline-block;width:34mm;border-bottom:.3mm solid #333;margin-left:2mm}
+.ph .tm{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
+.ph .ck{font-size:12px;font-weight:800;color:#fff;background:#222;border-radius:1.5mm;padding:.3mm 2mm;margin-left:4px}
+.ken{font-size:11px;color:#333;border-top:.2mm dashed #999;margin-top:1.5mm;padding-top:1.2mm;display:flex;flex-wrap:wrap;align-items:center;gap:0 3px}
+.ken b{font-size:10px;color:#fff;background:#555;border-radius:1mm;padding:0 1.2mm}
+.kc{font-size:9.5px;color:#fff;background:#555;border-radius:2mm;padding:0 1.5mm}
 .ph .sc{display:inline-block;width:14mm;border-bottom:.3mm solid #333;margin:0 1mm}
 .grid{flex:1;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(5,1fr);border-left:.3mm solid #999;margin-top:2mm}
 .cell{border-right:.3mm solid #999;border-bottom:.3mm solid #999;border-top:.3mm solid #999;margin-top:-.3mm;padding:2.5mm 3mm;display:flex;flex-direction:column;min-height:0}
@@ -128,6 +137,11 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
     <button class="chip" data-days="2">2日分（2枚）</button>
   </div>
 
+  <div class="row"><span class="lbl">確認テスト</span>
+    <button class="chip" data-chk="1">週1回、自動で入れる（ヒントなし・時間をはかる）</button>
+    <button class="chip" data-chk="0">入れない</button>
+  </div>
+
   <div class="row" style="margin-top:12px">
     <button class="btn main" id="bMake">テストを作る</button>
     <button class="btn" id="bAns">解答を表示</button>
@@ -135,7 +149,7 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
     <span class="note" id="total"></span>
   </div>
   <div class="msg" id="msg"></div>
-  <p class="note">印刷は「印刷する」ボタンで。印刷したときだけ、この端末に記録が残ります（解答を表示したまま・解き直し用紙は残しません）。1枚5問＝1日分・目安10分。2日分なら2枚目は明日の日付で刷ります。採点は1枚ずつ。</p>
+  <p class="note">印刷は「印刷する」ボタンで。印刷したときだけ、この端末に記録が残ります（解答を表示したまま・解き直し用紙は残しません）。1枚5問＝1日分。時間の目安は、まず10〜12分以内で全問正解、慣れたら6〜8分（検算ふくむ）。2日分なら2枚目は明日の日付で刷ります。採点は1枚ずつ。</p>
 
   <div class="row">
     <span class="lbl">前と同じ</span>
@@ -147,12 +161,14 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
     <summary>採点する（✗だけタップ）</summary>
     <div class="row"><select id="gsel"></select></div>
     <div class="gbtns" id="gbtns"></div>
+    <div class="row"><span class="lbl">かかった時間</span><input type="number" id="gmin" min="1" max="60" step="0.5" placeholder="分"> 分（用紙に本人が書いた時間）</div>
+    <div id="gcause"></div>
     <div class="row">
       <button class="btn main" id="bSave">採点を保存</button>
       <button class="btn" id="bRedo">✗だけの解き直し用紙</button>
       <button class="btn red" id="bSkip">この用紙は解かなかった</button>
     </div>
-    <p class="note">保存すると、✗の問題と同じ形を<b>翌日と1週間後</b>に数値を変えて出します。</p>
+    <p class="note">✗の問題は、わかれば原因を1つ選んでください（わからなければ選ばなくてよい）。保存すると、✗の形を<b>翌日と1週間後</b>に数値を変えて出します。</p>
     <table class="st" id="stats"></table>
     <div class="row">
       <button class="btn" id="bExp">記録を書き出す</button>
@@ -184,10 +200,12 @@ const PRESETS = {
 };
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-let opt = { n: null, hint: 1, rv: 1, days: 2, preset: 'std' };   // n は印刷1回ぶんの合計
+let opt = { n: null, hint: 1, rv: 1, days: 2, chk: 1, preset: 'std' };   // n は印刷1回ぶんの合計
 let CUR = null;          // 画面のテスト {sheets:[{code, d, day, items:[{t,lv,s,rv?}], hint}], redo}
 let ansShown = false;
-let gradeSel = null, gradeW = new Set();
+let gradeSel = null, gradeW = new Set(), gradeC = {};
+const CAUSES = [['conv', '小数・分数の変換'], ['dir', '逆算の向き・順番'], ['calc', '計算・約分'], ['copy', '写しまちがい'], ['unk', 'わからない']];
+const CNAME = Object.fromEntries(CAUSES);
 
 /* ── 保存 ── */
 function load(){ try { const h = JSON.parse(localStorage.getItem(KEY) || 'null'); if(h && Array.isArray(h.tests)) return h; } catch(e){} return { tests: [] }; }
@@ -208,7 +226,7 @@ function presetNow(){
   }
   return '';
 }
-function loadOpt(){ try { const o = JSON.parse(localStorage.getItem(OKEY) || 'null'); if(o && o.n && o.v === 4) opt = Object.assign(opt, o); } catch(e){} if(!opt.n) opt.n = presetN('std', opt.days); }
+function loadOpt(){ try { const o = JSON.parse(localStorage.getItem(OKEY) || 'null'); if(o && o.n && o.v === 4) opt = Object.assign(opt, o, { chk: o.chk === undefined ? 1 : o.chk }); } catch(e){} if(!opt.n) opt.n = presetN('std', opt.days); }
 function saveOpt(){ try { localStorage.setItem(OKEY, JSON.stringify({ ...opt, v: 4 })); } catch(e){} }
 
 function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -281,7 +299,13 @@ function buildTest(){
   items.forEach((it, i) => per[i % days].push(it));
   const base = codeOf(seed);
   const sheets = per.map((its, j) => ({ code: days > 1 ? `${base}-${j + 1}` : base, d: addDays(today(), j), day: days > 1 ? j + 1 : 0, items: its, hint: opt.hint }));
-  return { sheets, nrev: rev.length };
+  // 週1回の確認テスト：直近7日に印刷した確認テストがなければ、最後の1枚をヒントなしの確認テストにする
+  let chk = false;
+  if(opt.chk){
+    const since = addDays(today(), -6);
+    if(!load().tests.some(t => t.chk && t.d >= since)){ const last = sheets[sheets.length - 1]; last.chk = true; last.hint = 0; chk = true; }
+  }
+  return { sheets, nrev: rev.length, chk };
 }
 
 /* ── 用紙 ── */
@@ -299,23 +323,27 @@ function sheetHtml(sh){
   const pages = [];
   for(let i = 0; i < P.length; i += PER_PAGE) pages.push(P.slice(i, i + PER_PAGE).map((p, j) => [p, i + j]));
   const title = CUR.redo ? '計算・逆算トレーニング（解き直し）' : '計算・逆算トレーニング';
-  const day = sh.day ? `<span class="dy">${sh.day}日目</span>` : '';
+  const day = (sh.day ? `<span class="dy">${sh.day}日目</span>` : '') + (sh.chk && !CUR.redo ? '<span class="ck">確認テスト</span>' : '');
+  const kc = kenIdx(sh, P);
   const head = (pi) => `<div class="ph"><span class="tt">${title}</span>${day}<span class="dt">${CUR.redo ? '印刷日 ' + jdate(today()) : jdate(sh.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>
-    <div class="rt"><div class="cd">${sh.code}${CUR.redo ? '-R' : ''}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.length}</div></div></div>`;
+    <div class="rt"><div class="cd">${sh.code}${CUR.redo ? '-R' : ''}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.length}</div><div>かかった時間<span class="tm"></span>分</div></div></div>`;
   return pages.map((pg, pi) => `<div class="page">${head(pi)}<div class="grid">${
-    pg.map(([p, i]) => cellHtml(p, i, sh.items[i], sh.hint)).join('') +
+    pg.map(([p, i]) => cellHtml(p, i, sh.items[i], sh.hint, i === kc)).join('') +
     Array.from({ length: PER_PAGE - pg.length }, () => '<div class="cell empty"></div>').join('')
   }</div></div>`).join('');
 }
-function cellHtml(p, i, it, hintOn){
+// 検算の欄をつける問題：その用紙のいちばん後ろの逆算（ふつうは逆算3段以上）
+function kenIdx(sh, P){ for(let i = P.length - 1; i >= 0; i--) if(P[i].kind.startsWith('inv')) return i; return -1; }
+function cellHtml(p, i, it, hintOn, ken){
   const isInv = p.kind.startsWith('inv');
   const steps = ansShown ? p.steps.map(s => `<div class="sl">${s}</div>`).join('') : '';
   const hint = (hintOn && p.hint) ? `<div class="hint">${p.hint}</div>` : '';
   return `<div class="cell">
-    <div class="ch"><span class="qn">問${i + 1}</span><span class="kd">${KNAME[p.kind]}</span>${it.rv ? '<span class="rv">復習</span>' : ''}<span class="mkbox"></span></div>
+    <div class="ch"><span class="qn">問${i + 1}</span><span class="kd">${KNAME[p.kind]}</span>${it.rv ? '<span class="rv">復習</span>' : ''}${ken ? '<span class="kc">検算する</span>' : ''}<span class="mkbox"></span></div>
     <div class="qx">${p.q}</div>${hint}
     <div class="work">${steps}</div>
     <div class="ab"><span>${isInv ? '□＝' : '答え'}</span><span class="abox">${ansShown ? p.aH : ''}</span></div>
+    ${ken ? `<div class="ken"><b>検算</b> □に自分の答えを入れて左の式を計算すると <span class="hbox"></span> ＝ ${p.rhsH} になった？（ならなければ見直す）</div>` : ''}
   </div>`;
 }
 
@@ -333,18 +361,20 @@ function drawKinds(){
   document.querySelectorAll('[data-hint]').forEach(b => b.classList.toggle('on', +b.dataset.hint === opt.hint));
   document.querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', +b.dataset.rv === opt.rv));
   document.querySelectorAll('[data-days]').forEach(b => b.classList.toggle('on', +b.dataset.days === opt.days));
+  document.querySelectorAll('[data-chk]').forEach(b => b.classList.toggle('on', +b.dataset.chk === opt.chk));
 }
 function syncAns(){ document.getElementById('bAns').textContent = ansShown ? '解答をかくす' : '解答を表示'; }
 function make(){
   CUR = buildTest(); ansShown = false; syncAns(); renderPaper();
-  say(CUR.nrev ? `今日の復習を ${CUR.nrev}問 入れました（「復習」の印。前に✗だった形を、数値を変えて出しています）。` : '');
+  say((CUR.nrev ? `今日の復習を ${CUR.nrev}問 入れました（「復習」の印。前に✗だった形を、数値を変えて出しています）。` : '') +
+      (CUR.chk ? `${CUR.sheets.length > 1 ? '2枚目' : 'この用紙'}は週1回の<b>確認テスト</b>です（ヒントなし。時間をはかって、手伝わずに解かせてください）。` : ''));
 }
 function printNow(){
   if(!CUR) make();
   if(!ansShown && !CUR.redo){
     const H = load();
     let add = 0;
-    for(const sh of CUR.sheets) if(!H.tests.some(t => t.code === sh.code)){ H.tests.push({ code: sh.code, d: sh.d, hint: sh.hint, items: sh.items }); add++; }
+    for(const sh of CUR.sheets) if(!H.tests.some(t => t.code === sh.code)){ H.tests.push({ code: sh.code, d: sh.d, hint: sh.hint, chk: !!sh.chk, items: sh.items }); add++; }
     if(add){ save(H); drawGrade(); drawKinds(); }
   }
   window.print();
@@ -353,7 +383,7 @@ function useCode(){
   const c = document.getElementById('code').value.trim().toUpperCase().replace(/\s/g, '').replace(/^K?-?/, 'K-').replace(/-R$/, '');
   const t = load().tests.find(x => x.code === c);
   if(!t){ say(`${c} の記録はこの端末にありません（印刷した端末で開くか、「記録を読みこむ」で入れてください）。`); return; }
-  CUR = { sheets: [{ code: t.code, d: t.d, day: +((/-(\d)$/.exec(t.code) || [])[1] || 0), items: t.items, hint: t.hint }] }; ansShown = false; syncAns(); renderPaper(); say(`${t.code}（${jdate(t.d)}印刷）を出しました。`);
+  CUR = { sheets: [{ code: t.code, d: t.d, day: +((/-(\d)$/.exec(t.code) || [])[1] || 0), items: t.items, hint: t.hint, chk: t.chk }] }; ansShown = false; syncAns(); renderPaper(); say(`${t.code}（${jdate(t.d)}印刷）を出しました。`);
 }
 
 /* ── 採点 ── */
@@ -361,12 +391,19 @@ function drawGrade(){
   const H = load(), sel = document.getElementById('gsel');
   const list = H.tests.slice().reverse();
   if(!list.length){ sel.innerHTML = '<option>まだ印刷した用紙がありません</option>'; gradeSel = null; drawGB(); drawStats(); return; }
-  if(!gradeSel || !list.some(t => t.code === gradeSel)){ const g = H.tests.find(t => !t.gd) || list[0]; gradeSel = g.code; gradeW = new Set(g.w || []); }
-  sel.innerHTML = list.map(t => `<option value="${t.code}" ${t.code === gradeSel ? 'selected' : ''}>${t.code}　${jdate(t.d)}　${t.items.length}問　${t.gd ? `採点済（✗${(t.w || []).length}）` : '採点待ち'}</option>`).join('');
+  if(!gradeSel || !list.some(t => t.code === gradeSel)){ const g = H.tests.find(t => !t.gd) || list[0]; pickGrade(g); }
+  sel.innerHTML = list.map(t => `<option value="${t.code}" ${t.code === gradeSel ? 'selected' : ''}>${t.code}${t.chk ? '（確認）' : ''}　${jdate(t.d)}　${t.items.length}問　${t.gd ? `採点済（✗${(t.w || []).length}）` : '採点待ち'}</option>`).join('');
   drawGB(); drawStats();
+}
+function pickGrade(t){
+  gradeSel = t ? t.code : null; gradeW = new Set((t && t.w) || []); gradeC = { ...((t && t.c) || {}) };
+  const m = document.getElementById('gmin'); if(m) m.value = (t && t.min) || '';
 }
 function drawGB(){
   const t = load().tests.find(x => x.code === gradeSel);
+  const w = [...gradeW].sort((a, b) => a - b);
+  document.getElementById('gcause').innerHTML = t && w.length ? w.map(i => `<div class="cz"><b>問${i + 1}</b>${
+    CAUSES.map(([k, nm]) => `<button class="chip ${gradeC[i] === k ? 'on' : ''}" data-ci="${i}" data-c="${k}">${nm}</button>`).join('')}</div>`).join('') : '';
   document.getElementById('gbtns').innerHTML = t ? t.items.map((it, i) =>
     `<button class="gb ${gradeW.has(i) ? 'x' : ''}" data-i="${i}"><span class="mk">${gradeW.has(i) ? '✗' : '○'}</span>問${i + 1} ${KNAME[KG.TPL[it.t].kind]}</button>`).join('') : '';
 }
@@ -374,6 +411,8 @@ function saveGrade(){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
   if(!t) return;
   t.w = [...gradeW].sort((a, b) => a - b); t.gd = t.gd || today();
+  t.c = {}; for(const i of t.w) if(gradeC[i]) t.c[i] = gradeC[i];
+  const m = parseFloat(document.getElementById('gmin').value); if(m > 0) t.min = m; else delete t.min;
   save(H); drawGrade(); drawKinds();
   say(`${t.code} の採点を保存しました（${t.items.length - t.w.length}/${t.items.length}）。` + (t.w.length ? '✗の形は、翌日と1週間後に数値を変えて出します。' : ''));
 }
@@ -392,15 +431,40 @@ function skip(){
   H.tests.splice(i, 1); save(H); gradeSel = null; drawGrade(); drawKinds();
 }
 function drawStats(){
-  const H = load(), by = {};
+  const H = load(), by = {}, inv = { hint: [], nohint: [], chk: [] }, causes = {};
   for(const k of KG.KINDS) by[k.key] = [];
-  for(const t of H.tests){ if(!t.gd) continue; const w = new Set(t.w || []); t.items.forEach((it, i) => by[KG.TPL[it.t].kind].push({ ok: !w.has(i), lv: it.lv })); }
-  const rows = KINDS.map(k => {
-    const a = by[k.key].slice(-20), ok = a.filter(x => x.ok).length;
-    const pct = a.length ? Math.round(ok / a.length * 100) : 0;
-    return `<tr><td>${k.name}</td><td style="width:45%"><div class="bar"><i style="width:${pct}%"></i></div></td><td>${a.length ? `${ok}/${a.length}（${pct}%）` : 'まだ'}</td></tr>`;
-  }).join('');
-  document.getElementById('stats').innerHTML = `<tr><td colspan="3" class="note">種類ごとの正解（直近20問）</td></tr>` + rows;
+  const graded = H.tests.filter(t => t.gd);
+  for(const t of graded){
+    const w = new Set(t.w || []);
+    t.items.forEach((it, i) => {
+      const kind = KG.TPL[it.t].kind, ok = !w.has(i);
+      by[kind].push({ ok });
+      if(kind.startsWith('inv')) inv[t.chk ? 'chk' : t.hint ? 'hint' : 'nohint'].push({ ok });
+    });
+  }
+  for(const t of graded.slice(-20)) for(const i of (t.w || [])) { const c = (t.c || {})[i] || 'none'; causes[c] = (causes[c] || 0) + 1; }
+  const bar = (a, n) => { const x = a.slice(-n), ok = x.filter(y => y.ok).length, pct = x.length ? Math.round(ok / x.length * 100) : 0;
+    return `<td style="width:42%"><div class="bar"><i style="width:${pct}%"></i></div></td><td>${x.length ? `${ok}/${x.length}（${pct}%）` : 'まだ'}</td>`; };
+  let h = `<tr><td colspan="3" class="note"><b>種類ごとの正解</b>（直近20問）</td></tr>` +
+    KINDS.map(k => `<tr><td>${k.name}</td>${bar(by[k.key], 20)}</tr>`).join('') +
+    `<tr><td colspan="3" class="note" style="padding-top:10px"><b>逆算の正解：ヒントあり・なしを分けて</b>（直近20問。目安は確認テストで20問中19問）</td></tr>` +
+    `<tr><td>練習（ヒントあり）</td>${bar(inv.hint, 20)}</tr><tr><td>練習（ヒントなし）</td>${bar(inv.nohint, 20)}</tr><tr><td><b>確認テスト</b></td>${bar(inv.chk, 20)}</tr>`;
+  // 時間（直近10枚）
+  const tm = graded.filter(t => t.min > 0).slice(-10);
+  if(tm.length){
+    const mx = Math.max(12, ...tm.map(t => t.min));
+    const sorted = tm.map(t => t.min).sort((a, b) => a - b), med = sorted[Math.floor((sorted.length - 1) / 2)];
+    h += `<tr><td colspan="3" class="note" style="padding-top:10px"><b>かかった時間</b>（直近${tm.length}枚。真ん中の値 ${med}分・いちばん遅い ${sorted[sorted.length - 1]}分。目安：まず10〜12分以内、慣れたら6〜8分）</td></tr>` +
+      tm.map(t => `<tr><td>${t.d.slice(5).replace('-', '/')}${t.chk ? ' 確認' : ''}</td><td><div class="bar"><i style="width:${Math.round(t.min / mx * 100)}%;background:${t.min > 12 ? '#d6243a' : t.min > 8 ? '#e0a030' : '#4f9d6b'}"></i></div></td><td>${t.min}分（${t.items.length - (t.w || []).length}/${t.items.length}）</td></tr>`).join('');
+  }
+  // ミスの原因（直近20枚）
+  const nc = Object.values(causes).reduce((a, b) => a + b, 0);
+  if(nc){
+    h += `<tr><td colspan="3" class="note" style="padding-top:10px"><b>ミスの原因</b>（直近20枚の✗ ${nc}問）</td></tr>` +
+      CAUSES.concat([['none', '選ばなかった']]).filter(([k]) => causes[k]).map(([k, nm]) =>
+        `<tr><td>${nm}</td><td><div class="bar"><i style="width:${Math.round(causes[k] / nc * 100)}%;background:#d6243a"></i></div></td><td>${causes[k]}問</td></tr>`).join('');
+  }
+  document.getElementById('stats').innerHTML = h;
 }
 function exp(){
   const blob = new Blob([JSON.stringify({ subj: 'keisan', ...load() }, null, 1)], { type: 'application/json' });
@@ -418,7 +482,7 @@ function imp(f){
         if(!t.code || !Array.isArray(t.items) || !t.items.every(it => KG.TPL[it.t])) continue;
         const o = have.get(t.code);
         if(!o){ H.tests.push(t); add++; }
-        else if(t.gd && !o.gd){ o.w = t.w; o.gd = t.gd; add++; }
+        else if(t.gd && !o.gd){ o.w = t.w; o.gd = t.gd; o.c = t.c; o.min = t.min; add++; }
       }
       H.tests.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
       save(H); drawGrade(); drawKinds(); say(`記録を ${add}件 読みこみました。`);
@@ -435,13 +499,15 @@ document.addEventListener('click', e => {
   else if(b.dataset.hint !== undefined){ opt.hint = +b.dataset.hint; saveOpt(); drawKinds(); if(CUR){ CUR.sheets.forEach(sh => sh.hint = opt.hint); renderPaper(); } }
   else if(b.dataset.days){ const pn = presetNow(); opt.days = +b.dataset.days; if(pn) opt.n = presetN(pn, opt.days); saveOpt(); drawKinds(); }
   else if(b.dataset.rv !== undefined){ opt.rv = +b.dataset.rv; saveOpt(); drawKinds(); }
-  else if(b.dataset.i !== undefined){ const i = +b.dataset.i; gradeW.has(i) ? gradeW.delete(i) : gradeW.add(i); drawGB(); }
+  else if(b.dataset.i !== undefined){ const i = +b.dataset.i; if(gradeW.has(i)){ gradeW.delete(i); delete gradeC[i]; } else gradeW.add(i); drawGB(); }
+  else if(b.dataset.ci !== undefined){ const i = +b.dataset.ci; gradeC[i] = gradeC[i] === b.dataset.c ? undefined : b.dataset.c; if(!gradeC[i]) delete gradeC[i]; drawGB(); }
+  else if(b.dataset.chk !== undefined){ opt.chk = +b.dataset.chk; saveOpt(); drawKinds(); }
 });
 document.getElementById('bMake').onclick = make;
 document.getElementById('bAns').onclick = () => { if(!CUR) return; ansShown = !ansShown; syncAns(); renderPaper(); };
 document.getElementById('bPrint').onclick = printNow;
 document.getElementById('bCode').onclick = useCode;
-document.getElementById('gsel').onchange = e => { gradeSel = e.target.value; const t = load().tests.find(x => x.code === gradeSel); gradeW = new Set((t && t.w) || []); drawGB(); };
+document.getElementById('gsel').onchange = e => { pickGrade(load().tests.find(x => x.code === e.target.value)); drawGB(); };
 document.getElementById('bSave').onclick = saveGrade;
 document.getElementById('bRedo').onclick = redo;
 document.getElementById('bSkip').onclick = skip;
