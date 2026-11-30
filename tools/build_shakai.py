@@ -111,7 +111,7 @@ FIGS = {
   'q224_industry':58,'q238_distmap':70,'q239_map7':50,'q242_dentou':64,'q254_kougai':40,
   # 地理（第7節 貿易・交通・通信・世界地理）
   'q275_ports':34,'q279_shinkansen':44,'q284_highway':48,'q285_ships':22,'q286_container':36,
-  'q291_worldmap':46,'q295_asia':40,'q297_asiamap':42,'q299_asiamap2':36,'q302_europemap':40,'q305_americamap':58,
+  'q291_worldmap':46,'q295_asia':40,'q297_asiamap':42,'q299_asiamap2':36,'q302_europemap':52,'q305_americamap':58,
   # 古代
   'q310':20,'q311':22,'q313':20,'q314':24,'q318':20,'q328':34,'q331':20,
   'q338':20,'q344':22,'q354':30,'q362':22,'q367':20,'q369':34,
