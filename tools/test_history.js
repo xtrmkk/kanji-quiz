@@ -4,7 +4,8 @@
    ・テストを作るたびに番号（例 S-7KQ2M）を決めて、用紙に番号と印刷日を刷る。
    ・印刷したときだけ「出した」とみなし、出した問題の並びをこの端末のブラウザに残す
      （localStorage の <科目>.tests）。解答を表示したままの印刷と、解き直し用紙は残さない。
-   ・操作画面で、印刷したテストを選んで1問ずつ ○ → ✗ → △ とタップして採点を保存する。
+   ・操作画面で、印刷したテストを選んで1問ずつ ○ → ✗ → △ とタップして採点する。
+     タップするたびにその場で保存する（保存ボタンの押し忘れを防ぐ）。全問○の用紙だけは「全問○で採点する」を押す。
        △ は「正解だけど自信がない・小問の一部がちがう」。予定の上では ✗ と同じあつかい。
    ・問題ごとに「次に出す日」を決める（ライトナー方式。日付は印刷日＝解いた日で数える）
        ✗・△ ……… 箱0にもどし、翌日に出す
@@ -321,7 +322,10 @@ function makeHist(o){
             return `<button class="gq ${m}" onclick="HIST.flip('${esc(k)}')">${lab}</button>`;
           }).join('')
         + `</div><div class="gsum">○ ${r.ids.length - nx - nt}　✗ ${nx}　△ ${nt}　（${r.ids.length}問中）</div>`
-        + `<div class="gbtns"><button class="hbtn main" onclick="HIST.saveGrade()">採点を保存する</button>`
+        + (r.w ? `<div class="hinfo gsaved">✓ 採点は自動で保存されています（タップするたびに保存）</div>`
+               : `<div class="hinfo">✗・△ をタップすると、その場で採点が保存されます。</div>`)
+        + `<div class="gbtns">`
+        + (!r.w ? `<button class="hbtn main" onclick="HIST.saveGrade()">全問○で採点する</button>` : '')
         + (r.w && (r.w.length || (r.t || []).length)
             ? `<button class="hbtn" onclick="HIST.redoWrong('${r.code}')">✗・△ の解き直し用紙を作る</button>` : '')
         + `<button class="hbtn" onclick="HIST.redo('${r.code}')">このテストをもう一度出す</button></div>`
@@ -359,7 +363,7 @@ function makeHist(o){
   function flip(k){
     const m = gradeMark.get(k);
     if(!m) gradeMark.set(k, 'x'); else if(m === 'x') gradeMark.set(k, 't'); else gradeMark.delete(k);
-    draw();
+    saveGrade();   // 保存ボタンを押し忘れても採点が残るよう、タップのたびに保存する
   }
   function saveGrade(){
     const h = load(), r = h.find(x => x.code === gradeSel);
@@ -479,6 +483,7 @@ i.b.pend{background:#f6c26b}i.b.new{background:#e9ecf1}
 .htag{font-size:11.5px;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .htag.pend{background:#fff4e5;color:#b7791f}.htag.ok{background:#e6f6ec;color:#2f855a}
 .gbox{margin-top:12px;padding:12px;border:1.5px solid ${o.color};border-radius:11px;background:#fff}
+.gsaved{color:#2f855a;font-weight:700}
 .gtitle{font-size:13.5px;font-weight:700;color:#2d3748}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-top:10px}
 .gq{padding:8px 2px;border:1.5px solid #cbd5e0;border-radius:8px;background:#fff;font-size:13px;
