@@ -279,10 +279,16 @@ function niceConst(v, lv){
   return decOk(v) || fracOk(v);
 }
 // 途中で出てくる数（刷らないが、子どもが書く）
+// GEN=2（2026-11-30〜）：分子が3けたの分数（803/60 など）は途中に出さない。
+//   入試の逆算の途中は 5/6・7/8・21/8 くらいの数。記録に残った古い用紙（g なし）は GEN=1 のまま作り直す
+let GEN = 2;
 function niceMid(v, lv){
   if(!pos(v)) return false;
   if(lv === 'int') return v.d === 1n && num(v) <= 2000;
-  return v.d <= 60n && num(v) < 1000;
+  if(GEN < 2) return v.d <= 60n && num(v) < 1000;
+  if(v.d === 1n) return num(v) <= 300;
+  if(decOk(v)) return true;
+  return v.d <= 40n && v.n <= 150n;
 }
 
 // 候補の数
@@ -644,13 +650,14 @@ function buildDist(type, rnd){
      q / qt   問題（画面用HTML／検算用の文字列。逆算は「式=右辺」、順算は「式=□」）
      ans      答え（分数）、aH 答えの表示、aT 検算用の答えの文字列
      steps    解答の途中式（HTMLの行）、hint 最初のまとまり（逆算2段以上） */
-function make(t, lv, seed){
+function make(t, lv, seed, g){
+  GEN = g || 1;
   const def = TPL[t];
   if(!def) throw new Error('ひな形がない: ' + t);
   for(let bump = 0; bump < 20; bump++){
     const rnd = mulberry32((seed + bump * 0x9E3779B1) | 0);
     const p = make1(t, def, lv, rnd);
-    if(p){ p.t = t; p.kind = def.kind; p.lv = lv; p.s = seed; return p; }
+    if(p){ p.t = t; p.kind = def.kind; p.lv = lv; p.s = seed; p.g = GEN; return p; }
   }
   throw new Error('問題を作れなかった: ' + t + ' ' + lv + ' ' + seed);
 }
@@ -717,7 +724,7 @@ function fixed(tpl, vals, rhs, rhsS){
   return { T, q: Tx(T) + '=' + numT(rhs, rhsS), ans: st.ans, tl: st.tl };
 }
 
-const API = { R, add, sub, mul, div, eq, decStr, decDigits, mulberry32, KINDS, TPL, make, fixed, numH, autoH };
+const API = { GEN_NOW: 2, R, add, sub, mul, div, eq, decStr, decDigits, mulberry32, KINDS, TPL, make, fixed, numH, autoH };
 if(typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.KG = API;
 })(typeof window !== 'undefined' ? window : this);
@@ -833,7 +840,7 @@ function buildTest(){
     }
     for(const r of mine) items.push({ t: r.t, lv: r.lv, rv: r.rv });
   }
-  items.forEach((it, i) => it.s = itemSeed(seed, i));
+  items.forEach((it, i) => { it.s = itemSeed(seed, i); it.g = KG.GEN_NOW; });
   // 日ごとに配る（種類の順に交互に配るので、どの日も同じような内わけになる）
   const days = Math.max(1, Math.min(opt.days, items.length));
   const per = Array.from({ length: days }, () => []);
@@ -850,7 +857,7 @@ function buildTest(){
 }
 
 /* ── 用紙 ── */
-function probs(T){ return T.items.map(it => KG.make(it.t, it.lv, it.s)); }
+function probs(T){ return T.items.map(it => KG.make(it.t, it.lv, it.s, it.g)); }
 function renderPaper(){
   const box = document.getElementById('paper');
   if(!CUR){ box.innerHTML = ''; return; }

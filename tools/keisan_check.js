@@ -77,6 +77,14 @@ const boxes = s => (s.match(/□/g) || []).length;
 let fail = 0;
 function bad(msg){ fail++; if(fail <= 30) console.error('✗', msg); }
 
+// 途中の数の重さ（生成側とは別に書く）：整数300まで／小数2けた（8分の1の仲間は3けた）／分母40まで・分子150まで
+function midOk(v){
+  if(v.q === 1n) return v.p <= 300n;
+  let d = v.q, t2 = 0, t5 = 0;
+  while(d % 2n === 0n){ d /= 2n; t2++; } while(d % 5n === 0n){ d /= 5n; t5++; }
+  if(d === 1n && Math.max(t2, t5) <= 3) return true;
+  return v.q <= 40n && v.p <= 150n;
+}
 function checkProblem(p){
   const tag = `${p.t}/${p.lv}/${p.s}`;
   const ans = lit(p.aT);
@@ -106,6 +114,8 @@ function checkProblem(p){
         if(vals[j - 1] && vals[j] && !vals[j - 1].same(vals[j])) bad(`${tag} 途中式がちがう ${line}`);
       }
       last = vals[vals.length - 1];
+      // 新しい用紙（g=2）の逆算は、途中に分子3けたの分数（803/60 など）を出さない
+      if(p.g >= 2 && p.lv !== 'int' && p.kind.startsWith('inv') && last && !midOk(last)) bad(`${tag} 途中の数が重い ${line}`);
     } catch(e){ bad(`${tag} 途中式 ${e.message} ${line}`); }
   }
   if(p.stepsT.length && last && !last.same(ans)) bad(`${tag} 途中式の最後が答えでない`);
@@ -115,7 +125,7 @@ function checkProblem(p){
 /* 1. 乱数でたくさん作る */
 const N = +(process.argv[2] || 600);
 const count = {};
-for(const t of Object.keys(G.TPL)){
+for(const g of [1, 2]) for(const t of Object.keys(G.TPL)){
   const def = G.TPL[t];
   const lvs = def.kind.startsWith('inv') ? ['int', 'frac'] : ['frac'];
   for(const lv of lvs){
@@ -123,15 +133,15 @@ for(const t of Object.keys(G.TPL)){
     for(let i = 0; i < N; i++){
       const seed = (i * 2654435761 + 12345) >>> 0;
       let p;
-      try { p = G.make(t, lv, seed); } catch(e){ bad(`${t}/${lv}/${seed} ${e.message}`); continue; }
+      try { p = G.make(t, lv, seed, g); } catch(e){ bad(`${t}/${lv}/${seed} ${e.message}`); continue; }
       checkProblem(p);
       seen.add(p.qt);
       if(i < 20){
-        const p2 = G.make(t, lv, seed);
+        const p2 = G.make(t, lv, seed, g);
         if(p2.qt !== p.qt || p2.aT !== p.aT) bad(`${t}/${lv}/${seed} 同じたねで別の問題になった`);
       }
     }
-    count[t + '/' + lv] = seen.size;
+    count[t + '/' + lv + '/g' + g] = seen.size;
     if(seen.size < Math.min(N, 40) * 0.5) bad(`${t}/${lv} 問題の種類が少なすぎる（${seen.size}種）`);
   }
 }

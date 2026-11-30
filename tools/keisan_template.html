@@ -304,7 +304,7 @@ function buildTest(){
     }
     for(const r of mine) items.push({ t: r.t, lv: r.lv, rv: r.rv });
   }
-  items.forEach((it, i) => it.s = itemSeed(seed, i));
+  items.forEach((it, i) => { it.s = itemSeed(seed, i); it.g = KG.GEN_NOW; });
   // 日ごとに配る（種類の順に交互に配るので、どの日も同じような内わけになる）
   const days = Math.max(1, Math.min(opt.days, items.length));
   const per = Array.from({ length: days }, () => []);
@@ -321,7 +321,7 @@ function buildTest(){
 }
 
 /* ── 用紙 ── */
-function probs(T){ return T.items.map(it => KG.make(it.t, it.lv, it.s)); }
+function probs(T){ return T.items.map(it => KG.make(it.t, it.lv, it.s, it.g)); }
 function renderPaper(){
   const box = document.getElementById('paper');
   if(!CUR){ box.innerHTML = ''; return; }
