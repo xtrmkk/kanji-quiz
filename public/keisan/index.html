@@ -703,10 +703,13 @@ const PER_PAGE = 5;   // 1枚＝1日分
 const KINDS = KG.KINDS.filter(k => k.key !== 'inv1');
 const KNAME = Object.fromEntries(KG.KINDS.map(k => [k.key, k.name]));
 const KEX = { conv: '1.55＝31/20 など', fwd: '分配法則・分数小数', inv1: '数−□・数÷□ など', inv2: 'k×(□−k÷k) など', inv3: '合判そっくりの形' };
-// 1日分（5問）の内わけ。2日分のときは、これを2日に分けて出す（変換と順算は日ごとに交代）
+// 印刷1回ぶんの内わけ（日数ごと）。1日5問
+//   おすすめ   … 変換か順算を1日1問（日ごとに交代）＋逆算2段＋逆算3段以上
+//   入試そっくり … 合判と同じく、順算1問＋逆算4問を毎日（変換は合判の計算に出ないので入れない）
+//                  1日分は逆算4問とも3段以上（おすすめの1日分と区別するため）
 const PRESETS = {
-  std:   { n: { conv: 0.5, fwd: 0.5, inv2: 1.5, inv3: 2.5 }, hint: 1 },
-  exam:  { n: { conv: 0, fwd: 0.5, inv2: 1, inv3: 3.5 }, hint: 0 },
+  std:  { hint: 1, n: { 1: null, 2: { conv: 1, fwd: 1, inv2: 3, inv3: 5 } } },
+  exam: { hint: 0, n: { 1: { conv: 0, fwd: 1, inv2: 0, inv3: 4 }, 2: { conv: 0, fwd: 2, inv2: 2, inv3: 6 } } },
 };
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
@@ -719,13 +722,23 @@ let gradeSel = null, gradeW = new Set();
 function load(){ try { const h = JSON.parse(localStorage.getItem(KEY) || 'null'); if(h && Array.isArray(h.tests)) return h; } catch(e){} return { tests: [] }; }
 function save(h){ try { localStorage.setItem(KEY, JSON.stringify(h)); } catch(e){ say('この端末に保存できませんでした（プライベートモードなど）。'); } }
 function presetN(p, days){
-  const n = {}; for(const [k, v] of Object.entries(PRESETS[p].n)) n[k] = Math.round(v * days);
-  // 1日5問をこえたら、順算→変換の順にへらす（1日分のときは変換だけ入る）
-  for(const k of ['fwd', 'conv']) while(Object.values(n).reduce((a, b) => a + b, 0) > PER_PAGE * days && n[k] > 0) n[k]--;
-  return n;
+  const n = PRESETS[p].n[days];
+  if(n) return { ...n };
+  // おすすめの1日分：変換と順算を日ごとに交代させる（日付の偶数・奇数で決める）
+  const odd = Math.floor(Date.now() / 864e5) % 2 === 1;
+  return { conv: odd ? 1 : 0, fwd: odd ? 0 : 1, inv2: 1, inv3: 3 };
 }
-function loadOpt(){ try { const o = JSON.parse(localStorage.getItem(OKEY) || 'null'); if(o && o.n && o.v === 3) opt = Object.assign(opt, o); } catch(e){} if(!opt.n) opt.n = presetN('std', opt.days); }
-function saveOpt(){ try { localStorage.setItem(OKEY, JSON.stringify({ ...opt, v: 3 })); } catch(e){} }
+// いまの数が、どの「おまかせ」と同じか（同じなら、そのボタンに色をつける）
+function presetNow(){
+  for(const p of Object.keys(PRESETS)){
+    const n = presetN(p, opt.days), alt = p === 'std' && opt.days === 1 ? { ...n, conv: n.fwd, fwd: n.conv } : null;
+    const same = m => KINDS.every(k => (m[k.key] || 0) === (opt.n[k.key] || 0));
+    if(same(n) || (alt && same(alt))) return p;
+  }
+  return '';
+}
+function loadOpt(){ try { const o = JSON.parse(localStorage.getItem(OKEY) || 'null'); if(o && o.n && o.v === 4) opt = Object.assign(opt, o); } catch(e){} if(!opt.n) opt.n = presetN('std', opt.days); }
+function saveOpt(){ try { localStorage.setItem(OKEY, JSON.stringify({ ...opt, v: 4 })); } catch(e){} }
 
 function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function addDays(s, n){ const [y, m, d] = s.split('-').map(Number); const t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
@@ -844,7 +857,8 @@ function drawKinds(){
   const days = Math.max(1, Math.min(opt.days, tot));
   document.getElementById('total').textContent = `全${tot}問（${days}日分・1日${Math.ceil(tot / days)}問）` + (opt.rv && pv ? `・今日の復習 ${Math.min(pv, 2)}問をふくむ` : '');
   document.getElementById('bMake').disabled = tot === 0;
-  document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === opt.preset));
+  const pn = presetNow();
+  document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === pn));
   document.querySelectorAll('[data-hint]').forEach(b => b.classList.toggle('on', +b.dataset.hint === opt.hint));
   document.querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', +b.dataset.rv === opt.rv));
   document.querySelectorAll('[data-days]').forEach(b => b.classList.toggle('on', +b.dataset.days === opt.days));
@@ -947,8 +961,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.k){ opt.n[b.dataset.k] = Math.max(0, Math.min(24, opt.n[b.dataset.k] + +b.dataset.d)); opt.preset = ''; saveOpt(); drawKinds(); }
   else if(b.dataset.preset){ const p = PRESETS[b.dataset.preset]; opt.n = presetN(b.dataset.preset, opt.days); opt.hint = p.hint; opt.preset = b.dataset.preset; saveOpt(); drawKinds(); }
-  else if(b.dataset.hint !== undefined){ opt.hint = +b.dataset.hint; opt.preset = ''; saveOpt(); drawKinds(); if(CUR){ CUR.sheets.forEach(sh => sh.hint = opt.hint); renderPaper(); } }
-  else if(b.dataset.days){ opt.days = +b.dataset.days; if(opt.preset) opt.n = presetN(opt.preset, opt.days); saveOpt(); drawKinds(); }
+  else if(b.dataset.hint !== undefined){ opt.hint = +b.dataset.hint; saveOpt(); drawKinds(); if(CUR){ CUR.sheets.forEach(sh => sh.hint = opt.hint); renderPaper(); } }
+  else if(b.dataset.days){ const pn = presetNow(); opt.days = +b.dataset.days; if(pn) opt.n = presetN(pn, opt.days); saveOpt(); drawKinds(); }
   else if(b.dataset.rv !== undefined){ opt.rv = +b.dataset.rv; saveOpt(); drawKinds(); }
   else if(b.dataset.i !== undefined){ const i = +b.dataset.i; gradeW.has(i) ? gradeW.delete(i) : gradeW.add(i); drawGB(); }
 });
