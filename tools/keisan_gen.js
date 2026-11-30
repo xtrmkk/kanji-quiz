@@ -277,8 +277,17 @@ function buildInv(tpl, lv, rnd, minNonInt){
     for(const l of ks){ const key = l.v.n + '/' + l.v.d; if(seen.has(key)) dup = true; seen.add(key); }
     if(seen.has(v.n + '/' + v.d)) continue;   // 右辺が式の中の数と同じ
     if(dup && rnd() < 0.85) continue;
-    for(const l of ks) l.s = lv === 'int' ? 'int' : styleFor(l.v, rnd);
-    return { T, X, rhs: v, rhsS: lv === 'int' ? 'int' : styleFor(v, rnd) };
+    if(lv === 'int'){ for(const l of ks) l.s = 'int'; return { T, X, rhs: v, rhsS: 'int' }; }
+    // 2段以上は、合判と同じく小数と分数（帯分数）の両方が式に入るものだけ（易しすぎる問題をさける）
+    let rhsS, mixOk = minNonInt < 2;
+    for(let t = 0; t < 12; t++){
+      for(const l of ks) l.s = styleFor(l.v, rnd);
+      rhsS = styleFor(v, rnd);
+      const st = ks.map(l => l.s).concat([rhsS]);
+      if(minNonInt < 2 || (st.includes('dec') && (st.includes('frac') || st.includes('mixed')))){ mixOk = true; break; }
+    }
+    if(!mixOk) continue;
+    return { T, X, rhs: v, rhsS };
   }
   return null;
 }
@@ -453,8 +462,9 @@ function make(t, lv, seed){
 }
 function make1(t, def, lv, rnd){
   if(def.kind === 'conv'){
-    const d = pick(rnd, [2, 4, 5, 8, 8, 20, 20, 25, 40]);
-    let n; do { n = ri(rnd, 1, d - 1); } while(gcd(BigInt(n), BigInt(d)) !== 1n);
+    // 0.5・0.25 のようなすぐ分かるものは出さない（1.55＝1 11/20、0.375＝3/8 のような形）
+    const d = pick(rnd, [8, 8, 20, 20, 25, 40]);
+    let n; do { n = ri(rnd, 1, d - 1); } while(gcd(BigInt(n), BigInt(d)) !== 1n || (d === 20 && n % 5 === 0));
     const v = R(ri(rnd, 0, 3) * d + n, d);
     if(def.conv === 'd2f'){
       const fs = v.n > v.d ? 'mixed' : 'frac';
