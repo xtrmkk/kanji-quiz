@@ -69,6 +69,7 @@ table.st td.src{color:var(--sub);font-size:11px}
 .ph .rt{margin-left:auto;text-align:right;font-size:11px;line-height:1.7;white-space:nowrap}
 .ph .cd{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
 .ph .nmf{display:inline-block;width:28mm;border-bottom:.3mm solid #333;margin-left:2mm}
+.ph .tm{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
 .ph .sc{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
 .cells{flex:1;min-height:0;display:flex;flex-direction:column;gap:3mm;margin-top:3mm}
 .cell{flex:1;min-height:0;border:.3mm solid #999;padding:3mm 3.5mm;display:flex;flex-direction:column;overflow:hidden;position:relative}
@@ -147,7 +148,7 @@ table.st td.src{color:var(--sub);font-size:11px}
     <button class="chip" data-nw="3">3問</button>
     <button class="chip" data-nw="99">制限なし</button>
   </div>
-  <p class="note">選んだ範囲に「今日の解き直し」が問題数より多くあるときは、予定日の早いものから出します（残りは次の日に）。新しい問題は上限まで。それでも問題数に足りない分は、予定前の練習で埋めます（それもなければ、用紙の問題数が少なくなります）。予定前の練習は、○なら予定は変わらず、✗・△なら翌日から解き直しになります。新しい問題は、6つの単元が順番になるように（出した数の少ない単元から。割合と比は弱点の食塩水から）出します。</p>
+  <p class="note">選んだ範囲に「今日の解き直し」が問題数より多くあるときは、予定日の早いものから出します（残りは次の日に）。新しい問題は上限まで。それでも問題数に足りない分は、予定前の練習で埋めます（それもなければ、用紙の問題数が少なくなります）。予定前の練習は、○なら予定は変わらず、✗・△なら翌日から解き直しになります。新しい問題は、節をランダムに選び（節の中は例題 → 同じ型の確認問題の順）、弱点の節（食塩水・速さと、ここ60日に✗・△が多い節）ほど出やすくします。</p>
   <div class="row" style="margin-top:12px">
     <button class="btn main" id="bMake">今日の用紙を作る</button>
     <button class="btn" id="bAns">解答を表示</button>
@@ -6360,21 +6361,38 @@ function poolInfo(){
     early: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due > t0; }).sort(byDue) };
 }
 // 新しい問題を、単元が交互になるように（出した数の少ない単元から、原本の順に）
-function pickFresh(left, n, S){
-  const out = [], used = {};
-  for(const u of SG.UNITS) used[u.key] = SG.ORDER.filter(t => unitOf(t) === u.key && (S[t].started || S[t].pend)).length;
-  left = left.slice();
-  while(out.length < n && left.length){
-    const units = SG.UNITS.map(u => u.key).filter(k => left.some(t => unitOf(t) === k));
-    const k = units.sort((a, b) => used[a] - used[b])[0], i = left.findIndex(t => unitOf(t) === k);
-    const t = left.splice(i, 1)[0]; out.push(t); used[unitOf(t)]++;
+// 弱点の重み：はじめから分かっている弱点（食塩水＝濃度は3倍、速さの節は2倍）＋ここ60日に✗・△だった問題の数×2
+const BASE_W = { ns: 3 };
+for(const sc of ((SG.UNITS.find(u => u.key === 'hayasa') || {}).secs || [])) BASE_W[sc] = 2;
+function secMiss(){
+  const H = load(), since = addDays(today(), -60), m = {};
+  for(const T of H.tests){
+    if(!T.gd || T.gd < since) continue;
+    T.items.forEach((it, i) => { const r = (T.r || {})[i] || []; if(SG.TPL[it.t] && r.some(x => x && x !== 'o')){ const sc = SG.TPL[it.t].sec; m[sc] = (m[sc] || 0) + 1; } });
+  }
+  return m;
+}
+const secWeight = (sc, miss) => (BASE_W[sc] || 1) + 2 * (miss[sc] || 0);
+// 新しい問題：節を重みつきのランダムで選び、節の中は原本の順（例題 → 同じ型の確認問題）
+function pickFresh(left, n){
+  const out = [], miss = secMiss(), pool = left.slice();
+  while(out.length < n && pool.length){
+    const heads = new Map();
+    for(const t of pool){ const sc = SG.TPL[t].sec; if(!heads.has(sc)) heads.set(sc, t); }
+    // 同じ用紙の中では、なるべくちがう節から
+    let secs = [...heads.keys()].filter(sc => !out.some(t => SG.TPL[t].sec === sc));
+    if(!secs.length) secs = [...heads.keys()];
+    const ws = secs.map(sc => secWeight(sc, miss)), tot = ws.reduce((x, y) => x + y, 0);
+    let r = Math.random() * tot, k = 0;
+    while(k < secs.length - 1 && r >= ws[k]){ r -= ws[k]; k++; }
+    const t = heads.get(secs[k]); out.push(t); pool.splice(pool.indexOf(t), 1);
   }
   return out;
 }
 function buildTest(){
   const P = poolInfo(), N = opt.n, S = P.S;
   const items = P.rev.slice(0, N).map(t => ({ t, k: 'rv', n: S[t].streak + 1 }));
-  const fr = pickFresh(P.fresh, Math.min(opt.nw, N - items.length), S);
+  const fr = pickFresh(P.fresh, Math.min(opt.nw, N - items.length));
   items.push(...fr.map(t => ({ t, k: 'nw' })));
   for(const t of P.early){ if(items.length >= N) break; items.push({ t, k: 'ex' }); }
   const seed = rnd32() & 0x1FFFFFF;
@@ -6390,7 +6408,7 @@ function sheetHtml(T){
   const pages = [];
   for(let i = 0; i < P.length; i += 2) pages.push([i, i + 1].filter(j => j < P.length));
   const head = pi => `<div class="ph"><span class="tt">算数スタンダード</span><span class="dt">${jdate(T.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>
-    <div class="rt"><div class="cd">${T.code}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.reduce((a, p) => a + p.subs.length, 0)}</div></div></div>`;
+    <div class="rt"><div class="cd">${T.code}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.reduce((a, p) => a + p.subs.length, 0)}</div><div>かかった時間<span class="tm"></span>分</div></div></div>`;
   return pages.map((pg, pi) => `<div class="page">${head(pi)}<div class="cells">${
     pg.map(i => cellHtml(P[i], i, T.items[i])).join('') + (pg.length < 2 ? '<div class="cell empty"></div>' : '')
   }</div></div>`).join('');
@@ -6522,7 +6540,7 @@ function drawGrade(){
   box.innerHTML = list.slice(0, 30).map(t => {
     let tag = '<span class="htag pend">採点待ち</span>';
     if(t.gd){ const ok = t.items.filter((it, i) => ((t.r || {})[i] || []).every(x => x === 'o')).length; tag = `<span class="htag ok">○${ok}/${t.items.length}</span>`; }
-    return `<button class="hrow${t.code === gradeSel ? ' on' : ''}" data-code="${t.code}"><span class="hc">${t.code}</span><span class="hd">${md(t.d)}</span><span class="ht">${t.items.length}問</span>${tag}</button>`;
+    return `<button class="hrow${t.code === gradeSel ? ' on' : ''}" data-code="${t.code}"><span class="hc">${t.code}</span><span class="hd">${md(t.d)}</span><span class="ht">${t.items.length}問${t.min ? `・${t.min}分` : ''}</span>${tag}</button>`;
   }).join('');
   drawGItems();
 }
@@ -6534,7 +6552,8 @@ function drawGItems(){
     return `<div class="gitem"><div class="gh">問${i + 1}　${SG.TPL[it.t].name}${it.k === 'rv' ? `（解き直し ${it.n}回目）` : it.k === 'nw' ? '（新しい問題）' : ''}</div><div class="gbtns">${
       p.subs.map((_, j) => { const v = t.gd ? (r[j] || 'o') : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="mk">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
     }</div></div>`;
-  }).join('') + (t.gd ? `<p class="note">${jdate(t.gd)}に採点。</p>` : '<p class="note">まだ採点していません。まちがえた小問をタップしてください（タップしなかった小問は○）。</p>');
+  }).join('') + `<div class="row"><span class="lbl">かかった時間</span><input type="number" id="gmin" min="1" max="300" step="1" value="${t.min || ''}" placeholder="分" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;width:5em"> 分（用紙に書いた時間。${t.items.length}問なら1問あたり約${t.min ? Math.round(t.min / t.items.length) : '－'}分）</div>`
+    + (t.gd ? `<p class="note">${jdate(t.gd)}に採点。</p>` : '<p class="note">まだ採点していません。まちがえた小問をタップしてください（タップしなかった小問は○）。</p>');
 }
 function tap(i, j){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
@@ -6546,6 +6565,13 @@ function tap(i, j){
   else { r[j] = 'x'; }
   t.gd = t.gd || today();
   save(H); drawGrade(); drawStatus();
+}
+function saveMin(v){
+  const H = load(), t = H.tests.find(x => x.code === gradeSel);
+  if(!t) return;
+  const m = parseInt(v, 10);
+  if(m > 0) t.min = m; else delete t.min;
+  save(H); drawGrade();
 }
 function allOk(){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
@@ -6574,7 +6600,7 @@ function imp(f){
         if(!t.code || !Array.isArray(t.items) || !t.items.every(it => SG.TPL[it.t])) continue;
         const o = have.get(t.code);
         if(!o){ H.tests.push(t); add++; }
-        else if(t.gd && !o.gd){ o.r = t.r; o.gd = t.gd; add++; }
+        else if(t.gd && !o.gd){ o.r = t.r; o.gd = t.gd; if(t.min) o.min = t.min; add++; }
       }
       H.tests.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
       save(H); drawGrade(); drawStatus(); say(`記録を ${add}件 読みこみました。`);
@@ -6597,6 +6623,7 @@ document.getElementById('bPrint').onclick = printNow;
 document.getElementById('bCode').onclick = useCode;
 document.getElementById('glist').onclick = e => { const b = e.target.closest('.hrow'); if(!b) return; gradeSel = b.dataset.code; drawGrade(); };
 document.getElementById('bAllOk').onclick = allOk;
+document.addEventListener('change', e => { if(e.target && e.target.id === 'gmin') saveMin(e.target.value); });
 document.getElementById('bSeeAns').onclick = () => showTest(load().tests.find(x => x.code === gradeSel), true);
 document.getElementById('bSkip').onclick = skip;
 document.getElementById('bExp').onclick = exp;
