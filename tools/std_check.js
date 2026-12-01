@@ -355,6 +355,54 @@ Object.assign(SOLVE, {
     const W = fd(fm(N(TA), N(m)), N(m - n));
     return p.subs.length === 2 ? [TA, fnum(W)] : [TA];
   },
+  // 食塩水：濃さを0.1%ずつ・重さを1gずつためす（分数で正確に）
+  ns1({ a1, a2, b, A, B }){
+    const c1 = F(a1 * A + b * B, a1 + b), c2 = F(a2 * A + b * B, a2 + b);   // 問題に書く濃さ
+    const hits = [];
+    for(let x = 1; x <= 600; x++) for(let y = 1; y <= 600; y++){
+      if(feq(F(a1 * x + b * y, 10 * (a1 + b)), c1) && feq(F(a2 * x + b * y, 10 * (a2 + b)), c2)) hits.push([x / 10, y / 10]);
+    }
+    must(hits.length === 1, '濃さが1つに決まらない');
+    return [hits[0]];
+  },
+  ns2({ c0, W, r, n }){
+    // 実際に重さで操作する（割合のときは全体を W×100 g とする）
+    let w = N(W * 100), sl = fm(w, F(c0, 100));
+    for(let i = 0; i < n; i++){ const out = N(r * 100); sl = fm(sl, fd(fs(w, out), w)); }
+    return [fnum(fm(fd(sl, w), N(100)))];
+  },
+  ns3({ c1, w1, c2, w2 }){
+    const hits = [];
+    for(let x = 1; x < Math.min(w1, w2); x++){
+      const A = fd(fa(fm(N(w1 - x), N(c1)), fm(N(x), N(c2))), N(w1)), B = fd(fa(fm(N(w2 - x), N(c2)), fm(N(x), N(c1))), N(w2));
+      if(feq(A, B)) hits.push([fnum(A), x]);
+    }
+    must(hits.length === 1, '入れかえる量が1つに決まらない');
+    return hits[0];
+  },
+  ns4({ p1, q1, p2, q2, d10 }){
+    // B を 0% として、A を 0.1% ずつ上げていく
+    const d = F(d10, 10);
+    const D = scan(x => { const A = F(x, 10); return feq(fs(fd(fm(A, N(p1)), N(p1 + q1)), fd(fm(A, N(p2)), N(p2 + q2))), d); }, 0, 1000);
+    must(D !== null, '差が見つからない');
+    // B を 5% にしても同じ差になるか
+    const A = fa(F(D, 10), N(5)), B = N(5);
+    must(feq(fs(fd(fa(fm(A, N(p1)), fm(B, N(q1))), N(p1 + q1)), fd(fa(fm(A, N(p2)), fm(B, N(q2))), N(p2 + q2))), d), 'Bの濃さで差が変わる');
+    return [D / 10];
+  },
+  ns5({ c1, w1, c2, w2, k }){
+    const hits = [];
+    for(let den = 1; den <= 9; den++) for(let num = 1; num < w1 * den; num++){
+      if(g_(BigInt(num), BigInt(den)) !== 1n) continue;
+      const x = F(num, den);
+      // A→B に x g、混ぜて、B→A に x g
+      const sB = fa(fm(N(w2), F(c2, 100)), fm(x, F(c1, 100))), wB = fa(N(w2), x), cB = fd(sB, wB);
+      const sA = fa(fm(fs(N(w1), x), F(c1, 100)), fm(x, cB)), cA = fd(sA, N(w1));
+      if(feq(cA, fm(cB, N(k)))) hits.push(x);
+    }
+    must(hits.length === 1, '移した量が1つに決まらない: ' + hits.length);
+    return [fnum(hits[0])];
+  },
   ug4({ N: Nn, s, v }){
     return [fnum(fd(fm(F(v, 10), N(Nn - s)), N(s)))];
   },
@@ -363,6 +411,7 @@ Object.assign(SOLVE, {
 // 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4・ou2 の(2)・ug3 は秒、時計は0時からの分）
 // ＊印は、冊子の問題では聞いていないので解説の数から出したもの
 const BOOK2 = {
+  ns2: [5.4], ns3: [8 /*＊解説の数*/, 120],
   ck1: [560, 605 + 5 / 11], ck3: [54], ck4: [166 + 2 / 13], tu2: [64], tu3: [90, 320 /*＊*/], ry1: [72], ry2: [20], ry3: [12], ug2: [84], ug3: [36],
 };
 const BOOK = {
@@ -370,6 +419,7 @@ const BOOK = {
   ck1: [220, 278 + 2 / 11], ck2: [144], ck3: [342], ck4: [553 + 11 / 13],
   tu1: [220, 80], tu2: [54], tu3: [216, 1440], tu4: [200], ry1: [16], ry2: [12], ry3: [16],
   ug1: [48], ug2: [0.6, 75], ug3: [60 /*＊*/, 96], ug4: [1],
+  ns1: [[17, 5]], ns2: [6.75], ns3: [10.9, 455], ns4: [17.5], ns5: [300 / 7],
   tr1: [[4, 6, 7], 30], tr3: [[4, 3], 21], tr5: [7.5], tr2: [8], tr4: [24, 1.5], tr6: [120],
   sh1: [10.5], sh5: [[10, 6, 5], 16.5, 41.25], sh2: [[5, 3], 9.6, [48, 5]], sh3: [216, [5, 4], 12], sh4: [15, 18, 90],
 };

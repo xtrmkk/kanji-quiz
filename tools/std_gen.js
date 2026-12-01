@@ -1083,11 +1083,146 @@ TPL.ug4 = {
   },
 };
 
+/* ════════ 割合と比：食塩水 ════════ */
+// 小数3けたまでで書けるか（6.75・0.125 など）
+function dec3Ok(x){ x = Q(x); let d = x.d; while(d % 2 === 0) d /= 2; while(d % 5 === 0) d /= 5; return d === 1 && 1000 % x.d === 0; }
+const d3 = x => String(Math.round(val(x) * 1000) / 1000);
+const pc = x => `${d3(x)}%`;          // 濃さ
+const gr = x => `${qH(x)}g`;          // 重さ（帯分数もあり）
+const salt = (w, c) => div(mul(w, c), 100);
+// 2つの混ぜ方から、AとBの濃さ
+TPL.ns1 = {
+  sec: 'ns', src: '食塩水 必修例題1', name: '2つの混ぜ方からAとBの濃さ', skill: ['濃度'],
+  book: { a1: 300, a2: 200, b: 100, A: 17, B: 5 },
+  pick: rnd => { const a1 = 100 * ri(rnd, 2, 6); return { a1, a2: 100 * ri(rnd, 1, a1 / 100 - 1), b: 100 * ri(rnd, 1, 5), A: ri(rnd, 3, 25), B: ri(rnd, 2, 20) }; },
+  build({ a1, a2, b, A, B }){
+    if(a2 >= a1 || A === B) return null;
+    const c1 = Q(a1 * A + b * B, a1 + b), c2 = Q(a2 * A + b * B, a2 + b);
+    if(!isInt(mul(c1, 10)) || !isInt(mul(c2, 10))) return null;
+    const s1 = salt(a1 + b, c1), s2 = salt(a2 + b, c2), sA = sub(s1, s2), sB = sub(s2, salt(a2, A));
+    return {
+      lead: `A、B2種類の食塩水があります。いまAを${a1}gとBを${b}g混ぜると${pc(c1)}の食塩水になり、Aを${a2}gとBを${b}g混ぜると${pc(c2)}の食塩水になります。`,
+      subs: [ { q: 'もとの食塩水A、Bの濃さは、それぞれ何%ですか。', a: `A ${A}%、B ${B}%`, v: [A, B] } ],
+      steps: [
+        `食塩の重さ：1つ目は${a1 + b}×${d3(c1)}÷100＝${d3(s1)}g、2つ目は${a2 + b}×${d3(c2)}÷100＝${d3(s2)}g`,
+        `2つ目は1つ目より、Aだけが${a1}−${a2}＝${a1 - a2}g少ない → 食塩の差${d3(s1)}−${d3(s2)}＝${d3(sA)}gは、A ${a1 - a2}gの中の食塩`,
+        `Aの濃さ ${d3(sA)}÷${a1 - a2}×100＝<b>${A}%</b>`,
+        `2つ目の中のAの食塩は${a2}×${A}÷100＝${d3(salt(a2, A))}g → Bの食塩は${d3(s2)}−${d3(salt(a2, A))}＝${d3(sB)}g → Bの濃さ ${d3(sB)}÷${b}×100＝<b>${B}%</b>`,
+      ],
+    };
+  },
+};
+// 捨てて水を入れる操作をくり返す
+TPL.ns2 = {
+  sec: 'ns', src: '食塩水 必修例題2・確認問題2', name: '捨てて水を入れるをくり返す', skill: ['濃度'],
+  book: { c0: 16, W: 400, r: 100, n: 3, fr: 0 }, book2: { c0: 25, W: 5, r: 2, n: 3, fr: 1 },
+  pick: rnd => { const fr = ri(rnd, 0, 1), W = fr ? pick(rnd, [2, 3, 4, 5, 10]) : 100 * ri(rnd, 2, 8); return { c0: ri(rnd, 5, 30), W, r: fr ? ri(rnd, 1, W - 1) : 50 * ri(rnd, 1, W / 50 - 1), n: ri(rnd, 2, 3), fr }; },
+  build({ c0, W, r, n, fr }){
+    if(r <= 0 || r >= W) return null;
+    const k = Q(W - r, W);
+    let c = Q(c0); for(let i = 0; i < n; i++) c = mul(c, k);
+    if(!dec3Ok(c) || val(c) < 0.5) return null;
+    const nn = ['', '1', '2', '3'][n];
+    const lead = fr
+      ? `${c0}%の食塩水があります。このうち${frH(Q(r, W).n, Q(r, W).d)}を捨てて、捨てた量と同じ量の水を入れてよく混ぜる作業をくり返します。この作業を${nn}回くり返したとき、`
+      : `${c0}%の食塩水が${W}gあります。このうち${r}gを捨てて、かわりに水を${r}g入れてよく混ぜます。この作業をあと${n - 1}回（全部で${nn}回）くり返したとき、`;
+    return {
+      lead: lead + '最後にできる食塩水の濃さは何%ですか。',
+      subs: [ { q: '', a: pc(c), v: val(c) } ],
+      steps: [
+        `捨てても濃さは変わらない。水を入れると、食塩の重さは「残した${fr ? '割合' : '量'}」だけになる → 1回ごとに、食塩（濃さ）は${frH(k.n, k.d)}倍`,
+        `${c0}${'×' + frH(k.n, k.d)}`.repeat(1) + `${('×' + frH(k.n, k.d)).repeat(n - 1)}＝<b>${pc(c)}</b>`,
+      ],
+    };
+  },
+};
+// 同じ量を入れかえて同じ濃さに
+TPL.ns3 = {
+  sec: 'ns', src: '食塩水 必修例題3・確認問題3', name: '同じ量を入れかえて同じ濃さ', skill: ['濃度', 'てんびん'],
+  book: { c1: 13, w1: 1300, c2: 7, w2: 700 }, book2: { c1: 2, w1: 200, c2: 12, w2: 300 },
+  pick: rnd => ({ c1: ri(rnd, 2, 20), w1: 100 * ri(rnd, 1, 15), c2: ri(rnd, 2, 20), w2: 100 * ri(rnd, 1, 15) }),
+  build({ c1, w1, c2, w2 }){
+    if(c1 === c2 || w1 === w2) return null;
+    const m = Q(c1 * w1 + c2 * w2, w1 + w2), x = Q(w1 * w2, w1 + w2);
+    if(!isInt(mul(m, 10)) || !isInt(x)) return null;
+    const r = ratio([Math.abs(val(sub(c1, m))), Math.abs(val(sub(m, c2)))].map(v => Q(Math.round(v * 1000), 1000)));
+    return {
+      lead: `Aの容器には${c1}%の食塩水が${w1}g、Bの容器には${c2}%の食塩水が${w2}g入っています。いま2つの容器から同じ量の食塩水をくみ出して、Aの分はBに、Bの分はAに、同時に移しかえてよくかき混ぜたら、2つの容器の食塩水の濃さが等しくなりました。`,
+      subs: [
+        { q: '移しかえた後、2つの容器の食塩水の濃さは何%になりましたか。', a: pc(m), v: val(m) },
+        { q: '移しかえた食塩水の量は何gずつですか。', a: `${x.n}g`, v: x.n },
+      ],
+      steps: [
+        `入れかえても、2つの容器の食塩水の量と食塩の合計は変わらない。濃さが同じなら、全部を混ぜたのと同じ`,
+        `食塩 ${w1}×${c1}÷100＋${w2}×${c2}÷100＝${d3(salt(w1, c1))}＋${d3(salt(w2, c2))}＝${d3(add(salt(w1, c1), salt(w2, c2)))}g → ${d3(add(salt(w1, c1), salt(w2, c2)))}÷${w1 + w2}×100＝<b>${pc(m)}</b>`,
+        `Aの容器は「Aの残り（${c1}%）」と「Bから来た分（${c2}%）」を混ぜて${pc(m)}。てんびんのうでの長さ ${d3(Q(Math.round(Math.abs(val(sub(c1, m))) * 1000), 1000))}：${d3(Q(Math.round(Math.abs(val(sub(m, c2))) * 1000), 1000))}＝${R(r)}`,
+        `重さの比は逆 → Aの残り：Bから来た分＝${r[1]}：${r[0]} → ${w1}×${frH(r[0], r[0] + r[1])}＝<b>${x.n}g</b>`,
+      ],
+    };
+  },
+};
+// 2つの混ぜ方の濃さの差から、AとBの濃さの差
+TPL.ns4 = {
+  sec: 'ns', src: '食塩水 確認問題1', name: '混ぜた濃さの差からAとBの差', skill: ['濃度', '比'],
+  book: { p1: 300, q1: 200, p2: 200, q2: 500, d10: 55 },
+  pick: rnd => {
+    const p1 = 100 * ri(rnd, 1, 6), q1 = 100 * ri(rnd, 1, 6), p2 = 100 * ri(rnd, 1, 6), q2 = 100 * ri(rnd, 1, 6);
+    const sh = sub(Q(p1, p1 + q1), Q(p2, p2 + q2)), D = Q(ri(rnd, 10, 50), 2), d = mul(D, sh);
+    return { p1, q1, p2, q2, d10: isInt(mul(d, 10)) ? val(mul(d, 10)) : 0 };
+  },
+  build({ p1, q1, p2, q2, d10 }){
+    const sh = sub(Q(p1, p1 + q1), Q(p2, p2 + q2));
+    if(!d10 || val(sh) <= 0) return null;
+    const d = Q(d10, 10), D = div(d, sh);
+    if(!isInt(mul(D, 10)) || val(D) > 40 || val(D) < 2) return null;
+    return {
+      lead: `A、B2種類の食塩水があります。Aを${p1}gとBを${q1}g混ぜた食塩水をP、Aを${p2}gとBを${q2}g混ぜた食塩水をQとすると、PとQの濃さの差は${pc(d)}でした。`,
+      subs: [ { q: 'もとの食塩水A、Bの濃さの差は何%ですか。', a: pc(D), v: val(D) } ],
+      steps: [
+        `混ぜた食塩水の濃さは、てんびんで考えると「Bの濃さ ＋ (AとBの差)×(Aの重さの割合)」`,
+        `PのAの割合は${frH(Q(p1, p1 + q1).n, Q(p1, p1 + q1).d)}、QのAの割合は${frH(Q(p2, p2 + q2).n, Q(p2, p2 + q2).d)} → 割合の差は${qH(sh)}`,
+        `(AとBの差)×${qH(sh)}＝${pc(d)} → AとBの差は ${d3(d)}÷${qH(sh)}＝<b>${pc(D)}</b>`,
+      ],
+    };
+  },
+};
+// 移して、同じ量をもどす
+TPL.ns5 = {
+  sec: 'ns', src: '食塩水 確認問題4', name: '移して同じ量をもどす（○倍の濃さ）', skill: ['濃度', 'てんびん'],
+  book: { c1: 11, w1: 100, c2: 3, w2: 300, k: 2 },
+  pick: rnd => ({ c1: ri(rnd, 6, 20), w1: 50 * ri(rnd, 2, 8), c2: ri(rnd, 1, 8), w2: 50 * ri(rnd, 2, 10), k: pick(rnd, [2, 2, 3]) }),
+  build({ c1, w1, c2, w2, k }){
+    if(c2 >= c1) return null;
+    const S = add(salt(w1, c1), salt(w2, c2));                 // 食塩の合計（g）
+    const b = div(mul(S, 100), k * w1 + w2);                   // 最後のBの濃さ（%）
+    if(!(val(b) > c2 && val(b) < c1) || !isInt(mul(b, 10))) return null;
+    const x = div(mul(w2, sub(b, c2)), sub(c1, b));
+    if(!(val(x) > 0 && val(x) < w1) || x.d > 9) return null;
+    const r = ratio([sub(b, c2), sub(c1, b)]);
+    return {
+      lead: `容器Aには${c1}%の食塩水が${w1}g、容器Bには${c2}%の食塩水が${w2}g入っています。Aから何gかの食塩水を取り出してBに移し、よくかき混ぜた後、同じ重さの食塩水をBからAにもどしたところ、Aの濃さはBの濃さのちょうど${k}倍になりました。`,
+      subs: [ { q: 'AからBに移した食塩水の量は何gですか。', a: gr(x), v: val(x) } ],
+      steps: [
+        `食塩の合計は変わらない：${w1}×${c1}÷100＋${w2}×${c2}÷100＝${d3(S)}g。最後もAは${w1}g、Bは${w2}g`,
+        `最後のBの濃さを①%とすると、Aの濃さは①の${k}倍。食塩の合計は ${w1}×${k}÷100＋${w2}×1÷100＝${d3(Q(k * w1 + w2, 100))}（①1つあたりのg） → ①＝${d3(S)}÷${d3(Q(k * w1 + w2, 100))}＝${pc(b)}`,
+        `BからAにもどしても、Bの濃さは移したときと同じ → Aから来た${c1}%の食塩水とBの${c2}%（${w2}g）を混ぜて${pc(b)}になった`,
+        `てんびんのうで ${d3(sub(b, c2))}：${d3(sub(c1, b))}${d3(sub(b, c2)) === String(r[0]) && d3(sub(c1, b)) === String(r[1]) ? '' : '＝' + R(r)} → 重さの比 移した量：${w2}g＝${r[0]}：${r[1]} → ${w2}×${frH(r[0], r[1])}＝<b>${gr(x)}</b>`,
+      ],
+    };
+  },
+};
+
 // 出題の順（原本の順）。sec ごとに例題→確認
 const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
   'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
-  'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4'];
-const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター' };
+  'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
+  'ns1', 'ns2', 'ns3', 'ns4', 'ns5'];
+const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター', ns: '食塩水' };
+// 単元（テキストの「数量編」の章）。sec をまとめたもの
+const UNITS = [
+  { key: 'hayasa', name: '速さ', secs: ['tr', 'sh', 'ou', 'hr', 'ck', 'tu', 'ry', 'ug'] },
+  { key: 'wariai', name: '割合と比（食塩水）', secs: ['ns'] },
+];
 
 /* ── 問題を作る ──
    make(t, seed) → { t, s, g, lead, subs, steps }。原本の数のときは seed = 0 */
@@ -1109,7 +1244,7 @@ function make(t, seed){
   throw new Error('問題を作れなかった: ' + t + ' ' + seed);
 }
 
-const API = { TPL, ORDER, SECS, make, mulberry32, Q, val };
+const API = { TPL, ORDER, SECS, UNITS, make, mulberry32, Q, val };
 if(typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.SG = API;
 })(this);

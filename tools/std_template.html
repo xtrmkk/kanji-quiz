@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>算数スタンダード 速さ</title>
+<title>算数スタンダード</title>
 <style>
 :root{ --ink:#1a1d29; --sub:#6b7280; --line:#e5e7eb; --main:#c2410c; --main2:#9a3412; --red:#d6243a; }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -105,16 +105,21 @@ table.st td.src{color:var(--sub);font-size:11px}
 <body>
 
 <div class="panel noprint">
-  <h1>🏃 算数スタンダード　速さ <a href="/">← トップへ</a></h1>
+  <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
-    「上位校への算数STANDARD」の速さから、<b>必ず解けるようにしたい問題</b>（必修例題と、例題と同じ型の確認問題）を、<b>数値を毎回かえて</b>出します。
+    「上位校への算数STANDARD」の速さと食塩水から、<b>必ず解けるようにしたい問題</b>（必修例題と、例題と同じ型の確認問題）を、<b>数値を毎回かえて</b>出します。
     量より質：新しい問題は1日1問。最初に解いたあと、<b>翌日・3日後・1週間後</b>の3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。毎回数値が変わります）。
   </p>
 
   <table class="st" id="status"></table>
   <p class="note">●＝つづけて○だった回数（3つで完成）。原本の重い問題（旅人算と比の確認2・周回の確認3(4)・往復の確認2と3・速さと比の確認2・通過算の確認4と5・流水算の確認2と4・動く歩道の確認3と4(2)）は、ここの問題が完成してから足します。</p>
 
-  <div class="row" style="margin-top:10px"><span class="lbl">新しい問題</span>
+  <div class="row" style="margin-top:10px"><span class="lbl">新しい問題の単元</span>
+    <button class="chip" data-unit="mix">交互に</button>
+    <button class="chip" data-unit="hayasa">速さだけ</button>
+    <button class="chip" data-unit="wariai">食塩水だけ</button>
+  </div>
+  <div class="row"><span class="lbl">新しい問題</span>
     <button class="chip" data-nw="0">0問（解き直しだけ）</button>
     <button class="chip" data-nw="1">1問</button>
     <button class="chip" data-nw="2">2問</button>
@@ -162,7 +167,9 @@ const STEPS = [1, 3, 7];          // 最初に解いてから：翌日 → 3日�
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const MARK = { o: '○', x: '✗', t: '△' };
 
-let opt = { nw: 1 };
+let opt = { nw: 1, unit: 'mix' };
+const UNIT_OF = {}; for(const u of SG.UNITS) for(const sc of u.secs) UNIT_OF[sc] = u.key;
+const unitOf = t => UNIT_OF[SG.TPL[t].sec];
 let CUR = null, ansShown = false, gradeSel = null;
 
 /* ── 保存 ── */
@@ -207,7 +214,19 @@ function buildTest(){
   const S = states(), t0 = today();
   const rev = SG.ORDER.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; })
     .sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);
-  const fresh = SG.ORDER.filter(t => !S[t].started && !S[t].pend).slice(0, opt.nw);
+  // 新しい問題：選んだ単元から原本の順に。「交互に」は、出した数の少ない単元から
+  const left = SG.ORDER.filter(t => !S[t].started && !S[t].pend && (opt.unit === 'mix' || unitOf(t) === opt.unit));
+  const fresh = [], used = {};
+  for(const u of SG.UNITS) used[u.key] = SG.ORDER.filter(t => unitOf(t) === u.key && (S[t].started || S[t].pend)).length;
+  while(fresh.length < opt.nw && left.length){
+    let i = 0;
+    if(opt.unit === 'mix'){
+      const units = SG.UNITS.map(u => u.key).filter(k => left.some(t => unitOf(t) === k));
+      const k = units.sort((a, b) => used[a] - used[b])[0];
+      i = left.findIndex(t => unitOf(t) === k);
+    }
+    const t = left.splice(i, 1)[0]; fresh.push(t); used[unitOf(t)]++;
+  }
   const seed = rnd32() & 0x1FFFFFF;
   const items = [...rev.map(t => ({ t, k: 'rv', n: S[t].streak + 1 })), ...fresh.map(t => ({ t, k: 'nw' }))];
   items.forEach((it, i) => it.s = itemSeed(seed, i));
@@ -221,7 +240,7 @@ function sheetHtml(T){
   // 1枚に大問2つ（小問が3つある大問は少し広く）
   const pages = [];
   for(let i = 0; i < P.length; i += 2) pages.push([i, i + 1].filter(j => j < P.length));
-  const head = pi => `<div class="ph"><span class="tt">算数スタンダード 速さ</span><span class="dt">${jdate(T.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>
+  const head = pi => `<div class="ph"><span class="tt">算数スタンダード</span><span class="dt">${jdate(T.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>
     <div class="rt"><div class="cd">${T.code}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.reduce((a, p) => a + p.subs.length, 0)}</div></div></div>`;
   return pages.map((pg, pi) => `<div class="page">${head(pi)}<div class="cells">${
     pg.map(i => cellHtml(P[i], i, T.items[i])).join('') + (pg.length < 2 ? '<div class="cell empty"></div>' : '')
@@ -251,6 +270,8 @@ function drawStatus(){
   const S = states(), t0 = today();
   let h = '';
   for(const sec of Object.keys(SG.SECS)){
+    const un = SG.UNITS.find(u => u.secs[0] === sec);
+    if(un) h += `<tr><td colspan="3" style="padding-top:12px;font-size:14px"><b>${un.name}</b>（完成 ${SG.ORDER.filter(t => unitOf(t) === un.key && S[t].done).length}/${SG.ORDER.filter(t => unitOf(t) === un.key).length}）</td></tr>`;
     h += `<tr><td colspan="3" class="note" style="padding-top:8px"><b>${SG.SECS[sec]}</b></td></tr>`;
     for(const t of SG.ORDER.filter(x => SG.TPL[x].sec === sec)){
       const d = SG.TPL[t], s = S[t];
@@ -267,6 +288,7 @@ function drawStatus(){
   h = `<tr><td colspan="3"><b>完成 ${done}/${SG.ORDER.length}</b></td></tr>` + h;
   document.getElementById('status').innerHTML = h;
   document.querySelectorAll('[data-nw]').forEach(b => b.classList.toggle('on', +b.dataset.nw === opt.nw));
+  document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('on', b.dataset.unit === opt.unit));
 }
 function syncAns(){ document.getElementById('bAns').textContent = ansShown ? '解答をかくす' : '解答を表示'; }
 function make(){
@@ -376,6 +398,7 @@ function imp(f){
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.nw !== undefined){ opt.nw = +b.dataset.nw; saveOpt(); drawStatus(); }
+  else if(b.dataset.unit){ opt.unit = b.dataset.unit; saveOpt(); drawStatus(); }
   else if(b.dataset.gi !== undefined) tap(+b.dataset.gi, +b.dataset.gj);
 });
 document.getElementById('bMake').onclick = make;
