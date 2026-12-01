@@ -1,4 +1,4 @@
-/* ── 算数スタンダード（上位校への算数STANDARD）の速さ・割合と比・和と差を、数値を替えて出す（ブラウザと Node で共通）──
+/* ── 算数スタンダード（上位校への算数STANDARD）の数の性質・規則性・和と差・割合と比・速さ・場合の数を、数値を替えて出す（ブラウザと Node で共通）──
    build_std.py がテンプレートの / *__GEN__* / に差しこむ。
    tools/std_check.js が、ここで作った問題を「別に書いた計算（1秒きざみの調べ上げ）」で検算する。
 
@@ -4008,25 +4008,660 @@ TPL.zf4 = {
   },
 };
 
+/* ════════ 数の性質 ════════ */
+const nrng = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+function nfac(n){
+  const out = [];
+  for(let p = 2; p * p <= n; p++) if(n % p === 0){ let e = 0; while(n % p === 0){ n /= p; e++; } out.push([p, e]); }
+  if(n > 1) out.push([n, 1]);
+  return out;
+}
+const nft = n => nfac(n).map(([p, e]) => Array(e).fill(p).join('×')).join('×') || '1';
+const ndc = n => nfac(n).reduce((s, [, e]) => s * (e + 1), 1);
+function nds(n){ let a = [1]; for(const [p, e] of nfac(n)){ const b = a.slice(); for(let k = 1; k <= e; k++) a.push(...b.map(x => x * p ** k)); } return a.sort((x, y) => x - y); }
+const nsub = (q, v, u = '') => ({ q, a: Array.isArray(v) ? v.map(x => Array.isArray(x) ? `(${x.join('、')})` : x).join('、') + u : v + u, v });
+const ntbl = (heads, rows) => '<table style="border-collapse:collapse;font-size:90%">' + [heads, ...rows].map(r => '<tr>' + r.map(x => `<td style="border:1px solid #888;padding:2px 5px;text-align:center">${x}</td>`).join('') + '</tr>').join('') + '</table>';
+TPL.yd1 = {
+  sec: 'yd', src: '約数 必修例題1', name: '約数の個数から整数を探す', skill: ['素因数分解', '書き出し'],
+  book: { a: 20, b: 40, c: 20, d: 50 },
+  pick: r => { const a = ri(r, 10, 65), c = ri(r, 10, 65); return { a, b: a + ri(r, 20, 45), c, d: c + ri(r, 25, 50) }; },
+  build({ a, b, c, d }){
+    const X = nrng(a, b).filter(n => ndc(n) === 4), Y = nrng(c, d).filter(n => ndc(n) === 6);
+    if(!X.length || !Y.length) return null;
+    return { lead: '整数を素数の積に分けて考え、指定された約数の個数になる数を探しましょう。',
+      subs: [nsub(`${a}以上${b}以下で、約数が4個ある整数は何個ですか。`, X.length, '個'), nsub(`${c}以上${d}以下で、約数が6個ある整数は何個ですか。`, Y.length, '個')],
+      steps: ['約数4個の形は「同じ素数3個の積」か「異なる素数2個の積」。約数6個の形は「同じ素数5個の積」か「同じ素数2個と別の素数1個の積」。', `前半：${X.map(n => `${n}＝${nft(n)}`).join('、')} → <b>${X.length}個</b>`, `後半：${Y.map(n => `${n}＝${nft(n)}`).join('、')} → <b>${Y.length}個</b>`] };
+  },
+};
+TPL.yd2 = {
+  sec: 'yd', src: '約数 必修例題2・確認問題2', name: '約数全部と偶数・奇数の約数', skill: ['素因数分解'],
+  book: { n: 600, odd: 0 }, book2: { n: 300, odd: 1 },
+  pick: r => ({ n: 2 ** ri(r, 1, 4) * 3 ** ri(r, 1, 3) * pick(r, [5, 7, 25]), odd: ri(r, 0, 1) }),
+  build({ n, odd }){
+    if(n > 6000 || n % 2) return null;
+    const F = nfac(n), total = ndc(n), o = F.filter(x => x[0] !== 2).reduce((s, x) => s * (x[1] + 1), 1), ans = odd ? o : total - o;
+    return { lead: `${n}を割り切る正の整数について調べます。`, subs: [nsub('約数は全部で何個ですか。', total, '個'), nsub(`${odd ? '奇数' : '偶数'}の約数は何個ですか。`, ans, '個')],
+      steps: [`${n}＝${nft(n)}`, `各素数を使う個数を選ぶ → ${F.map(x => `(${x[1]}＋1)`).join('×')}＝${total}個`, `奇数には2を使わない → ${F.filter(x => x[0] !== 2).map(x => `(${x[1]}＋1)`).join('×')}＝${o}個`, odd ? `答えは <b>${o}個</b>` : `偶数は全部から奇数を引く → ${total}−${o}＝<b>${ans}個</b>`] };
+  },
+};
+TPL.yd3 = {
+  sec: 'yd', src: '約数 必修例題3', name: '倍数のカードを順に裏返す', skill: ['約数', '平方数'],
+  book: { n: 300, x: 288, k: 3 },
+  pick: r => { const n = ri(r, 120, 500); return { n, x: ri(r, 30, n), k: ri(r, 2, 12) }; },
+  build({ n, x, k }){
+    const list = nrng(1, n).filter(y => ndc(y) === 6); if(list.length < k) return null;
+    const a = ndc(x), b = n - Math.floor(Math.sqrt(n)), c = list[k - 1];
+    return { lead: `1から${n}のカードを表向きに置きます。1回目は1の倍数、2回目は2の倍数、…と、${n}回目まで、その回の数で割り切れる番号のカードを裏返します。`,
+      subs: [nsub(`${x}のカードを裏返すのは何回ですか。`, a, '回'), nsub('最後に表向きのカードは何枚ですか。', b, '枚'), nsub(`6回裏返すカードを小さい順に並べたとき、${k}番目の番号はいくつですか。`, c)],
+      steps: [`裏返す回数は番号の約数の個数。${x}＝${nft(x)} → ${a}回`, `約数が奇数個なのは平方数だけ。${Math.floor(Math.sqrt(n))}²までの${Math.floor(Math.sqrt(n))}枚が裏向き → 表は ${n}−${Math.floor(Math.sqrt(n))}＝<b>${b}枚</b>`, `約数6個の形は素数の5乗、または素数の2乗×別の素数。小さい順に ${list.slice(0, k).join('、')} → <b>${c}</b>`] };
+  },
+};
+TPL.yd4 = {
+  sec: 'yd', src: '約数 確認問題3', name: '指定した数の倍数になる約数', skill: ['素因数分解'],
+  book: { n: 540, a: 5, b: 12 },
+  pick: r => { const n = 2 ** ri(r, 2, 4) * 3 ** ri(r, 1, 3) * pick(r, [5, 7]); const ds = nds(n).filter(x => x > 1 && x < n); return { n, a: pick(r, ds), b: pick(r, ds) }; },
+  build({ n, a, b }){
+    if(a === b || n > 6000 || n % a || n % b) return null;
+    const count = m => nfac(n).reduce((s, [p, e]) => s * (e - (nfac(m).find(x => x[0] === p) || [0, 0])[1] + 1), 1);
+    return { lead: `${n}の約数の中から、条件に合うものを数えます。`, subs: [nsub(`${a}の倍数はいくつありますか。`, count(a), '個'), nsub(`${b}の倍数はいくつありますか。`, count(b), '個')], steps: [`${n}＝${nft(n)}`, ...[a, b].map(m => `${m}＝${nft(m)}の素因数を先に取り分ける。残った ${n}÷${m}＝${n / m} の約数を選べばよい → ${nfac(n / m).map(x => `(${x[1]}＋1)`).join('×') || '1'}＝<b>${count(m)}個</b>`)] };
+  },
+};
+TPL.yd5 = {
+  sec: 'yd', src: '約数 確認問題4', name: '倍数の電球を途中まで切り替える', skill: ['平方数', '逆から考える'],
+  book: { n: 100, stop: 90 },
+  pick: r => { const n = ri(r, 60, 300); return { n, stop: n - ri(r, 5, 20) }; },
+  build({ n, stop }){
+    if(stop <= n / 2) return null;
+    const sq = Math.floor(Math.sqrt(n)), tailSq = nrng(stop + 1, n).filter(x => Number.isInteger(Math.sqrt(x))).length, ans = sq + n - stop - 2 * tailSq;
+    return { lead: `1〜${n}番の電球は最初すべて消えています。1の倍数、2の倍数、…の順に、その番号の電球の点灯・消灯を切り替えます。`, subs: [nsub(`${n}の倍数の操作まで終えたとき、点灯しているのは何個ですか。`, sq, '個'), nsub(`${stop}の倍数の操作まで終えたとき、点灯しているのは何個ですか。`, ans, '個')], steps: [`最後まで行うと平方数の番号だけが点灯 → <b>${sq}個</b>`, `${stop}の後の操作は自分の番号1個だけを変える。${stop + 1}〜${n}の${n - stop}個のうち平方数は${tailSq}個`, `最後の状態から逆に戻す → ${sq}＋${n - stop - tailSq}−${tailSq}＝<b>${ans}個</b>`] };
+  },
+};
+// 倍数①：桁の和と下2桁で判定する。
+TPL.mb1 = {
+  sec: 'm1', src: '倍数① 必修例題1', name: '空欄1個の倍数判定', skill: ['倍数判定'],
+  book: { pat: '2342342□4', m: 12 },
+  pick: r => ({ pat: String(ri(r, 10000, 99999)) + '□' + ri(r, 0, 9), m: pick(r, [12, 36]) }),
+  build({ pat, m }){
+    const hits = nrng(0, 9).filter(d => { const s = pat.replace('□', d); return +s.slice(-2) % 4 === 0 && s.split('').reduce((a, c) => a + +c, 0) % (m / 4) === 0; });
+    if(!hits.length) return null;
+    return { lead: `整数「${pat}」が${m}で割り切れるように、□へ0〜9の数字を入れます。`, subs: [nsub('使える数字をすべて答えましょう。', hits)], steps: [`${m}＝4×${m / 4}なので、下2桁が4の倍数、各桁の和が${m / 4}の倍数になる必要がある。`, `0〜9をこの2条件でしぼる → <b>${hits.join('、')}</b>`] };
+  },
+};
+TPL.mb2 = {
+  sec: 'm1', src: '倍数① 確認問題1・確認問題2', name: '空欄が複数ある倍数判定', skill: ['倍数判定', '場合分け'],
+  book: { f: 0, h: 5, k: 3, t: 2 }, book2: { f: 1, h: 6, k: 4, t: 0 },
+  pick: r => ({ f: ri(r, 0, 1), h: ri(r, 1, 9), k: ri(r, 0, 9), t: pick(r, [0, 2, 4, 6, 8]) }),
+  build({ f, h, k, t }){
+    const rows = [];
+    if(f){ for(let c = 0; c <= 9; c++) if((10 * k + c) % 4 === 0){ let count = 0; for(let a = 0; a <= 9; a++) for(let b = 0; b <= 9; b++) if((h + a + b + k + c) % 9 === 0) count++; rows.push([c, count]); } }
+    else { for(let b = 0; b <= 9; b++) if((10 * b + t) % 4 === 0){ const as = nrng(0, 9).filter(a => (h + a + k + b + t) % 3 === 0); rows.push([b, as.length]); } }
+    const ans = rows.reduce((s, x) => s + x[1], 0), pat = f ? `${h}AB${k}C` : `${h}A${k}B${t}`, m = f ? 36 : 12;
+    return { lead: `5桁の数「${pat}」を${m}の倍数にします。文字には0〜9を入れ、同じ数字を何回使ってもよいものとします。`, subs: [nsub('条件に合う数字の入れ方は何通りですか。', ans, '通り')], steps: [`下2桁を4の倍数にし、各桁の和を${f ? 9 : 3}の倍数にする。`, ntbl([f ? 'C' : 'B', '残りの入れ方'], rows), `表の個数を合計する → ${rows.map(x => x[1]).join('＋')}＝<b>${ans}通り</b>`] };
+  },
+};
+TPL.mb3 = {
+  sec: 'm1', src: '倍数① 必修例題2・確認問題3', name: '倍数の重なりと除外', skill: ['集合', '公倍数'],
+  book: { f: 0, n: 1000, a: 3, b: 5, c: 6 }, book2: { f: 1, n: 360, a: 4, b: 6, c: 8 },
+  pick: r => ({ f: ri(r, 0, 1), n: ri(r, 200, 1500), a: ri(r, 3, 5), b: ri(r, 6, 9), c: ri(r, 10, 14) }),
+  build({ f, n, a, b, c }){
+    if(new Set([a, b, c]).size < 3) return null;
+    const C = d => Math.floor(n / d), x = C(a) + C(b) - C(lcm(a, b)), y = C(a) - C(lcm(a, b)) - C(lcm(a, c)) + C(lcm(lcm(a, b), c)); if(y < 1) return null;
+    return { lead: `1から${n}までの整数を対象に、倍数の個数を調べます。`, subs: f ? [nsub(`${a}または${b}の倍数は何個ですか。`, x, '個'), nsub(`そのうち${b}の倍数でも${c}の倍数でもない数は何個ですか。`, y, '個')] : [nsub(`${a}の倍数のうち、${b}の倍数でも${c}の倍数でもない数は何個ですか。`, y, '個')], steps: [`${[a, b, c].join('、')}の倍数の重なりは、最小公倍数の倍数として数える。${n}以下の${a}の倍数は ${n}÷${a} の商の${C(a)}個。`, ...(f ? [`「または」は重複を1回引く → ${C(a)}＋${C(b)}−${C(lcm(a, b))}＝${x}個`] : []), `${a}の倍数から${lcm(a, b)}と${lcm(a, c)}の倍数を引き、二重に引いた${lcm(lcm(a, b), c)}の倍数を戻す → ${C(a)}−${C(lcm(a, b))}−${C(lcm(a, c))}＋${C(lcm(lcm(a, b), c))}＝<b>${y}個</b>`] };
+  },
+};
+function flipCycle(n, ds){
+  const L = ds.reduce(lcm, 1), red = nrng(1, L).filter(x => ds.filter(d => x % d === 0).length % 2 === 1), q = Math.floor(n / L), r = n % L;
+  return { L, red, q, r, ans: red.length * q + red.filter(x => x <= r).length };
+}
+TPL.mb4 = {
+  sec: 'm1', src: '倍数① 確認問題4', name: 'さいころの倍数を裏返す', skill: ['周期', '表'],
+  book: { n: 200, a: 5, b: 3, c: 2, d: 3, e: 4 },
+  pick: r => ({ n: ri(r, 100, 500), a: ri(r, 2, 6), b: ri(r, 2, 6), c: ri(r, 2, 6), d: ri(r, 2, 6), e: ri(r, 2, 6) }),
+  build({ n, a, b, c, d, e }){
+    const X = flipCycle(n, [a, b]), Y = flipCycle(n, [c, d, e]); if(a === b || new Set([c, d, e]).size < 3 || Y.L > 60) return null;
+    return { lead: `1〜${n}のカードには白と赤の面があり、はじめは白が上です。さいころの目の倍数の番号をすべて裏返します。それぞれ白から始めて考えましょう。`, subs: [nsub(`目が${a}、${b}の順に出た後、赤は何枚ですか。`, X.ans, '枚'), nsub(`目が${c}、${d}、${e}の順に出た後、赤は何枚ですか。`, Y.ans, '枚'), nsub('3回の目がどのようでも、必ず赤になるカードは何枚ですか。', Math.floor(n / 60), '枚')], steps: [...[X, Y].map((z, i) => `(${i + 1}) 最小公倍数の${z.L}枚を1組にして、奇数回裏返す番号を表で数える：${z.red.join('、')}。${n}÷${z.L}＝${z.q}あまり${z.r} → ${z.red.length}×${z.q}＋${z.red.filter(x => x <= z.r).length}＝<b>${z.ans}枚</b>`), `必ず赤なのは1〜6のすべての倍数。最小公倍数60の倍数なら3回とも裏返す → <b>${Math.floor(n / 60)}枚</b>。それ以外は、割り切れない目を3回出せば白のまま。`] };
+  },
+};
+// 倍数②：音の重なりは公倍数、点灯時間は1周期の表で調べる。
+TPL.mt1 = {
+  sec: 'm2', src: '倍数② 必修例題1', name: '3つのアラームと重なる回数', skill: ['公倍数', '集合'],
+  book: { a: 40, b: 50, c: 60, time: 3600 },
+  pick: r => { const a = 5 * ri(r, 2, 8), b = 5 * ri(r, 3, 10), c = 5 * ri(r, 4, 12); return { a, b, c, time: lcm(lcm(a, b), c) * ri(r, 2, 8) }; },
+  build({ a, b, c, time }){
+    if(new Set([a, b, c]).size < 3 || time > 12000) return null;
+    const ds = [a, b, c], L = ds.reduce(lcm, 1), C = d => Math.floor(time / d), pairs = [lcm(a, b), lcm(a, c), lcm(b, c)], ans = ds.reduce((s, d) => s + C(d), 0) - pairs.reduce((s, d) => s + C(d), 0) + C(L);
+    return { lead: `3台のアラームが、開始後それぞれ${a}秒、${b}秒、${c}秒おきに鳴ります。開始時には鳴らしません。開始から${time}秒後までを数え、同じ時刻の音は1回とします。`, subs: [nsub('3台とも鳴るのは何回ですか。', C(L), '回'), nsub('音が聞こえる時刻は全部で何回ありますか。', ans, '回')], steps: [`3台がそろう間隔は最小公倍数の${L}秒 → ${time}÷${L}＝${C(L)}回`, `各台の回数：${ds.map(C).join('、')}。2台の重なり：${pairs.map(C).join('、')}。`, `全部を足して2台の重なりを引き、3台の重なりを戻す → ${ds.map(C).join('＋')}−(${pairs.map(C).join('＋')})＋${C(L)}＝<b>${ans}回</b>`] };
+  },
+};
+function lampTable(on, off, time, need){
+  const ps = on.map((x, i) => x + off[i]), L = ps.reduce(lcm, 1), good = nrng(0, L - 1).filter(t => on.filter((x, i) => t % ps[i] < x).length === need), q = Math.floor(time / L), rem = time % L;
+  return { L, good, ans: q * good.length + good.filter(x => x < rem).length, ps };
+}
+TPL.mt2 = {
+  sec: 'm2', src: '倍数② 必修例題2', name: '2つの電球の点灯時間', skill: ['周期', '表'],
+  book: { a: 3, b: 2, x: 1, y: 1, time: 60 },
+  pick: r => ({ a: ri(r, 2, 5), b: ri(r, 1, 4), x: ri(r, 1, 3), y: ri(r, 1, 3), time: pick(r, [60, 90, 120, 150]) }),
+  build({ a, b, x, y, time }){
+    const z = lampTable([a, b], [x, y], time, 2); if(z.L > 12 || z.ps[0] === z.ps[1]) return null;
+    return { lead: `電球Aは${a}秒ついて${x}秒消え、電球Bは${b}秒ついて${y}秒消える動きを続けます。2つを同時に点灯させて始めます。`, subs: [nsub('次に2つが同時に点灯を始めるのは何秒後ですか。', z.L, '秒後'), nsub(`最初の${time}秒間に、両方がついている時間は合計何秒ですか。`, z.ans, '秒間')], steps: [`点灯開始の周期はAが${a + x}秒、Bが${b + y}秒 → 次の同時開始は最小公倍数の<b>${z.L}秒後</b>`, ntbl(['経過秒', ...nrng(0, z.L - 1)], [['A', ...nrng(0, z.L - 1).map(t => t % (a + x) < a ? '○' : '−')], ['B', ...nrng(0, z.L - 1).map(t => t % (b + y) < b ? '○' : '−')]]), `1周期で両方がつくのは${z.good.length}秒。${time}÷${z.L}＝${Math.floor(time / z.L)}あまり${time % z.L} → <b>${z.ans}秒間</b>`] };
+  },
+};
+TPL.mt3 = {
+  sec: 'm2', src: '倍数② 確認問題1', name: '本数が決まった花火の音', skill: ['公倍数', '集合'],
+  book: { a: 3, b: 5, c: 6, n: 20 },
+  pick: r => ({ a: ri(r, 2, 6), b: ri(r, 3, 8), c: ri(r, 4, 10), n: ri(r, 12, 30) }),
+  build({ a, b, c, n }){
+    if(new Set([a, b, c]).size < 3) return null;
+    const ds = [a, b, c], end = ds.map(d => d * (n - 1)), pair = [[0, 1], [0, 2], [1, 2]].map(([i, j]) => Math.floor(Math.min(end[i], end[j]) / lcm(ds[i], ds[j])) + 1), triple = Math.floor(Math.min(...end) / ds.reduce(lcm, 1)) + 1, all = 3 * n - pair.reduce((s, x) => s + x, 0) + triple;
+    return { lead: `A・B・Cの花火を、最初は同時に打ち上げます。その後はAが${a}分、Bが${b}分、Cが${c}分おきで、どれも最初を含め${n}発で終了します。同時の音は1回と数えます。`, subs: [...['AとB', 'AとC', 'BとC'].map((s, i) => nsub(`${s}が同時に鳴る回数は何回ですか。`, pair[i], '回')), nsub('3種類が同時に鳴る回数は何回ですか。', triple, '回'), nsub('聞こえる音は全部で何回ですか。', all, '回')], steps: [`最後の発射は${end.join('、')}分後。2種類の重なりは、先に終了する方の時刻までで数え、最初の1回も足す → ${pair.join('、')}回`, `3種類の重なりは${Math.min(...end)}分後まで → ${triple}回`, `各${n}回を足し、2種類の重複を引き、3種類を戻す → ${3 * n}−(${pair.join('＋')})＋${triple}＝<b>${all}回</b>`] };
+  },
+};
+TPL.mt4 = {
+  sec: 'm2', src: '倍数② 確認問題2', name: '同時花火の間隔と単独の発射', skill: ['公倍数', '集合'],
+  book: { a: 8, b: 12, c: 20, n: 21 },
+  pick: r => ({ a: 2 * ri(r, 3, 7), b: 2 * ri(r, 4, 9), c: 2 * ri(r, 5, 12), n: ri(r, 5, 25) }),
+  build({ a, b, c, n }){
+    if(new Set([a, b, c]).size < 3) return null;
+    const L = lcm(lcm(a, b), c); if(L > 1200) return null;
+    const single = L / a + L / b + L / c - 2 * (L / lcm(a, b) + L / lcm(a, c) + L / lcm(b, c)) + 3, ans = single * (n - 1);
+    return { lead: `午後7時に3種類の花火を同時に打ち上げ、その後Aは${a}秒、Bは${b}秒、Cは${c}秒おきに続けます。`, subs: [nsub('次の3種類同時発射は、午後7時から何秒後ですか。', L, '秒後'), nsub(`最初を1回目として、${n}回目の3種類同時発射までに、1種類だけで打ち上がる花火は全部で何発ですか。`, ans, '発')], steps: [`最小公倍数は${L} → <b>${L}秒後</b>`, `1周期の各台の回数から、2台の重なりを2回ずつ引く。3台同時を引きすぎた分は3回戻す → ${L / a}＋${L / b}＋${L / c}−2×(${L / lcm(a, b)}＋${L / lcm(a, c)}＋${L / lcm(b, c)})＋3＝${single}発`, `周期は ${n}−1＝${n - 1}回 → ${single}×${n - 1}＝<b>${ans}発</b>`] };
+  },
+};
+TPL.mt5 = {
+  sec: 'm2', src: '倍数② 確認問題3', name: '4つの電球で2つだけつく時間', skill: ['周期', '表'],
+  book: { k: 1, time: 60 },
+  pick: r => ({ k: ri(r, 1, 3), time: ri(r, 30, 180) }),
+  build({ k, time }){
+    const on = [k, 2 * k, 4 * k, 8 * k], z = lampTable(on, on, time, 2);
+    return { lead: `4つの電球が、点灯と消灯をそれぞれ${on.join('秒、')}秒ずつ繰り返します。4つとも点灯させて始めます。`, subs: [nsub('次に4つが同時に点灯を始めるのは何秒後ですか。', z.L, '秒後'), nsub(`最初の${time}秒間で、ちょうど2つだけついている時間は合計何秒ですか。`, z.ans, '秒間')], steps: [`周期は${z.ps.join('、')}秒 → 同時開始は<b>${z.L}秒後</b>`, `1周期を${k}秒ごとに表で調べると、2つだけつくのは開始から ${z.good.filter(t => t % k === 0).join('、')} 秒の各${k}秒間 → 合計${z.good.length}秒`, `${time}÷${z.L}＝${Math.floor(time / z.L)}あまり${time % z.L}。余りの中は${z.good.filter(t => t < time % z.L).length}秒 → <b>${z.ans}秒間</b>`] };
+  },
+};
+// あまり：条件を満たす最初の数を探し、最小公倍数ずつ並べる。
+function remData(ms, rs){
+  const L = ms.reduce(lcm, 1), first = nrng(1, L).find(x => ms.every((m, i) => x % m === rs[i])); return { L, first };
+}
+function remBuild(g, offset){
+  const { ms, rs, mode, lo, hi, k } = g, { L, first } = remData(ms, rs);
+  if(!first || L > 1500) return null;
+  const start = first + Math.max(0, Math.ceil((lo - first) / L)) * L, last = first + Math.floor((hi - first) / L) * L;
+  let ans = mode === 0 ? last : mode === 1 ? start : mode === 2 ? first + Math.max(0, Math.round((k - first) / L)) * L : start + L * (k - 1);
+  if(ans < lo || ans > hi || (mode === 2 && Math.abs(ans - k) * 2 === L)) return null;
+  const cond = offset ? ms.map((m, i) => `${Math.abs(offset[i])}を${offset[i] < 0 ? '引く' : '足す'}と${m}の倍数`).join('、') : ms.map((m, i) => `${m}で割ると${rs[i]}余る`).join('、');
+  const ask = mode === 0 ? `${lo}以上${hi}以下で最大の数` : mode === 1 ? `${lo}以上${hi}以下で最小の数` : mode === 2 ? `${k}に最も近い数（${lo}以上${hi}以下）` : `${lo}以上${hi}以下の数を小さい順に数えた${k}番目`;
+  const samples = nrng(0, Math.min(7, Math.floor((hi - first) / L))).map(i => first + L * i);
+  return { lead: `ある正の整数は、${cond}という条件をすべて満たします。`, subs: [nsub(`${ask}を求めましょう。`, ans)], steps: [`最初の条件に合う数を順に書き、ほかの条件でも調べると、最初にそろう数は${first}。`, `同じ条件は最小公倍数の${L}ごとに現れる → ${samples.join('、')}、…`, `範囲・順番に合わせて選ぶ → <b>${ans}</b>${mode === 3 ? `（範囲内の最初は${start}、そこから${L}を${k - 1}回足す）` : ''}`] };
+}
+TPL.am1 = {
+  sec: 'am', src: 'あまりに関する問題 必修例題1', name: '不足が同じあまりの最大値', skill: ['公倍数', '不足'],
+  book: { ms: [6, 7, 11], rs: [2, 3, 7], mode: 0, lo: 100, hi: 999, k: 1 },
+  pick: r => { const ms = shuffle(r, [5, 6, 7, 8, 9, 11]).slice(0, 3), d = ri(r, 1, 4); return { ms, rs: ms.map(m => m - d), mode: 0, lo: 100, hi: 999, k: 1 }; },
+  build(g){ const p = remBuild(g); if(!p) return null; const d = g.ms[0] - g.rs[0], L = g.ms.reduce(lcm, 1); p.steps = [`どの割り算でも、あと${d}を足すと割り切れる → 求める数は公倍数から${d}を引いた数。`, `最小公倍数は${L}。上限${g.hi}をこえない公倍数を選ぶ → ${L}×${Math.floor((g.hi + d) / L)}−${d}＝<b>${p.subs[0].v}</b>`]; return p; },
+};
+TPL.am2 = {
+  sec: 'am', src: 'あまりに関する問題 必修例題2・確認問題1・確認問題3', name: '異なるあまりと整数の並び', skill: ['書き出し', '公倍数'],
+  book: { ms: [4, 5, 7], rs: [1, 2, 2], mode: 2, lo: 1, hi: 1000, k: 500 }, book2: { ms: [3, 4, 5], rs: [1, 3, 2], mode: 1, lo: 500, hi: 1500, k: 1 },
+  pick: r => { const ms = shuffle(r, [3, 4, 5, 6, 7, 8, 11]).slice(0, 3), x = ri(r, 1, 100), mode = pick(r, [1, 2, 3]); return { ms, rs: ms.map(m => x % m), mode, lo: mode === 1 ? ri(r, 300, 600) : 1, hi: 4000, k: mode === 2 ? ri(r, 400, 1500) : mode === 3 ? ri(r, 2, 5) : 1 }; },
+  build: g => remBuild(g),
+};
+TPL.am3 = {
+  sec: 'am', src: 'あまりに関する問題 必修例題3・確認問題2・確認問題4', name: '足す・引くと倍数になる整数', skill: ['書き出し', '公倍数'],
+  book: { ms: [12, 5], rs: [7, 3], os: [5, 12], mode: 3, lo: 100, hi: 999, k: 3 }, book2: { ms: [11, 7], rs: [4, 3], os: [7, 11], mode: 0, lo: 100, hi: 999, k: 1 },
+  pick: r => { const ms = shuffle(r, [5, 7, 8, 11, 12, 15]).slice(0, 2), os = [ri(r, 2, 12), ri(r, 2, 12) * pick(r, [-1, 1])]; return { ms, rs: ms.map((m, i) => ((-os[i] % m) + m) % m), os, mode: pick(r, [0, 3]), lo: 100, hi: 999, k: ri(r, 2, 4) }; },
+  build: g => remBuild(g, g.os),
+};
+// 素因数分解
+TPL.pf1 = {
+  sec: 'pf', src: '素因数分解 必修例題1・確認問題1', name: '積と最小公倍数から2数の組', skill: ['最大公約数', '素因数分解'],
+  book: { p: 3888, l: 216, ordered: 1 }, book2: { p: 7350, l: 210, ordered: 0 },
+  pick: r => { const g = ri(r, 3, 40), a = pick(r, [6, 10, 12, 14, 15, 18, 20, 30]); return { p: g * g * a, l: g * a, ordered: ri(r, 0, 1) }; },
+  build({ p, l, ordered }){
+    const g = p / l, z = l / g; if(!Number.isInteger(z) || !Number.isInteger(g) || z < 2) return null;
+    const pairs = nds(z).filter(a => gcd(a, z / a) === 1 && (ordered || a < z / a)).map(a => [g * a, g * z / a]);
+    return { lead: `正の整数AとBは、積が${p}、最小公倍数が${l}です。${ordered ? 'AとBを入れ替えた組も区別します。' : 'AはBより小さいものとします。'}`, subs: [nsub('AとBの組をすべて求めましょう。', pairs)], steps: [`積は最大公約数×最小公倍数 → 最大公約数は ${p}÷${l}＝${g}`, `AとBを${g}で割った2数は互いに素で、積は ${l}÷${g}＝${z}。${z}＝${nft(z)}の素因数を2組に分ける。`, `元の数に戻す → <b>${pairs.map(x => `(${x.join('、')})`).join('、')}</b>`] };
+  },
+};
+TPL.pf2 = {
+  sec: 'pf', src: '素因数分解 必修例題2・確認問題2', name: '3数の最大公約数と最小公倍数', skill: ['素因数分解'],
+  book: { a: 24, b: 72, g: 12, l: 360 }, book2: { a: 42, b: 70, g: 14, l: 420 },
+  pick: r => { const g = ri(r, 2, 20), a = g * ri(r, 2, 6), b = g * ri(r, 3, 9), x = g * ri(r, 2, 15); return { a, b, g: gcd(gcd(a, b), x), l: lcm(lcm(a, b), x) }; },
+  build({ a, b, g, l }){
+    if(a === b || l > 6000) return null;
+    const F = nfac(l), out = [1];
+    for(const [p, e] of F){ const ge = (nfac(g).find(x => x[0] === p) || [0, 0])[1], ae = (nfac(gcd(a, b)).find(x => x[0] === p) || [0, 0])[1], le = (nfac(lcm(a, b)).find(x => x[0] === p) || [0, 0])[1]; const es = nrng(0, e).filter(k => Math.min(ae, k) === ge && Math.max(le, k) === e), prev = out.splice(0); for(const k of es) out.push(...prev.map(x => x * p ** k)); }
+    out.sort((x, y) => x - y); if(!out.length || out.length > 8) return null;
+    return { lead: `${a}、${b}、□の3つの整数の最大公約数は${g}、最小公倍数は${l}です。`, subs: [nsub('□に入る正の整数をすべて答えましょう。', out)], steps: [`${a}＝${nft(a)}、${b}＝${nft(b)}、${g}＝${nft(g)}、${l}＝${nft(l)}`, `各素数について、3数に共通する個数は最大公約数と同じ、一番多い個数は最小公倍数と同じにする。`, `この条件で素因数を選んでかけ合わせる → <b>${out.join('、')}</b>`] };
+  },
+};
+function prodPrime(lo, hi, p){ let n = 0; for(let d = p; d <= hi; d *= p) n += Math.floor(hi / d) - Math.floor((lo - 1) / d); return n; }
+function prodDivide(lo, hi, d){ return Math.min(...nfac(d).map(([p, e]) => Math.floor(prodPrime(lo, hi, p) / e))); }
+TPL.pf3 = {
+  sec: 'pf', src: '素因数分解 必修例題3・確認問題4', name: '連続した整数の積を繰り返し割る', skill: ['素因数分解', '倍数'],
+  book: { lo: 51, hi: 100, a: 6, b: 8 }, book2: { lo: 101, hi: 200, a: 15, b: 24 },
+  pick: r => { const lo = ri(r, 10, 100); return { lo, hi: lo + ri(r, 30, 100), a: pick(r, [6, 9, 12, 15]), b: pick(r, [8, 16, 18, 24, 25]) }; },
+  build({ lo, hi, a, b }){
+    const ans = [a, b].map(d => prodDivide(lo, hi, d) + 1);
+    return { lead: `${lo}から${hi}までのすべての整数をかけた数をPとします。`, subs: [a, b].map((d, i) => nsub(`Pを${d}で繰り返し割ると、何回目で初めて商が整数でなくなりますか。`, ans[i], '回目')), steps: [a, b].map((d, i) => `${d}＝${nft(d)}。積の中の素数の個数は ${nfac(d).map(([p, e]) => `${p}が${prodPrime(lo, hi, p)}個（${p}、${p * p}、…の倍数を数えて足す）→ ${e}個ずつで${Math.floor(prodPrime(lo, hi, p) / e)}組`).join('、')}。一番少ない組数は${ans[i] - 1} → 次の<b>${ans[i]}回目</b>。`) };
+  },
+};
+TPL.pf4 = {
+  sec: 'pf', src: '素因数分解 確認問題3', name: '積の末尾の0と繰り返す割り算', skill: ['素因数分解'],
+  book: { lo: 51, hi: 100, d: 9 },
+  pick: r => { const lo = ri(r, 5, 90); return { lo, hi: lo + ri(r, 30, 110), d: pick(r, [9, 16, 25, 27]) }; },
+  build({ lo, hi, d }){
+    const z = prodDivide(lo, hi, 10), ans = prodDivide(lo, hi, d) + 1;
+    return { lead: `${lo}から${hi}までの整数をすべてかけます。`, subs: [nsub('積の一の位から、0は続けて何個並びますか。', z, '個'), nsub(`その積を${d}で割り続けると、何回目で初めて商が整数でなくなりますか。`, ans, '回目')], steps: [`0を1個作るには2と5が1個ずつ必要。2は${prodPrime(lo, hi, 2)}個、5は${prodPrime(lo, hi, 5)}個 → <b>${z}個</b>`, `${d}＝${nft(d)}。${nfac(d).map(([p, e]) => `${p}は${prodPrime(lo, hi, p)}個あり、${e}個で1組`).join('、')} → 割り切れるのは${ans - 1}回 → <b>${ans}回目</b>`] };
+  },
+};
+// 小数
+TPL.dc1 = {
+  sec: 'dc', src: '小数 必修例題1・確認問題1・確認問題2', name: '丸めた商からもとの整数を探す', skill: ['四捨五入', '範囲'],
+  book: { a10: 70, b10: 30, x: 7, y: 15, cut: 0 }, book2: { a10: 35, b10: 28, x: 9, y: 12, cut: 0 },
+  pick: r => { const a10 = ri(r, 20, 90), b10 = ri(r, 15, 70), n = ri(r, 15, 150), cut = ri(r, 0, 1); return { a10, b10, x: Math.round(10 * n / a10), y: cut ? Math.floor(10 * n / b10) : Math.round(10 * n / b10), cut }; },
+  build({ a10, b10, x, y, cut }){
+    const low1 = Q(a10 * (2 * x - 1), 20), hi1 = Q(a10 * (2 * x + 1), 20), low2 = Q(b10 * (cut ? 2 * y : 2 * y - 1), 20), hi2 = Q(b10 * (cut ? 2 * y + 2 : 2 * y + 1), 20), low = Math.max(val(low1), val(low2)), hi = Math.min(val(hi1), val(hi2)), out = nrng(Math.ceil(low), Math.ceil(hi) - 1);
+    if(out.length !== 1) return null;
+    return { lead: `ある正の整数を${a10 / 10}で割り、商を小数第1位で四捨五入すると${x}です。同じ整数を${b10 / 10}で割った商を${cut ? '小数第1位以下で切り捨てる' : '小数第1位で四捨五入する'}と${y}になります。`, subs: [nsub('もとの整数はいくつですか。', out[0])], steps: [`前半の商は${x - .5}以上${x + .5}未満 → もとの数は${decS(low1)}以上${decS(hi1)}未満`, `後半の商は${cut ? y : y - .5}以上${cut ? y + 1 : y + .5}未満 → もとの数は${decS(low2)}以上${decS(hi2)}未満`, `両方の範囲に入る整数は<b>${out[0]}</b>`] };
+  },
+};
+TPL.dc2 = {
+  sec: 'dc', src: '小数 必修例題2・確認問題3', name: '循環する小数を分数にする', skill: ['循環小数', '分数'],
+  book: { reps: ['6', '36', '6', '42'], cuts: [0, 0, 3, 40], lens: [0, 0, 1, 2] }, book2: { reps: ['21', '345', '6'], cuts: [0, 0, 62], lens: [0, 0, 2] },
+  pick: r => ({ reps: [String(ri(r, 2, 8)), String(ri(r, 11, 88)), String(ri(r, 100, 899))], cuts: [0, 0, ri(r, 1, 8)], lens: [0, 0, 1] }),
+  build({ reps, cuts, lens }){
+    const vs = reps.map((s, i) => sub(Q(+s, 10 ** s.length - 1), Q(cuts[i], 10 ** lens[i]))); if(vs.some(x => val(x) <= 0 || val(x) >= 1)) return null;
+    const texts = reps.map((s, i) => { const L = 10, digits = Math.floor(vs[i].n * 10 ** L / vs[i].d); return '0.' + String(digits).padStart(L, '0') + '…'; });
+    return { lead: '小数点以下で同じ並びがいつまでも続きます。各小数を、約分した分数で表しましょう。', subs: vs.map((v, i) => ({ q: `${texts[i]} を分数にしてください。`, a: qH(v), v: val(v) })), steps: vs.map((v, i) => `0.${reps[i].repeat(3)}…は ${frH(+reps[i], 10 ** reps[i].length - 1)}${cuts[i] ? `。そこから${frH(cuts[i], 10 ** lens[i])}を引く` : ' を約分する'} → <b>${qH(v)}</b>`) };
+  },
+};
+TPL.dc3 = {
+  sec: 'dc', src: '小数 確認問題4', name: '整数の範囲と各位の数字', skill: ['範囲', '書き出し'],
+  book: { d: 7, m: 3, lo: 500, hi: 600 },
+  pick: r => ({ d: ri(r, 4, 9), m: ri(r, 2, 5), lo: 50 * ri(r, 6, 12), hi: 50 * ri(r, 13, 18) }),
+  build({ d, m, lo, hi }){
+    const a = Math.max(10, Math.floor(lo / (d * m)) + 1), b = Math.min(99, Math.ceil(hi / (d * m)) - 1), all = nrng(a, b).map(x => d * x), out = all.filter(x => x % 10 > Math.floor(x / 10) % 10);
+    if(!out.length || all.length > 16) return null;
+    return { lead: `ある整数を${d}で割ると2桁の整数になります。また、もとの整数の${m}倍は${lo}より大きく${hi}より小さくなります。`, subs: [nsub('もとの整数で、一の位の数字が十の位の数字より大きいものをすべて答えましょう。', out)], steps: [`割った商は${a}〜${b}なので、もとの数は ${all.join('、')}`, `各位の数字を比べる → <b>${out.join('、')}</b>`] };
+  },
+};
+// 分数
+function copCount(n){ return nfac(n).reduce((s, [p]) => s / p * (p - 1), n); }
+TPL.fr1 = {
+  sec: 'fr', src: '分数 必修例題1・確認問題1', name: '既約分数の個数と和', skill: ['互いに素', '対称'],
+  book: { n: 360 }, book2: { n: 756 },
+  pick: r => ({ n: pick(r, [30, 42, 70, 105, 210]) * ri(r, 2, 15) }),
+  build({ n }){
+    const count = Math.round(copCount(n));
+    return { lead: `分母を${n}にそろえた分数を、分子1から${n}まで順に並べます。`, subs: [nsub('これ以上約分できない分数は何個ですか。', count, '個'), nsub('その分数をすべて足すといくつですか。', count / 2)], steps: [`${n}＝${nft(n)}。分子が${nfac(n).map(x => x[0]).join('、')}のどれとも共通の素因数を持たないものを数える。`, `各素数の倍数を取り除く → ${n}${nfac(n).map(([p]) => `×${frH(p - 1, p)}`).join('')}＝${count}個`, `分子が両端から対応する2つの分数の和は1。${count}÷2＝<b>${count / 2}</b>`] };
+  },
+};
+TPL.fr2 = {
+  sec: 'fr', src: '分数 必修例題2・確認問題3', name: '2つの分数の間にある分数', skill: ['範囲', '約分'],
+  book: { ln: 1, ld: 4, hn: 7, hd: 8, n1: 20, d2: 54, f: 0 }, book2: { ln: 3, ld: 7, hn: 20, hd: 21, n1: 24, d2: 45, f: 1 },
+  pick: r => ({ ln: 1, ld: ri(r, 3, 6), hn: ri(r, 5, 8), hd: 9, n1: ri(r, 12, 30), d2: pick(r, [30, 42, 45, 54, 60, 72]), f: ri(r, 0, 1) }),
+  build({ ln, ld, hn, hd, n1, d2, f }){
+    const loD = Math.floor(n1 * hd / hn) + 1, hiD = Math.ceil(n1 * ld / ln) - 1, loN = Math.floor(ln * d2 / ld) + 1, hiN = Math.ceil(hn * d2 / hd) - 1;
+    const dc = nrng(loD, hiD).filter(d => gcd(d, n1) === 1), nc = nrng(loN, hiN).filter(n => gcd(n, d2) === 1), ans = f ? [hiN - loN + 1, dc.length] : [hiD - loD + 1, nc.length]; if(ans.some(x => x <= 0)) return null;
+    return { lead: `${frH(ln, ld)}より大きく、${frH(hn, hd)}より小さい分数を調べます。`, subs: f ? [nsub(`分母が${d2}の分数は何個ですか（約分できるものも含む）。`, ans[0], '個'), nsub(`分子が${n1}の既約分数は何個ですか。`, ans[1], '個')] : [nsub(`分子が${n1}の分数は何個ですか（約分できるものも含む）。`, ans[0], '個'), nsub(`分母が${d2}の既約分数は何個ですか。`, ans[1], '個')], steps: [`分子${n1}にそろえて比べると、分母は${loD}〜${hiD} → ${hiD - loD + 1}個${f ? `。${n1}と互いに素なのは ${dc.join('、')} の${dc.length}個` : ''}`, `分母${d2}にそろえると、分子は${loN}〜${hiN} → ${hiN - loN + 1}個${!f ? `。${d2}と互いに素なのは ${nc.join('、')} の${nc.length}個` : ''}`] };
+  },
+};
+TPL.fr3 = {
+  sec: 'fr', src: '分数 確認問題2', name: '等分点で新しく増える点', skill: ['既約分数'],
+  book: { n: 120 }, pick: r => ({ n: pick(r, [30, 42, 60, 70, 84, 90, 105, 120, 150, 180, 210, 240, 270, 300, 330]) }),
+  build({ n }){
+    const ans = Math.round(copCount(n));
+    return { lead: `線分を2等分、3等分、…と順に${n}等分までし、端点以外の等分点に印をつけます。同じ位置の印は重ねます。`, subs: [nsub(`${n}等分の段階で、初めて現れる印は何個ですか。`, ans, '個')], steps: [`位置を分数で表す。${n}を分母とする分数が約分できれば、もっと前の段階で同じ位置に印がある。`, `分子と${n}が互いに素なものだけが新しい → ${n}${nfac(n).map(([p]) => `×${frH(p - 1, p)}`).join('')}＝<b>${ans}個</b>`] };
+  },
+};
+// N進数：位取りを通常の整数として計算する。
+function baseDigits(n, b){ const a = []; do { a.unshift(n % b); n = Math.floor(n / b); } while(n); return a; }
+const baseValue = (s, b) => String(s).split('').reduce((n, c) => n * b + +c, 0);
+TPL.nb1 = {
+  sec: 'nb', src: 'N進数 必修例題1', name: '3段階のライトで数を表す', skill: ['3進数', '位取り'],
+  book: { n: 15, code: 2102 }, pick: r => ({ n: ri(r, 10, 80), code: +Array.from({ length: 4 }, (_, i) => ri(r, i ? 0 : 1, 2)).join('') }),
+  build({ n, code }){
+    const sym = ['●', '○', '◎'], a = +baseDigits(n, 3).join(''), b = baseValue(code, 3), text = baseDigits(n, 3).join('').padStart(4, '0').split('').map(x => sym[+x]).join('');
+    return { lead: `4個のライトを左から並べ、●を0、○を1、◎を2として数を表します。右から順に1、3、9、27の位です。たとえば●●○◎は5を表します。`, subs: [{ q: `${n}を4個の記号で表しましょう。`, a: text, v: a }, nsub(`${String(code).padStart(4, '0').split('').map(x => sym[+x]).join('')}が表す数はいくつですか。`, b)], steps: [`${n}を3で順に割り、余りを逆に読むと${a}。足りない左の位を0にして記号へ置き換える → <b>${text}</b>`, `${String(code).split('').map((c, i, cs) => `${3 ** (cs.length - i - 1)}×${c}`).join('＋')}＝<b>${b}</b>`] };
+  },
+};
+TPL.nb2 = {
+  sec: 'nb', src: 'N進数 必修例題2・確認問題2', name: '使える数字を限った桁数と順番', skill: ['N進数', '位取り'],
+  book: { b: 5, len: 5, k: 42, f: 0, code: 0, m: 9 }, book2: { b: 4, len: 4, k: 1, f: 1, code: 2020, m: 9 },
+  pick: r => { const b = ri(r, 3, 6), len = ri(r, 3, 5), f = ri(r, 0, 1), k = ri(r, 10, 100), code = +baseDigits(b ** (len - 1) + k - 1, b).join(''); return { b, len, k, f, code, m: pick(r, [3, 9]) }; },
+  build({ b, len, k, f, code, m }){
+    const start = b ** (len - 1), count = (b - 1) * start, kth = +baseDigits(start + k - 1, b).join(''), rank = baseValue(code, b) - start + 1;
+    if(k > count || (f && String(code).length !== len) || (f && len > 4)) return null;
+    const digitRows = [];
+    if(f){ for(let sum = m; sum <= len * (b - 1); sum += m){ let countS = 0; const walk = (s, left, lead) => { if(!left){ if(!s) countS++; return; } for(let d = lead ? 1 : 0; d < b; d++) if(d <= s) walk(s - d, left - 1, false); }; walk(sum, len, true); digitRows.push([sum, countS]); } }
+    const mult = digitRows.reduce((s, x) => s + x[1], 0);
+    return { lead: `数字0〜${b - 1}だけを使った${len}桁の整数を、小さい順に並べます。同じ数字は繰り返し使えます。`, subs: f ? [nsub(`${code}は左から何番目ですか。`, rank, '番目'), nsub(`${m}の倍数は全部で何個ありますか。`, mult, '個')] : [nsub('整数は全部で何個ですか。', count, '個'), nsub(`左から${k}番目の数はいくつですか。`, kth)], steps: [`${b}進数の並びと同じ。先頭は${b - 1}通り、残りはそれぞれ${b}通り → ${(Array(len - 1).fill(b)).join('×')}×${b - 1}＝${count}個`, f ? `${code}を位取りで読むと${baseValue(code, b)}。最初の数は${start}に当たる → ${baseValue(code, b)}−${start}＋1＝${rank}番目` : `${start}＋${k}−1＝${start + k - 1}を${b}進数に直す → <b>${kth}</b>`, ...(f ? [`各桁の和が${m}の倍数となる並べ方を、先頭の0を除いて数える。`, ntbl(['桁の和', '並べ方'], digitRows), `合計<b>${mult}個</b>`] : [])] };
+  },
+};
+TPL.nb3 = {
+  sec: 'nb', src: 'N進数 必修例題3・確認問題3・確認問題4', name: '数字を抜いた番号と順位', skill: ['N進数', '対応表'],
+  book: { digits: '01235678', k: 85, code: 378, limit: 9999, f: 0 }, book2: { digits: '01234689', k: 143, code: 419, limit: 500, f: 0 },
+  pick: r => { const digits = pick(r, ['01235678', '01234689', '0135', '01246', '01256789']), b = digits.length, k = ri(r, 30, 200), rank = ri(r, 40, 250); return { digits, k, code: +baseDigits(rank, b).map(x => digits[x]).join(''), limit: 9999, f: digits === '0135' ? 1 : 0 }; },
+  build({ digits, k, code, limit, f }){
+    const b = digits.length, a = +baseDigits(k, b).map(x => digits[x]).join(''), ds = String(code).split('').map(c => digits.indexOf(c)); if(ds.includes(-1) || a > limit || code > limit) return null;
+    const rank = ds.reduce((s, x) => s * b + x, 0);
+    return { lead: `1〜${limit}の整数から、数字${digits.split('').join('、')}だけで書けるものを取り出し、小さい順に並べます。`, subs: f ? [nsub(`${code}は何番目ですか。`, rank, '番目'), nsub(`${k}番目の数はいくつですか。`, a)] : [nsub(`${k}番目の数はいくつですか。`, a), nsub(`${code}は何番目ですか。`, rank, '番目')], steps: [ntbl(['普通の' + b + '進数', ...nrng(0, b - 1)], [['番号の数字', ...digits.split('')]]), `${k}を${b}進数にすると${baseDigits(k, b).join('')}。対応表で置き換える → <b>${a}</b>`, `${code}を対応表で戻すと${ds.join('')}。位取りで ${ds.map((x, i) => `${b ** (ds.length - i - 1)}×${x}`).join('＋')}＝<b>${rank}番目</b>`] };
+  },
+};
+
+/* ════════ 規則性 ════════ */
+const triN = n => n * (n + 1) / 2;
+const cmLen = n => n >= 100 ? `${Math.floor(n / 100)}m${n % 100 ? n % 100 + 'cm' : ''}` : `${n}cm`;
+TPL.ue1 = {
+  sec: 'ue', src: '植木算 必修例題1・確認問題1', name: '輪のくさりの長さと周期', skill: ['植木算', '周期'],
+  book: { t: 1, a: 9, b: 14, na: 7, nb: 10, ma: 9, mc: 6, length: 155, pat: 'ABC', total: 259 },
+  book2: { t: 1, a: 10, b: 16, na: 10, nb: 12, ma: 8, mc: 6, length: 210, pat: 'ABCB', total: 468 },
+  pick: r => {
+    const t = ri(r, 1, 2), a = ri(r, 7, 12) + 2 * t, b = ri(r, 13, 18) + 2 * t, c = ri(r, 19, 26) + 2 * t, ma = ri(r, 5, 12), mc = ri(r, 4, 9), pat = pick(r, ['ABC', 'ABCB']), cnt = ri(r, 5, 12) * pat.length + ri(r, 1, pat.length - 1), ds = { A: a, B: b, C: c };
+    return { t, a, b, na: ri(r, 5, 12), nb: ri(r, 6, 15), ma, mc, length: (a - 2 * t) * ma + (c - 2 * t) * mc + 2 * t, pat, total: nrng(0, cnt - 1).reduce((s, i) => s + ds[pat[i % pat.length]] - 2 * t, 2 * t) };
+  },
+  build({ t, a, b, na, nb, ma, mc, length, pat, total }){
+    const ia = a - 2 * t, ib = b - 2 * t, ic = (length - 2 * t - ma * ia) / mc, c = ic + 2 * t, first = ia * na + ib * nb + 2 * t;
+    if(ic <= 0 || !Number.isInteger(ic) || new Set([a, b, c]).size < 3) return null;
+    const ds = { A: ia, B: ib, C: ic }, cyc = pat.split('').reduce((s, k) => s + ds[k], 0), q = Math.floor((total - 2 * t) / cyc), rem = (total - 2 * t) % cyc;
+    let sum = 0, extraB = 0, used = 0; for(const k of pat){ if(sum === rem) break; sum += ds[k]; used++; if(k === 'B') extraB++; }
+    if(sum !== rem || q < 1) return null;
+    const countB = q * pat.split('').filter(k => k === 'B').length + extraB;
+    return { lead: `太さ${t}cmの輪A・B・Cをつないで、まっすぐ伸ばしたくさりを考えます。Aの外径は${a}cm、Bの外径は${b}cmです。`,
+      subs: [{ q: `Aを${na}個、Bを${nb}個つないだ長さは何m何cmですか。`, a: cmLen(first), v: first }, nsub(`Aを${ma}個、Cを${mc}個つないだ長さが${length}cmなら、Cの外径は何cmですか。`, c, 'cm'), nsub(`${pat.split('').join('→')}を繰り返す順につないで${total}cmになったとき、Bは何個ありますか。`, countB, '個')],
+      steps: [`輪を${na + nb}個つなぐと、つなぎ目は${na + nb - 1}か所。1か所で太さの2倍が重なる → ${a}×${na}＋${b}×${nb}−${2 * t}×${na + nb - 1}＝<b>${cmLen(first)}</b>`, `内径で考えると、全体は「内径の和＋${2 * t}cm」。Cの内径は (${length}−${2 * t}−${ia}×${ma})÷${mc}＝${ic}cm → 外径は<b>${c}cm</b>`, `1周期の内径の和は${cyc}cm。(${total}−${2 * t})÷${cyc}＝${q}あまり${rem}。余りは${used}個分 → Bは<b>${countB}個</b>`] };
+  },
+};
+TPL.ue2 = {
+  sec: 'ue', src: '植木算 必修例題2', name: '紙を重ねて作る最小の正方形', skill: ['植木算', '公倍数'],
+  book: { a: 11, b: 13, t: 1 }, pick: r => ({ a: ri(r, 5, 15), b: ri(r, 7, 20), t: ri(r, 1, 2) }),
+  build({ a, b, t }){
+    if(a === b) return null; const x = a - t, y = b - t, L = lcm(x, y), ans = L + t;
+    return { lead: `縦${a}cm、横${b}cmの紙を、同じ向きのまま縦横に重ねて1枚の正方形を作ります。紙をつなぐ部分は、どこも幅${t}cm重ねます。`, subs: [nsub('できるだけ小さく作ると、正方形の1辺は何cmですか。', ans, 'cm')], steps: [`最後の紙の先の${t}cmをいったん除くと、縦は${a}−${t}＝${x}cm、横は${b}−${t}＝${y}cmずつ増える。`, `同じ長さになる最小の値は最小公倍数の${L}cm`, `最後の${t}cmを戻す → ${L}＋${t}＝<b>${ans}cm</b>`] };
+  },
+};
+TPL.ue3 = {
+  sec: 'ue', src: '植木算 確認問題2', name: '重ねた正方形の紙と面積の最大・最小', skill: ['植木算', '約数'],
+  book: { side: 5, t: 1, n: 144, rows: 4 },
+  pick: r => { const k = ri(r, 6, 16), n = k * k; return { side: ri(r, 4, 9), t: ri(r, 1, 2), n, rows: pick(r, nds(n).filter(x => x > 1 && x < k)) }; },
+  build({ side, t, n, rows }){
+    if(!rows || n % rows || !Number.isInteger(Math.sqrt(n))) return null;
+    const u = side - t, cols = n / rows, h = rows * u + t, w = cols * u + t, k = Math.sqrt(n), max = side * (n * u + t), min = (k * u + t) ** 2;
+    return { lead: `1辺${side}cmの正方形の紙${n}枚を、縦横に並べて1つの長方形にします。隣り合う紙は幅${t}cmずつ重ね、すべての紙を使います。`, subs: [nsub(`縦${rows}枚、横${cols}枚なら、面積は何cm²ですか。`, h * w, 'cm²'), nsub('最大の面積と最小の面積の差は何cm²ですか。', max - min, 'cm²')], steps: [`1枚増えると${u}cm伸びる。縦 ${u}×${rows}＋${t}＝${h}cm、横 ${u}×${cols}＋${t}＝${w}cm → <b>${h * w}cm²</b>`, `最大は1列：${side}×${n * u + t}＝${max}cm²。最小は縦横${k}枚の正方形：${k * u + t}×${k * u + t}＝${min}cm²`, `差は ${max}−${min}＝<b>${max - min}cm²</b>`] };
+  },
+};
+// 周期算
+function bottleTotal(n, a, b){ return n < a ? n : n + b * Math.floor((n - b) / (a - b)); }
+TPL.cy1 = {
+  sec: 'cy', src: '周期算 必修例題1・確認問題1', name: '空き瓶を交換して飲める本数', skill: ['周期'],
+  book: { a: 5, b: 2, n: 100, target: 200 }, book2: { a: 3, b: 1, n: 30, target: 100 },
+  pick: r => { const b = ri(r, 1, 3); return { a: b + ri(r, 2, 5), b, n: ri(r, 20, 120), target: ri(r, 100, 250) }; },
+  build({ a, b, n, target }){
+    const U = target - b, q = Math.floor(U / a), rem = U % a, buy = target < a ? target : b + q * (a - b) + Math.min(rem, a - b), out = bottleTotal(n, a, b), exchanges = Math.floor((n - b) / (a - b));
+    return { lead: `空き瓶${a}本で、新しい飲み物${b}本をもらえます。もらった分も飲んで、空き瓶が足りなくなるまで交換します。瓶を借りることはできません。`, subs: [nsub(`${n}本買ったとき、合計何本飲めますか。`, out, '本'), nsub(`${target}本以上飲むには、少なくとも何本買えばよいですか。`, buy, '本')], steps: [`最初は空き瓶${a}本が必要。交換した${b}本を飲むと瓶が戻るため、2回目以降は${a - b}本分ずつの購入で次の交換につながる。`, `交換は (${n}−${a})÷${a - b} の商に1を足した${exchanges}回 → ${n}＋${b}×${exchanges}＝<b>${out}本</b>`, `周期をもとに必要な購入本数を求めると${buy}本。${buy - 1}本では${bottleTotal(buy - 1, a, b)}本、${buy}本では${bottleTotal(buy, a, b)}本飲める → 最少は<b>${buy}本</b>`] };
+  },
+};
+const weekJ = ['月', '火', '水', '木', '金', '土', '日'];
+function workOffset(n, w, skip){ const p = 7 - skip.length, q = Math.floor((n - 1) / p); let left = (n - 1) % p, day = 7 * q; for(;; day++) if(!skip.includes((w + day) % 7)){ if(left === 0) return day; left--; } }
+function dateJ(month, offset, w){ let day = 1 + offset; while(day > ([4, 6, 9, 11].includes(month) ? 30 : 31)){ day -= [4, 6, 9, 11].includes(month) ? 30 : 31; month++; } return `${month}月${day}日${weekJ[(w + offset) % 7]}曜日`; }
+TPL.cy2 = {
+  sec: 'cy', src: '周期算 必修例題2・確認問題2', name: '休みのある当番と日付', skill: ['周期', '公倍数'],
+  book: { N: 40, p: 6, person: 31, turn: 2, w: 0, skip: [6] }, book2: { N: 36, p: 8, person: 26, turn: 5, w: 2, skip: [5, 6] },
+  pick: r => { const N = ri(r, 25, 45), p = ri(r, 4, 9); return { N, p, person: ri(r, 1, N), turn: ri(r, 2, 5), w: ri(r, 0, 4), skip: r() < .5 ? [6] : [5, 6] }; },
+  build({ N, p, person, turn, w, skip }){
+    const pos = N * (turn - 1) + person, ith = Math.ceil(pos / p), back = lcm(N, p) / p + 1, d1 = workOffset(ith, w, skip), d2 = workOffset(back, w, skip);
+    return { lead: `9月1日${weekJ[w]}曜日から、${N}人が番号順に毎回${p}人ずつ当番をします。${skip.map(x => weekJ[x] + '曜日').join('と')}は休み、${N}番の次は1番へ戻ります。`, subs: [{ q: `${person}番の人の${turn}回目の当番は何月何日の何曜日ですか。`, a: dateJ(9, d1, w), v: d1 }, { q: `最初の1〜${p}番の人が、次に同じ組で当番になる日はいつですか。`, a: dateJ(9, d2, w), v: d2 }], steps: [`${turn}回目の${person}番は、のべ ${N}×${turn - 1}＋${person}＝${pos}人目 → ${Math.ceil(pos / p)}回目の当番`, `1週間に${7 - skip.length}回。休みを除いて${ith}回目の日は<b>${dateJ(9, d1, w)}</b>`, `最初の組に戻るには、のべ人数が${N}と${p}の公倍数になる → ${lcm(N, p)}÷${p}＋1＝${back}回目 → <b>${dateJ(9, d2, w)}</b>`] };
+  },
+};
+TPL.cy3 = {
+  sec: 'cy', src: '周期算 確認問題3', name: '当番の回数から日付・指定日の班', skill: ['周期'],
+  book: { N: 56, p: 10, person: 13, turn: 4, offset: 38 },
+  pick: r => { const N = ri(r, 35, 65); return { N, p: ri(r, 5, 12), person: ri(r, 1, N), turn: ri(r, 2, 5), offset: pick(r, nrng(25, 50).filter(d => (4 + d) % 7 !== 6)) }; },
+  build({ N, p, person, turn, offset }){
+    const ith = Math.ceil((N * (turn - 1) + person) / p), d = workOffset(ith, 4, [6]), days = offset + 1, work = Math.floor(days / 7) * 6 + nrng(0, days % 7 - 1).filter(i => (4 + i) % 7 !== 6).length, start = ((work - 1) * p) % N + 1, end = (work * p - 1) % N + 1;
+    return { lead: `4月1日金曜日から、${N}人が1番から順に${p}人ずつ当番をします。日曜日は休み、${N}番まで進んだら1番へ戻ります。`, subs: [{ q: `${person}番が${turn}回目の当番になる日は何月何日ですか。`, a: dateJ(4, d, 4).replace(/[月火水木金土日]曜日$/, ''), v: d }, { q: `${dateJ(4, offset, 4)}の当番は、何番から何番までですか。`, a: `${start}番から${end}番まで${end < start ? '（途中で1番へ戻る）' : ''}`, v: [start, end] }], steps: [`のべ ${N}×${turn - 1}＋${person}＝${N * (turn - 1) + person}人目 → ${ith}回目の当番 → <b>${dateJ(4, d, 4)}</b>`, `指定日まで${days}日。その中の日曜日を引くと当番は${work}回。前日までの${(work - 1) * p}人分を${N}で割った余りから続ける。`, `<b>${start}番から${end}番まで</b>`] };
+  },
+};
+// 数列①
+TPL.sq1 = {
+  sec: 's1', src: '数列① 必修例題1・確認問題1', name: '足す記号が抜けた等差数列', skill: ['等差数列', '位取り'],
+  book: { a: 11, b: 99, d: 2, wrong: 7920 }, book2: { a: 10, b: 98, d: 2, wrong: 5796 },
+  pick: r => { const a = ri(r, 10, 30), d = ri(r, 2, 4), n = ri(r, 12, Math.floor((99 - a) / d)), b = a + d * (n - 1), x = a + d * ri(r, 1, n - 2); return { a, b, d, wrong: (a + b) * n / 2 + 99 * x }; },
+  build({ a, b, d, wrong }){
+    const n = (b - a) / d + 1, sum = (a + b) * n / 2, x = (wrong - sum) / 99, y = x + d; if(!Number.isInteger(x) || x < a || y > b || (x - a) % d) return null;
+    return { lead: `${a}から${b}まで${d}ずつ増える整数を、すべて足す式を作りました。隣り合う2数の間の「＋」を1つ落とし、2つを続けた4桁の整数として計算したら${wrong}になりました。`, subs: [nsub('つなげてしまった2数を、小さい順に答えましょう。', [x, y])], steps: [`数の個数：(${b}−${a})÷${d}＋1＝${n}個。正しい和：(${a}＋${b})×${n}÷2＝${sum}`, `2数をつなぐと、前の2桁の数だけ100倍になる → 正しい計算との差は前の数の99倍`, `(${wrong}−${sum})÷99＝${x} → <b>${x}と${y}</b>`] };
+  },
+};
+TPL.sq2 = {
+  sec: 's1', src: '数列① 必修例題2', name: '直線で円を分ける部分の数', skill: ['階差', '表'],
+  book: { n: 10 }, pick: r => ({ n: ri(r, 6, 25) }),
+  build({ n }){ const a = 1 + triN(n); return { lead: `円の紙に${n}本の直線を引きます。部分の数が最も多くなるよう、すべての線が円の中で交わり、3本が1点に集まらないようにします。`, subs: [nsub('紙は最大でいくつの部分に分かれますか。', a, '個')], steps: ['線が0、1、2、3本のとき、部分は1、2、4、7個。新しい線は、それまでの線との交点で区切られる。', `${n}本目で${n}個増える → 1＋(1＋2＋…＋${n})＝1＋${n}×${n + 1}÷2＝<b>${a}個</b>`] }; },
+};
+TPL.sq3 = {
+  sec: 's1', src: '数列① 必修例題3・確認問題3', name: '等差と奇数ずつ増える2つの数列', skill: ['等差数列', '階差'],
+  book: { b: 71, d: 3, c: 3, n: 25, m: 19 }, book2: { b: 51, d: 2, c: 2, n: 25, m: 18 },
+  pick: r => ({ b: ri(r, 20, 90), d: ri(r, 2, 6), c: ri(r, 2, 10), n: ri(r, 15, 40), m: ri(r, 10, 30) }),
+  build({ b, d, c, n, m }){
+    const v = b + d * (n - 1), sum = (b + v) * n / 2, z = c + (m - 1) ** 2;
+    return { lead: `B列は${b}から${d}ずつ増え、C列は${c}から、1、3、5、7、…と続く奇数を順に足して作ります。`, subs: [nsub(`B列の${n}番目はいくつですか。`, v), nsub(`B列の最初から${n}番目までの和はいくつですか。`, sum), nsub(`C列の${m}番目はいくつですか。`, z)], steps: [`B列：${b}＋${d}×(${n}−1)＝${v}`, `和：(${b}＋${v})×${n}÷2＝<b>${sum}</b>`, `C列は奇数を${m - 1}個足す。1から最初の${m - 1}個の奇数の和は${m - 1}×${m - 1} → ${c}＋${(m - 1) ** 2}＝<b>${z}</b>`] };
+  },
+};
+TPL.sq4 = {
+  sec: 's1', src: '数列① 確認問題2', name: '頂点から引く直線と三角形', skill: ['三角数', '表'],
+  book: { n: 3, target: 45 }, pick: r => ({ n: ri(r, 3, 10), target: triN(ri(r, 6, 18)) }),
+  build({ n, target }){
+    const x = Math.round((Math.sqrt(8 * target + 1) - 1) / 2) - 1, ans = triN(n + 1); if(triN(x + 1) !== target) return null;
+    return { lead: '三角形ABCの頂点Aから、辺BCの内部へ直線を引きます。直線の行き先はすべて異なる点にし、大小すべての三角形を数えます。', subs: [nsub(`直線を${n}本引くと三角形は何個できますか。`, ans, '個'), nsub(`三角形が${target}個になるとき、内部へ引いた直線は何本ですか。`, x, '本')], steps: ['内部の線が0、1、2本なら、三角形は1、3、6個。1本増えるたびに、増える個数も1ずつ大きくなる。', `${n}本では 1＋2＋…＋${n + 1}＝<b>${ans}個</b>`, `${target}＝1＋2＋…＋${x + 1} → 内部の線は ${x + 1}−1＝<b>${x}本</b>`] };
+  },
+};
+// 数列②：群の長さと群の中の順番。
+function descAt(start, k){ let n = start; while((start + n) * (n - start + 1) / 2 < k) n++; const before = (start + n - 1) * (n - start) / 2; return { n, j: k - before, v: n - (k - before) + 1 }; }
+TPL.gs1 = {
+  sec: 's2', src: '数列② 必修例題1', name: '1ずつ長くなる降順の群', skill: ['群数列'],
+  book: { start: 3, k: 30, x: 15, times: 2 }, pick: r => ({ start: ri(r, 2, 5), k: ri(r, 30, 180), x: ri(r, 10, 25), times: ri(r, 2, 5) }),
+  build({ start, k, x, times }){
+    const z = descAt(start, k), n = x + times - 1, rank = (start + n - 1) * (n - start) / 2 + times;
+    return { lead: `${nrng(start, start + 2).map(n => nrng(1, n).reverse().join('、')).join(' ／ ')} ／ … のように、群の最初の数を1ずつ増やし、1まで降順に並べます。`, subs: [nsub(`最初から${k}番目の数はいくつですか。`, z.v), nsub(`${x}が${times}回目に現れるのは、最初から何番目ですか。`, rank, '番目')], steps: [`長さ${start}から${z.n - 1}までの群で${k - z.j}個。${k}番目は長さ${z.n}の群の${z.j}番目 → <b>${z.v}</b>`, `${x}が${times}回目に出るのは長さ${n}の群の${times}番目 → (${start}＋${n - 1})×${n - start}÷2＋${times}＝<b>${rank}番目</b>`] };
+  },
+};
+TPL.gs2 = {
+  sec: 's2', src: '数列② 必修例題2', name: '分母が増える分数の群と和', skill: ['群数列', '分数'],
+  book: { k: 50, d: 3, times: 4 }, pick: r => ({ k: ri(r, 30, 150), d: ri(r, 3, 6), times: ri(r, 2, 5) }),
+  build({ k, d, times }){
+    const z = descAt(2, k), v = Q(z.v, z.n), n = d * times, j = n - times + 1, rank = triN(n - 1) - 1 + j, prev = Q((3 + n) * (n - 2), 4), tail = Q((n + times) * j, 2 * n), sum = add(prev, tail);
+    return { lead: '分母2、3、4、…の順に群を作り、それぞれ分子を分母と同じ数から1まで減らして並べます。約分して書くと、1、1/2 ／ 1、2/3、1/3 ／ 1、3/4、1/2、1/4 ／ …となります。', subs: [{ q: `${k}番目の数はいくつですか。`, a: qH(v), v: val(v) }, nsub(`${frH(1, d)}が${times}回目に現れるのは何番目ですか。`, rank, '番目'), { q: '最初から、その数までの和はいくつですか。', a: qH(sum), v: val(sum) }], steps: [`${k}番目は分母${z.n}の群の${z.j}番目 → <b>${qH(v)}</b>`, `${frH(1, d)}の${times}回目は${frH(times, n)}。分母${n}の群の${j}番目 → ${triN(n - 1) - 1}＋${j}＝${rank}番目`, `1群の和は3/2、2、5/2、…と1/2ずつ増える。直前までの和 (${qH(Q(3, 2))}＋${qH(Q(n, 2))})×${n - 2}÷2＝${qH(prev)}`, `最後の群は${n}/${n}から${times}/${n}までの${j}個 → ${qH(tail)}。合計<b>${qH(sum)}</b>`] };
+  },
+};
+TPL.gs3 = {
+  sec: 's2', src: '数列② 必修例題3・確認問題3', name: '倍数を選ぶ数列・除く数列', skill: ['周期', '群数列'],
+  book: { a: 3, b: 4, n: 100, k: 25, exclude: 0 }, book2: { a: 3, b: 5, n: 99, k: 85, exclude: 1 },
+  pick: r => ({ a: ri(r, 3, 6), b: ri(r, 4, 9), n: ri(r, 80, 200), k: ri(r, 20, 100), exclude: ri(r, 0, 1) }),
+  build({ a, b, n, k, exclude }){
+    if(a === b) return null; const L = lcm(a, b), ns = nrng(1, L).filter(x => exclude ? x % a !== 0 && x % b !== 0 : x % a === 0 || x % b === 0), size = ns.length, q = Math.floor((k - 1) / size), rem = (k - 1) % size, kth = q * L + ns[rem], count = Math.floor(n / L) * size + ns.filter(x => x <= n % L).length;
+    const full = q * ns.reduce((s, x) => s + x, 0) + L * size * q * (q - 1) / 2, tail = ns.slice(0, rem + 1).reduce((s, x) => s + x + q * L, 0);
+    if(!exclude && kth > n) return null;
+    return { lead: `正の整数を小さい順に調べ、${exclude ? `${a}の倍数と${b}の倍数を除いた数` : `${a}または${b}の倍数`}だけを並べます。重なる数は1回だけ書きます。`, subs: [nsub(`${n}以下の数は全部で何個並びますか。`, count, '個'), nsub(`${k}番目の数はいくつですか。`, kth), ...(!exclude ? [nsub(`最初から${k}番目までの和はいくつですか。`, full + tail)] : [])], steps: [`最小公倍数${L}を1周期とする。最初の周期は ${ns.join('、')} の${size}個。`, `${n}÷${L}＝${Math.floor(n / L)}あまり${n % L} → <b>${count}個</b>`, `${k}番目は${q + 1}周期目の${rem + 1}番目 → ${q}×${L}＋${ns[rem]}＝<b>${kth}</b>`, ...(!exclude ? [`群の和は毎回${L * size}ずつ増える。完全な${q}周期の和は${full}、残りは${tail} → <b>${full + tail}</b>`] : [])] };
+  },
+};
+TPL.gs4 = {
+  sec: 's2', src: '数列② 確認問題1', name: '山型の群数列と出現回数', skill: ['群数列', '平方数'],
+  book: { n: 100, x: 3, k: 1000 }, pick: r => ({ n: ri(r, 80, 300), x: ri(r, 2, 6), k: ri(r, 400, 1800) }),
+  build({ n, x, k }){
+    const g = Math.ceil(Math.sqrt(n)), j = n - (g - 1) ** 2, full = Math.max(0, 2 * (g - 1 - x) + 1), tail = (x <= g && x <= j ? 1 : 0) + (x < g && 2 * g - x <= j ? 1 : 0), h = Math.ceil(Math.sqrt(k)), pos = k - (h - 1) ** 2, v = pos <= h ? pos : 2 * h - pos;
+    return { lead: '1 ／ 1、2、1 ／ 1、2、3、2、1 ／ … のように、1から群の番号まで上がり、再び1まで下がる山型の群を続けます。', subs: [nsub(`最初の${n}個までに、${x}は何回現れますか。`, full + tail, '回'), nsub(`${k}番目の数はいくつですか。`, v)], steps: [`群の長さは1、3、5、…なので、${g - 1}群までで${(g - 1) ** 2}個。${n}個目は${g}群の${j}番目。`, `${x}は${x}群で1回、その後の完成した群で2回ずつ。最後の途中の群では${tail}回 → <b>${full + tail}回</b>`, `${k}番目は${h}群の${pos}番目。${pos <= h ? '上り側' : '下り側'}なので<b>${v}</b>`] };
+  },
+};
+TPL.gs5 = {
+  sec: 's2', src: '数列② 確認問題2', name: '分子と分母の和で分ける群', skill: ['群数列', '三角数'],
+  book: { a: 6, b: 7, k: 83 }, pick: r => ({ a: ri(r, 3, 12), b: ri(r, 4, 13), k: ri(r, 40, 200) }),
+  build({ a, b, k }){
+    const g = a + b - 1, rank = triN(g - 1) + a, h = Math.ceil((Math.sqrt(8 * k + 1) - 1) / 2), j = k - triN(h - 1), v = Q(j, h + 1 - j);
+    return { lead: '約分する前の分子・分母の和が2、3、4、…となる群を作ります。各群では分子を1から増やします。並びは1/1 ／ 1/2、2/1 ／ 1/3、2/2、3/1 ／ …です。', subs: [nsub(`約分前の${frH(a, b)}は何番目ですか。`, rank, '番目'), { q: `${k}番目の分数を約分して答えましょう。`, a: qH(v), v: val(v) }], steps: [`${a}＋${b}＝${a + b} → 第${g}群の${a}番目。前の群まで ${g - 1}×${g}÷2＝${triN(g - 1)}個 → <b>${rank}番目</b>`, `${triN(h - 1)}＜${k}≦${triN(h)} → 第${h}群の${j}番目。分子${j}、分母${h + 1 - j} → <b>${qH(v)}</b>`] };
+  },
+};
+// 段階を追って調べる問題
+function stepWays(n, max){ const a = [1]; for(let i = 1; i <= n; i++) a[i] = nrng(1, max).reduce((s, k) => s + (a[i - k] || 0), 0); return a; }
+TPL.dp1 = {
+  sec: 'dp', src: '段階を追って調べる問題 必修例題1・確認問題2', name: '階段の上り方と踏まない段', skill: ['表', '場合分け'],
+  book: { n: 10, f: 0, bad: 0 }, book2: { n: 9, f: 1, bad: 6 },
+  pick: r => { const n = ri(r, 7, 13); return { n, f: ri(r, 0, 1), bad: ri(r, 3, n - 2) }; },
+  build({ n, f, bad }){
+    const a = stepWays(n, 2), b = stepWays(n, 3), avoid = b[n] - b[bad] * b[n - bad];
+    return { lead: `${n}段の階段の下から上まで進みます。途中で下がることはありません。`, subs: f ? [nsub('1歩で1・2・3段進めるとき、上り方は何通りですか。', b[n], '通り'), nsub(`さらに${bad}段目を踏まないときは何通りですか。`, avoid, '通り')] : [nsub('1歩で1段か2段進めるときは何通りですか。', a[n], '通り'), nsub('1歩で1・2・3段進めるときは何通りですか。', b[n], '通り')], steps: ['各段に着く方法は、最後の1歩の直前にいた段の方法を足して求める。床から床へは1通りとする。', ntbl(['段', ...nrng(1, n)], f ? [['1・2・3段', ...b.slice(1)]] : [['1・2段', ...a.slice(1)], ['1・2・3段', ...b.slice(1)]]), ...(f ? [`${bad}段目を踏む方法は、そこまで${b[bad]}通り×そこから先${b[n - bad]}通り。全体から引く → ${b[n]}−${b[bad]}×${b[n - bad]}＝<b>${avoid}通り</b>`] : [])] };
+  },
+};
+function inverseOps(k){ let a = [1], all = [a]; for(let i = 1; i <= k; i++){ const next = []; for(const n of a){ next.push(n * 2); if(n % 2 === 0 && n > 2) next.push(n - 1); } a = next.sort((x, y) => x - y); all.push(a); } return all; }
+TPL.dp2 = {
+  sec: 'dp', src: '段階を追って調べる問題 必修例題2', name: '偶数は半分・奇数は1を足す操作', skill: ['逆から考える', '表'],
+  book: { x: 15, k: 6, oddk: 8 }, pick: r => ({ x: ri(r, 10, 100), k: ri(r, 5, 9), oddk: ri(r, 6, 11) }),
+  build({ x, k, oddk }){
+    const all = inverseOps(Math.max(oddk, k, 15)), count = all.findIndex(a => a.includes(x)); if(count < 0) return null;
+    const odd = all[oddk].filter(v => v % 2).length, diff = all[k].length - all[k - 1].length;
+    return { lead: '正の整数が1になるまで、偶数なら2で割り、奇数なら1を足す操作をします。1になったら止めます。', subs: [nsub(`${x}から始めると何回操作しますか。`, count, '回'), nsub(`ちょうど${k}回必要な数は、${k - 1}回必要な数より何個多いですか。`, diff, '個'), nsub(`ちょうど${oddk}回必要な整数のうち、奇数は何個ですか。`, odd, '個')], steps: [`1から逆にたどる。前の数は2倍した数。また、偶数で2より大きい数なら1を引いた数も候補になる。`, `${x}は逆向きの${count}段階目に現れる → <b>${count}回</b>`, ntbl(['操作回数', ...nrng(1, Math.max(k, oddk))], [['全部の個数', ...all.slice(1, Math.max(k, oddk) + 1).map(a => a.length)], ['奇数の個数', ...all.slice(1, Math.max(k, oddk) + 1).map(a => a.filter(v => v % 2).length)]]), `${all[k].length}−${all[k - 1].length}＝<b>${diff}個</b>。奇数は表より<b>${odd}個</b>`] };
+  },
+};
+TPL.dp3 = {
+  sec: 'dp', src: '段階を追って調べる問題 必修例題3・確認問題3', name: '3種類の細胞の増え方', skill: ['表'],
+  book: { f: 0, a: 1, b: 1, c: 1, n: 4, m: 4 }, book2: { f: 1, a: 1, b: 2, c: 3, n: 5, m: 7 },
+  pick: r => ({ f: ri(r, 0, 1), a: ri(r, 1, 4), b: ri(r, 1, 4), c: ri(r, 1, 4), n: ri(r, 3, 6), m: ri(r, 5, 8) }),
+  build({ f, a, b, c, n, m }){
+    const table = [[a, b, c]]; for(let t = 1; t <= Math.max(n, m); t++){ const [A, B, C] = table[t - 1]; table.push(f ? [A + C, A, A + B] : [A + B + C, A + C, A + B]); }
+    const total = table[n].reduce((s, x) => s + x, 0);
+    return { lead: `1分ごとに、AはA・B・Cを1個ずつ作り、${f ? 'BはC1個、CはA1個に変わります' : 'BはA・Cを1個ずつ、CはA・Bを1個ずつ作ります'}。もとの細胞は残らず、できた細胞すべてが次の1分にも同じ規則で変化します。初めはA${a}個、B${b}個、C${c}個です。`, subs: [nsub(`${n}分後の細胞の合計は何個ですか。`, total, '個'), ...(f ? [nsub(`${m}分後のAは何個ですか。`, table[m][0], '個')] : [])], steps: [`次のAは${f ? '前のAとC' : '前のA・B・C'}の合計、次のBは${f ? '前のA' : '前のAとC'}、次のCは前のAとBの合計。`, ntbl(['分後', ...nrng(0, Math.max(n, m))], [0, 1, 2].map((i) => ['ABC'[i], ...table.map(t => t[i])]).concat([['合計', ...table.map(t => t.reduce((s, x) => s + x, 0))]]))] };
+  },
+};
+TPL.dp4 = {
+  sec: 'dp', src: '段階を追って調べる問題 確認問題1', name: '2対1のタイルを並べる', skill: ['表', '場合分け'],
+  book: { n: 5, h: 4 }, pick: r => ({ n: ri(r, 5, 13), h: 2 * ri(r, 1, 4) }),
+  build({ n, h }){ const a = stepWays(n, 2); return { lead: `縦${h}cm、横${h / 2}cmのタイル${n}枚を、回転してもよいものとして、すき間なく縦${h}cm、横${n * h / 2}cmの長方形に敷きます。`, subs: [nsub('タイルの並べ方は何通りですか。', a[n], '通り')], steps: ['左端を縦1枚で埋めるか、横2枚で埋めるかに分ける。残りはそれぞれ1枚少ない場合、2枚少ない場合と同じ。', ntbl(['枚数', ...nrng(1, n)], [['並べ方', ...a.slice(1)]]), `答えは<b>${a[n]}通り</b>`] }; },
+};
+// 数表：問題には最初の部分を示し、解説では群の形を使う。
+function squareVal(r, c){ const n = Math.max(r, c); return n % 2 ? (r === n ? (n - 1) ** 2 + c - 1 : n * n - r) : (c === n ? (n - 1) ** 2 + r - 1 : n * n - c); }
+function squarePos(v){ const n = Math.floor(Math.sqrt(v)) + 1, j = v - (n - 1) ** 2; return n % 2 ? (j < n ? [n, j + 1] : [2 * n - 1 - j, n]) : (j < n ? [j + 1, n] : [n, 2 * n - 1 - j]); }
+function gridFig(fn){ return ntbl(['行＼列', 1, 2, 3, 4, 5], nrng(1, 5).map(r => [r, ...nrng(1, 5).map(c => fn(r, c))])); }
+const rcSub = (q, v) => ({ q, a: `${v[0]}行${v[1]}列`, v });
+TPL.hy1 = {
+  sec: 'hy', src: '数表 必修例題1・確認問題2', name: '正方形に折り返す数表', skill: ['数表', '平方数'],
+  book: { f: 0, r1: 11, c1: 1, r2: 13, c2: 16, v: 393 }, book2: { f: 1, r1: 6, c1: 6, r2: 3, c2: 8, v: 853 },
+  pick: r => { const f = ri(r, 0, 1); return { f, r1: ri(r, 5, 20), c1: ri(r, 1, 15), r2: ri(r, 4, 20), c2: ri(r, 5, 22), v: f ? 2 * ri(r, 80, 500) + 1 : ri(r, 80, 500) }; },
+  build({ f, r1, c1, r2, c2, v }){
+    const fn = (r, c) => f ? 2 * squareVal(r, c) + 1 : squareVal(r, c), pos = squarePos(f ? (v - 1) / 2 : v);
+    return { lead: `${f ? '1から始まる奇数' : '0から始まる整数'}を、下の表のように正方形の外側へ折り返しながら並べ続けます。`, fig: gridFig(fn), subs: [nsub(`${r1}行${c1}列の数はいくつですか。`, fn(r1, c1)), nsub(`${r2}行${c2}列の数はいくつですか。`, fn(r2, c2)), rcSub(`${v}は何行何列にありますか。`, pos)], steps: [`行と列の大きい方の番号を群番号とする。第N群は${f ? '奇数の順位で考えると' : ''}、直前までに(N−1)×(N−1)個が並んでいる。偶数群は右上から左下、奇数群は左下から右上へ進む。`, `${r1}行${c1}列は第${Math.max(r1, c1)}群 → <b>${fn(r1, c1)}</b>。${r2}行${c2}列は第${Math.max(r2, c2)}群 → <b>${fn(r2, c2)}</b>`, `${f ? `${v}は${(v + 1) / 2}番目の奇数（0始まりの表では${(v - 1) / 2}）。` : ''}平方数を境に群を決め、進む向きに位置を数える → <b>${pos[0]}行${pos[1]}列</b>`] };
+  },
+};
+function diagVal(r, c){ const d = r + c - 1; return triN(d - 1) + (d % 2 ? c : r); }
+function diagPos(v){ const d = Math.ceil((Math.sqrt(8 * v + 1) - 1) / 2), j = v - triN(d - 1); return d % 2 ? [d + 1 - j, j] : [j, d + 1 - j]; }
+TPL.hy2 = {
+  sec: 'hy', src: '数表 必修例題2', name: '斜めに折り返す数表', skill: ['数表', '三角数'],
+  book: { v: 83, r: 5, c: 10, z: 10 }, pick: r => ({ v: ri(r, 50, 300), r: ri(r, 4, 15), c: ri(r, 5, 16), z: ri(r, 6, 16) }),
+  build({ v, r, c, z }){ const pos = diagPos(v); return { lead: '1から始め、斜めの列ごとに向きを交互に変えて、下の表のように整数を並べます。', fig: gridFig(diagVal), subs: [rcSub(`${v}の位置は何行何列ですか。`, pos), nsub(`${r}行${c}列の数はいくつですか。`, diagVal(r, c)), nsub(`${z}行${z}列の数はいくつですか。`, diagVal(z, z))], steps: ['行＋列−1が群番号。各群の終わりまでの個数は1、3、6、10、…の三角数。奇数群は右上へ、偶数群は左下へ進む。', `${v}の前後の三角数から群を決める → <b>${pos[0]}行${pos[1]}列</b>`, ...[[r, c], [z, z]].map(([a, b]) => { const d = a + b - 1; return `${a}行${b}列は第${d}群の${d % 2 ? b : a}番目 → ${triN(d - 1)}＋${d % 2 ? b : a}＝<b>${diagVal(a, b)}</b>`; })] }; },
+};
+function finiteVal(r, c, rows){ const d = r + c - 1, before = d <= rows ? triN(d - 1) : triN(rows) + (d - rows - 1) * rows; return before + Math.min(d, rows) - r + 1; }
+TPL.hy3 = {
+  sec: 'hy', src: '数表 確認問題1', name: '行数が限られた斜めの数表', skill: ['数表', '等差数列'],
+  book: { rows: 10, r1: 5, c1: 12, r2: 9, c2: 7, v: 253 },
+  pick: r => { const rows = ri(r, 6, 12); return { rows, r1: ri(r, 2, rows), c1: ri(r, rows, 20), r2: ri(r, 2, rows), c2: ri(r, 3, 15), v: ri(r, 100, 400) }; },
+  build({ rows, r1, c1, r2, c2, v }){
+    let d = 1; while((d < rows ? triN(d) : triN(rows) + (d - rows) * rows) < v) d++;
+    const before = d <= rows ? triN(d - 1) : triN(rows) + (d - rows - 1) * rows, rr = Math.min(d, rows) - (v - before) + 1, cc = d + 1 - rr;
+    return { lead: `${rows}行で、右へ十分長く続く表を使います。左上に1を置き、各斜め列の左下から右上へ進んで整数を並べます。下は表の左上の一部です。`, fig: gridFig((r, c) => finiteVal(r, c, rows)), subs: [nsub(`${r1}行${c1}列の数はいくつですか。`, finiteVal(r1, c1, rows)), nsub(`${r2}行${c2}列の数はいくつですか。`, finiteVal(r2, c2, rows)), rcSub(`${v}の位置は何行何列ですか。`, [rr, cc])], steps: [`第${rows}群までは長さ1、2、…、${rows}。その後の各群は${rows}個ずつ。行＋列−1で群番号を決め、群の直前の個数と群内の位置を足す。`, `${r1}行${c1}列 → <b>${finiteVal(r1, c1, rows)}</b>、${r2}行${c2}列 → <b>${finiteVal(r2, c2, rows)}</b>`, `${v}は第${d}群の${v - before}番目 → 下から位置を数えると<b>${rr}行${cc}列</b>`] };
+  },
+};
+const oddDiag = (r, c) => 2 * (triN(r + c - 2) + r) - 1;
+TPL.hy4 = {
+  sec: 'hy', src: '数表 確認問題3', name: '奇数を斜めに並べた数表', skill: ['数表', '三角数'],
+  book: { r: 20, c: 15, top: 20, ar: 8, ac: 3, col: 2, product: 21735 },
+  pick: r => { const ar = ri(r, 4, 10), ac = ri(r, 2, 6), col = ri(r, 2, 5), x = ri(r, 6, 18); return { r: ri(r, 10, 25), c: ri(r, 8, 20), top: ri(r, 10, 30), ar, ac, col, product: oddDiag(ar, ac) * oddDiag(x, col) }; },
+  build({ r, c, top, ar, ac, col, product }){
+    const target = product / oddDiag(ar, ac); let x = 1; while(oddDiag(x, col) < target) x++; if(oddDiag(x, col) !== target) return null;
+    return { lead: '奇数を1から、斜め列の右上から左下へ向かって順に並べます。(行、列)でその位置の数を表します。', fig: gridFig(oddDiag), subs: [nsub(`(1、${top})の数はいくつですか。`, oddDiag(1, top)), nsub(`(${r}、${c})の数はいくつですか。`, oddDiag(r, c)), nsub(`(${ar}、${ac})×(□、${col})＝${product}となる□はいくつですか。`, x)], steps: ['行＋列−1が群番号。直前の群までの三角数に行の番号を足すと、奇数の順位になる。奇数は順位×2−1で求める。', `最初の2問はそれぞれ<b>${oddDiag(1, top)}</b>、<b>${oddDiag(r, c)}</b>`, `(${ar}、${ac})＝${oddDiag(ar, ac)}なので、もう一方は${product}÷${oddDiag(ar, ac)}＝${target}。${(target + 1) / 2}番目の奇数の位置を逆にたどる → <b>${x}行${col}列</b>`] };
+  },
+};
+// 図形と規則
+TPL.fg1 = {
+  sec: 'fg', src: '図形と規則 必修例題1・確認問題1', name: '正方形に並べる個数と余り・不足', skill: ['平方数', '面積図'],
+  book: { add: 2, rem1: 29, rem2: -11 }, book2: { add: 3, rem1: 69, rem2: 6 },
+  pick: r => { const n = ri(r, 5, 18), add = ri(r, 2, 4), rem1 = ri(r, 10, 120); return { add, rem1, rem2: rem1 - (2 * n * add + add * add) }; },
+  build({ add, rem1, rem2 }){
+    const increase = rem1 - rem2, n = (increase - add * add) / (2 * add), total = n * n + rem1; if(!Number.isInteger(n) || n < 1 || rem2 === 0) return null;
+    return { lead: `同じ数ずつ縦横に石を並べて正方形を作ったところ、${rem1}個余りました。縦横とも${add}列ずつ増やすと、${Math.abs(rem2)}個${rem2 < 0 ? '不足しました' : '余りました'}。`, subs: [nsub('石は全部で何個ありますか。', total, '個')], steps: [`増やした部分は${rem1}${rem2 < 0 ? '＋' + (-rem2) : '−' + rem2}＝${increase}個。`, `増えた角の${add}×${add}＝${add * add}個を除くと、元の1辺の${2 * add}列分 → (${increase}−${add * add})÷${2 * add}＝${n}個（元の1辺）`, `${n}×${n}＋${rem1}＝<b>${total}個</b>`] };
+  },
+};
+function checkerFig(n){ let s = svgOpen(90, 90, 24), u = 80 / (2 * n - 1); for(let r = 0; r < 2 * n - 1; r++) for(let c = 0; c < 2 * n - 1; c++) if((r + c) % 2 === 0) s += `<rect x="${5 + c * u}" y="${5 + r * u}" width="${u}" height="${u}" fill="#ddd" stroke="#555" stroke-width=".5"/>`; return s + '</svg>'; }
+TPL.fg2 = {
+  sec: 'fg', src: '図形と規則 必修例題2', name: '市松模様に増えるタイル', skill: ['平方数', '階差'],
+  book: { n: 5, tiles: 181 }, pick: r => { const m = ri(r, 7, 20); return { n: ri(r, 4, 12), tiles: m * m + (m - 1) ** 2 }; },
+  build({ n, tiles }){
+    let m = 1; while(m * m + (m - 1) ** 2 < tiles) m++; if(m * m + (m - 1) ** 2 !== tiles) return null;
+    return { lead: '1辺1マス、3マス、5マス、…の正方形を順に作り、左上から1マスおきにタイルを置きます。1番目は1枚、2番目は5枚、3番目は13枚です。図は1〜3番目を表します。', fig: [1, 2, 3].map(checkerFig).join(''), subs: [nsub(`${n}番目にはタイルを何枚使いますか。`, n * n + (n - 1) ** 2, '枚'), nsub(`${tiles}枚使うのは何番目ですか。`, m, '番目')], steps: [`奇数の行・列に並ぶ${n}×${n}枚と、間の偶数の行・列に並ぶ${n - 1}×${n - 1}枚に分ける → <b>${n * n + (n - 1) ** 2}枚</b>`, `${tiles}＝${m}×${m}＋${m - 1}×${m - 1} → <b>${m}番目</b>`] };
+  },
+};
+TPL.fg3 = {
+  sec: 'fg', src: '図形と規則 必修例題3', name: '格子の対角線が通るマス', skill: ['最大公約数', '規則'],
+  book: { dims: [[3, 5], [8, 12], [39, 65]] },
+  pick: r => ({ dims: [[ri(r, 3, 8), ri(r, 9, 15)], [ri(r, 6, 15), ri(r, 16, 25)], [ri(r, 20, 50), ri(r, 51, 80)]] }),
+  build({ dims }){
+    return { lead: '1辺1cmの正方形を並べて長方形を作り、左下から右上へ対角線を引きます。対角線が内部を通る正方形の枚数を数えます（頂点だけに触れるマスは数えません）。', subs: dims.map(([a, b]) => nsub(`縦${a}cm、横${b}cmなら何枚ですか。`, a + b - gcd(a, b), '枚')), steps: dims.map(([a, b]) => `縦の区切りと横の区切りを越すたびに次のマスへ進む。格子の頂点で同時に越す分は重複する。縦横の最大公約数${gcd(a, b)}を引く → ${a}＋${b}−${gcd(a, b)}＝<b>${a + b - gcd(a, b)}枚</b>`) };
+  },
+};
+// シャッフル：生成側は1枚の移動先と巡回の長さを利用する。
+const shufflePos = (i, n) => i <= n / 2 ? 2 * i - 1 : 2 * (i - n / 2);
+function permCycles(p){ const seen = new Set(), out = []; for(let x = 0; x < p.length; x++) if(!seen.has(x)){ const c = []; let j = x; do { c.push(j); seen.add(j); j = p[j]; } while(j !== x); out.push(c); } return out; }
+TPL.sf1 = {
+  sec: 'sf', src: 'シャッフル 必修例題1', name: '半分ずつ交互に混ぜるカード', skill: ['周期', '巡回'],
+  book: { n: 16, card: 3, times: 2, rounds: 19, pos: 4 }, pick: r => ({ n: pick(r, [10, 12, 16, 18, 20, 24, 28, 32]), card: ri(r, 2, 9), times: ri(r, 2, 5), rounds: ri(r, 15, 60), pos: ri(r, 2, 8) }),
+  build({ n, card, times, rounds, pos }){
+    const p = nrng(1, n).map(i => shufflePos(i, n) - 1), cycles = permCycles(p), period = cycles.reduce((s, c) => lcm(s, c.length), 1), c1 = cycles.find(c => c.includes(card - 1)), where = c1[(c1.indexOf(card - 1) + times) % c1.length] + 1, c2 = cycles.find(c => c.includes(pos - 1)), value = c2[(c2.indexOf(pos - 1) - rounds % c2.length + c2.length) % c2.length] + 1;
+    return { lead: `1〜${n}のカードを順に置き、前半と後半の${n / 2}枚ずつに分けます。前半の先頭、後半の先頭、前半の2枚目、後半の2枚目、…の順に交互に並べ直します。この操作を繰り返します。`, subs: [nsub(`${times}回後、${card}のカードは左から何番目ですか。`, where, '番目'), nsub('最初の並びへ戻るには、最少で何回操作しますか。', period, '回'), nsub(`${rounds}回後、左から${pos}番目のカードの数はいくつですか。`, value)], steps: [`前半のi番目は2×i−1番目、後半のi番目は2×i番目へ移る。`, `各カードの移動を矢印でつなぐ：${cycles.map(c => c.map(x => x + 1).join('→') + '→' + (c[0] + 1)).join(' ／ ')}`, `巡回の長さ${cycles.map(c => c.length).join('、')}の最小公倍数 → <b>${period}回</b>。${card}の巡回を${times}回たどると${where}番目。`, `${pos}番目へ来るカードの巡回を逆に${rounds % c2.length}回たどる → <b>${value}</b>`] };
+  },
+};
+TPL.sf2 = {
+  sec: 'sf', src: 'シャッフル 確認問題1', name: '席の移動と全員が戻る周期', skill: ['巡回', '公倍数'],
+  book: { p: [5, 4, 9, 8, 7, 10, 1, 11, 6, 2, 0, 3], k: 3 },
+  pick: r => { const ns = shuffle(r, nrng(0, 11)), p = Array(12); let i = 0; for(const len of pick(r, [[2, 3, 7], [2, 4, 6], [2, 5, 5], [2, 2, 3, 5]])){ const c = ns.slice(i, i + len); c.forEach((x, j) => p[x] = c[(j + 1) % len]); i += len; } return { p, k: pick(r, [3, 4, 5, 6]) }; },
+  build({ p, k }){
+    const cycles = permCycles(p), pairs = cycles.filter(c => c.length === 2).map(c => c.map(x => x + 1).sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), stays = cycles.filter(c => k % c.length === 0).flat().sort((a, b) => a - b).map(x => x + 1), period = cycles.reduce((s, c) => lcm(s, c.length), 1), nm = i => String.fromCharCode(65 + i);
+    if(!stays.length) return null;
+    return { lead: `12人A〜Lが席を移ります。表の上の人は、その下に書かれた人が最初にいた席へ移るものとし、毎回同じ移動先の規則を使います。`, fig: ntbl(nrng(0, 11).map(nm), [p.map(nm)]), subs: [{ q: '1回で互いの席を交換する2人の組をすべて答えましょう。', a: pairs.map(c => c.map(x => nm(x - 1)).join('と')).join('、'), v: pairs }, { q: `${k}回後に最初の席にいる人をすべて答えましょう。`, a: stays.map(x => nm(x - 1)).join('、'), v: stays }, nsub('全員が最初の席に戻る最少の移動回数は何回ですか。', period, '回')], steps: [`移動をつなぐと ${cycles.map(c => c.map(nm).join('→') + '→' + nm(c[0])).join(' ／ ')}`, `長さ2の輪が席を交換する組。${k}回で戻るのは、輪の長さが${k}を割り切る人。`, `全員の周期は${cycles.map(c => c.length).join('、')}の最小公倍数 → <b>${period}回</b>`] };
+  },
+};
+TPL.sf3 = {
+  sec: 'sf', src: 'シャッフル 確認問題2', name: 'カードの移動から総枚数を求める', skill: ['逆から考える', '位取り'],
+  book: { card: 20, dest: 16, x: 35 },
+  pick: r => { const half = ri(r, 8, 25), i = ri(r, 2, half - 1), x = 4 * ri(r, 4, 18) - 1; return { card: half + i, dest: 2 * i, x }; },
+  build({ card, dest, x }){
+    if(dest % 2 || x % 4 !== 3) return null;
+    const n = 2 * (card - dest / 2), first = (x + 1) / 2, n2 = 2 * (x - first / 2);
+    return { lead: '偶数枚のカードを上半分と下半分に分け、上の束の先頭から1枚ずつ交互に重ね直します。元の先頭は新しい束でも先頭です。', subs: [nsub(`1回の操作で、上から${card}枚目が${dest}枚目へ移りました。全体は何枚ですか。`, n, '枚'), nsub(`別の束で、${x}枚目のカードが2回後に同じ位置へ初めて戻りました。全体は何枚ですか（1回では戻りません）。`, n2, '枚')], steps: [`移動後が偶数の${dest}番目なので下半分の${dest / 2}番目。上半分は${card}−${dest / 2}＝${n / 2}枚 → <b>${n}枚</b>`, `2回で戻る2枚は互いの位置を交換する。${x}番目へ来るカードは上半分の (${x}＋1)÷2＝${first}番目。`, `次に${first}番目へ行く${x}番目のカードは、下半分の${first / 2}番目 → 上半分は${x}−${first / 2}枚 → <b>${n2}枚</b>`] };
+  },
+};
+
 // 出題の順（原本の順）。sec ごとに例題→確認
-const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
-  'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
-  'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
-  // 割合と比は、弱点の食塩水（濃度）を先に出す（模試の診断で正答率1/8）。そのあとは原本の順
-  'ns1', 'ns2', 'ns3', 'ns4', 'ns5',
-  'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4', 'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4',
+const ORDER = [
+  // 数の性質（原本の順）
+  'yd1', 'yd2', 'yd3', 'yd4', 'yd5', 'mb1', 'mb3', 'mb2', 'mb4', 'mt1', 'mt2', 'mt3', 'mt4', 'mt5', 'am1', 'am2', 'am3', 'pf1', 'pf2', 'pf3', 'pf4', 'dc1', 'dc2', 'dc3', 'fr1', 'fr2', 'fr3', 'nb1', 'nb2', 'nb3',
+  // 規則性（原本の順）
+  'ue1', 'ue2', 'ue3', 'cy1', 'cy2', 'cy3', 'sq1', 'sq2', 'sq3', 'sq4', 'gs1', 'gs2', 'gs3', 'gs4', 'gs5', 'dp1', 'dp2', 'dp3', 'dp4', 'hy1', 'hy2', 'hy3', 'hy4', 'fg1', 'fg2', 'fg3', 'sf1', 'sf2', 'sf3',
   // 和と差（原本の順）
-  'wa1', 'wa2', 'wa3', 'ta1', 'ta4', 'ta2', 'ta3', 'tb1', 'tb2', 'tb3', 'tc1', 'tc2', 'tc3', 'tc4',
-  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
+  'wa1', 'wa2', 'wa3', 'ta1', 'ta4', 'ta2', 'ta3', 'tb1', 'tb2', 'tb3', 'tc1', 'tc2', 'tc3', 'tc4', 'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
+  // 割合と比（原本の順）
+  'ns1', 'ns2', 'ns3', 'ns4', 'ns5', 'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4', 'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4',
+  // 速さ（原本の順）
+  'tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4', 'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3', 'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
   // 場合の数（原本の順）
-  'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1',
-  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6', 'rd1', 'rd3', 'rd2', 'rd4', 'zf1', 'zf3', 'zf4'];
-const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター', ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算',
+  'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1', 'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6', 'rd1', 'rd3', 'rd2', 'rd4', 'zf1', 'zf3', 'zf4',
+];
+const SECS = {
+  yd: '約数', m1: '倍数①', m2: '倍数②', am: 'あまりに関する問題', pf: '素因数分解', dc: '小数', fr: '分数', nb: 'N進数',
+  ue: '植木算', cy: '周期算', s1: '数列①', s2: '数列②', dp: '段階を追って調べる問題', hy: '数表', fg: '図形と規則', sf: 'シャッフル',
   wa: '和差算・分配算', t1: 'つるかめ算①', t2: 'つるかめ算②（3種類）', t3: 'つるかめ算③（決まらない個数）', sk: '消去算', sa: '差集め算', hk: '平均', sy: '集合',
-  j1: '順列①', j2: '順列②', cd: 'カードの並べ方', k1: '組み合わせ①', k2: '組み合わせ②', wb: '和分解', mc: '道順', zk: '図形と場合の数' };
+  ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算',
+  tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター',
+  j1: '順列①', j2: '順列②', cd: 'カードの並べ方', k1: '組み合わせ①', k2: '組み合わせ②', wb: '和分解', mc: '道順', zk: '図形と場合の数',
+};
 // 単元（テキストの「数量編」の章）。sec をまとめたもの
 const UNITS = [
   // テキストの章の順（数の性質→規則性→和と差→割合と比→速さ→場合の数）
+  { key: 'kazu', name: '数の性質', secs: ['yd', 'm1', 'm2', 'am', 'pf', 'dc', 'fr', 'nb'] },
+  { key: 'kisoku', name: '規則性', secs: ['ue', 'cy', 's1', 's2', 'dp', 'hy', 'fg', 'sf'] },
   { key: 'wasa', name: '和と差', secs: ['wa', 't1', 't2', 't3', 'sk', 'sa', 'hk', 'sy'] },
   { key: 'wariai', name: '割合と比', secs: ['ns', 'bs', 'st', 'mi', 'pr', 'bb', 'sg', 'nt'] },
   { key: 'hayasa', name: '速さ', secs: ['tr', 'sh', 'ou', 'hr', 'ck', 'tu', 'ry', 'ug'] },
@@ -4068,7 +4703,11 @@ const CODEKEYS = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2',
   'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
   // 場合の数（2026-12-02 追加）
   'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1',
-  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6', 'rd1', 'rd3', 'rd2', 'rd4', 'zf1', 'zf3', 'zf4'];
+  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6', 'rd1', 'rd3', 'rd2', 'rd4', 'zf1', 'zf3', 'zf4',
+  // 数の性質（2026-12-02 追加。既存の番号は保持）
+  'yd1', 'yd2', 'yd3', 'yd4', 'yd5', 'mb1', 'mb2', 'mb3', 'mb4', 'mt1', 'mt2', 'mt3', 'mt4', 'mt5', 'am1', 'am2', 'am3', 'pf1', 'pf2', 'pf3', 'pf4', 'dc1', 'dc2', 'dc3', 'fr1', 'fr2', 'fr3', 'nb1', 'nb2', 'nb3',
+  // 規則性（2026-12-02 追加。既存の番号は保持）
+  'ue1', 'ue2', 'ue3', 'cy1', 'cy2', 'cy3', 'sq1', 'sq2', 'sq3', 'sq4', 'gs1', 'gs2', 'gs3', 'gs4', 'gs5', 'dp1', 'dp2', 'dp3', 'dp4', 'hy1', 'hy2', 'hy3', 'hy4', 'fg1', 'fg2', 'fg3', 'sf1', 'sf2', 'sf3'];
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
 function encodeCode(seed, ts){

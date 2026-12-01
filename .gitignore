@@ -22,3 +22,6 @@ nnop_pages/
 node_modules/
 .wrangler/
 採点/
+
+# 原本のページ画像と照合用の作業記録。公開しない
+_pages/

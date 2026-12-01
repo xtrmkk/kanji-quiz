@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""算数スタンダード（上位校への算数STANDARD）の速さ・割合と比のページを作る。
+"""算数スタンダード（上位校への算数STANDARD）の数量編6単元のページを作る。
 
   python3 tools/build_std.py
 
-1. node tools/std_check.js で、作った問題を別のやり方（1秒きざみの調べ上げ）で検算し、
+1. node tools/std_check.js で、作った問題を別のやり方（列挙・状態の再現・1秒きざみの調べ上げなど）で検算し、
    原本の数では解答冊子の答えと一致することを確かめる（通らなければ止まる）
 2. tools/std_template.html の /*__GEN__*/ に tools/std_gen.js を差しこみ、
    public/standard/index.html に書き出す
