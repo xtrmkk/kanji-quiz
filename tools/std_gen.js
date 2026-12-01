@@ -3052,6 +3052,378 @@ TPL.sx4 = {
   },
 };
 
+/* ══ 場合の数 ══
+   答えは「かけ算の積の法則・組み合わせ・表（書きこみ）・場合分け」の式で出す。
+   std_check.js は、全部を書き出して数えるやり方で確かめる。 */
+const fact = n => n <= 1 ? 1 : n * fact(n - 1);
+function nCr(n, k){ if(k < 0 || k > n) return 0; k = Math.min(k, n - k); let r = 1; for(let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; }
+// 5×4×3×2×1＝120
+function factT(n){ if(n <= 1) return '1'; const a = []; for(let i = n; i >= 1; i--) a.push(i); return `${a.join('×')}＝${fact(n)}`; }
+// (10×9×8×7)÷(4×3×2×1)＝210（小さい方を選ぶ形で）
+function cT(n, k){
+  k = Math.min(k, n - k); if(k <= 0) return '1'; if(k === 1) return String(n);
+  const t = [], b = []; for(let i = 0; i < k; i++){ t.push(n - i); b.push(k - i); }
+  return `(${t.join('×')})÷(${b.join('×')})＝${nCr(n, k)}`;
+}
+const tsu = x => `${x}通り`;
+const LET = 'ABCDEFGH';
+// 小さい表（head：見出しの行、rows：[見出し, 数…]）
+function tblH(head, rows){
+  const tr = r => '<tr>' + r.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join('') + '</tr>';
+  return `<table class="tb">${head ? tr(head) : ''}${rows.map(tr).join('')}</table>`;
+}
+
+/* ── 順列① ── */
+TPL.ja1 = {
+  sec: 'j1', src: '順列① 必修例題1', name: '長いすに座る（となり・1人おき）', skill: ['順列'],
+  book: { n: 5, e: 0, k: 3 },
+  pick: rnd => { const n = ri(rnd, 5, 8); return { n, e: ri(rnd, 0, 2), k: ri(rnd, 3, Math.floor((n + 1) / 2)) }; },
+  build({ n, e, k }){
+    if((e === 0 && n % 2 === 0) || k < 3 || 2 * k - 1 > n) return null;
+    const L = LET.slice(0, n).split(''), all = fact(n);
+    const a2 = e === 2 ? 2 * fact(n - 2) : fact(n - 1), a3 = 2 * fact(n - 1), s = n - 2 * k + 2, a4 = s * fact(k) * fact(n - k);
+    const q2 = e === 0 ? 'Aが真ん中になる' : e === 1 ? 'Aが左はしになる' : 'AとBが両はしになる';
+    const pat = '●○'.repeat(k - 1) + '●' + '○'.repeat(n - 2 * k + 1);
+    return {
+      lead: `${n}人がけの長いすに、${L.join('、')}の${n}人が1列に並んで座ります。`,
+      subs: [
+        { q: `${n}人の座り方は全部で何通りありますか。`, a: tsu(all), v: all },
+        { q: `${q2}座り方は何通りありますか。`, a: tsu(a2), v: a2 },
+        { q: 'AとBがとなりどうしになる座り方は何通りありますか。', a: tsu(a3), v: a3 },
+        { q: `${L.slice(0, k).join('、')}の${k}人が1人おきに並ぶ座り方は何通りありますか。`, a: tsu(a4), v: a4 },
+      ],
+      steps: [
+        `(1) 左の席から順に${n}通り、${n - 1}通り、…と決まる → ${factT(n)}通り`,
+        e === 2 ? `(2) AとBの並び方が2通り、残り${n - 2}人の並び方が${fact(n - 2)}通り → 2×${fact(n - 2)}＝<b>${a2}通り</b>`
+                : `(2) Aの席は決まっているので、残り${n - 1}人の並び方 → ${factT(n - 1)}通り`,
+        `(3) AとBをまとめて1人とみると、${n - 1}人の並び方で${fact(n - 1)}通り。AとBの入れかわりが2通り → ${fact(n - 1)}×2＝<b>${a3}通り</b>`,
+        `(4) ${pat} のように●に${k}人が入る。●の場所の選び方は${s}通り${s > 1 ? '（左にずらせる）' : ''}。●に${k}人で${fact(k)}通り、○に${n - k}人で${fact(n - k)}通り → ${s}×${fact(k)}×${fact(n - k)}＝<b>${a4}通り</b>`,
+      ],
+    };
+  },
+};
+TPL.ja2 = {
+  sec: 'j1', src: '順列① 確認問題1', name: '横1列（間に1人・順番・はし）', skill: ['順列'],
+  book: { n: 6, x: 0, y: 1, z: 2 },
+  pick: rnd => { const n = ri(rnd, 5, 8), [x, y, z] = shuffle(rnd, [...Array(n).keys()]).slice(0, 3); return { n, x, y, z }; },
+  build({ n, x, y, z }){
+    if(new Set([x, y, z]).size < 3 || Math.max(x, y, z) >= n) return null;
+    const L = LET.slice(0, n).split(''), X = L[x], Y = L[y], Z = L[z];
+    const a1 = 2 * fact(n - 2), a2 = fact(n) / 6, a3 = (n - 4) * 2 * fact(n - 3);
+    return {
+      lead: `${L.join('、')}の${n}人が横1列に並びます。`,
+      subs: [
+        { q: `${X}と${Y}の間に、${Z}だけがいる並び方は何通りありますか。`, a: tsu(a1), v: a1 },
+        { q: `${X}が${Y}よりも左、${Y}が${Z}よりも左になる並び方は何通りありますか。`, a: tsu(a2), v: a2 },
+        { q: `${X}と${Y}がどちらもはしにいなくて、${X}と${Y}がともに${Z}のとなりになる並び方は何通りありますか。`, a: tsu(a3), v: a3 },
+      ],
+      steps: [
+        `(1) ${X}${Z}${Y} か ${Y}${Z}${X} のかたまりを1人とみると、${n - 2}人の並び方で${fact(n - 2)}通り → ${fact(n - 2)}×2＝<b>${a1}通り</b>`,
+        `(2) 全部の並び方は ${factT(n)}通り。${X}、${Y}、${Z}の3人の順番は3×2×1＝6通りあり、どれも同じ数ずつある`,
+        `そのうち ${X}→${Y}→${Z} の順は1つだけ → ${fact(n)}÷6＝<b>${a2}通り</b>`,
+        `(3) ${X}${Z}${Y} か ${Y}${Z}${X} のかたまり（2通り）。はしに${X}・${Y}が来ないので、${n === 5 ? 'かたまりは2〜4番目の1通り' : `かたまりの左はしは2番目〜${n - 3}番目の${n - 4}通り`}`,
+        `残り${n - 3}人の並び方は${fact(n - 3)}通り → ${n - 4}×2×${fact(n - 3)}＝<b>${a3}通り</b>`,
+      ],
+    };
+  },
+};
+
+/* ── 順列②（同じものをふくむ並べ方） ── */
+const COLS = [['黒', '白', '赤', '黄'], ['赤', '青', '白', '黄']];
+const ballN = (c, i) => c ? `${COLS[1][i]}玉` : `${COLS[0][i]}いおはじき`;
+TPL.jb1 = {
+  sec: 'j2', src: '順列② 必修例題1・確認問題1(1)(2)', name: '同じ色をふくむ並べ方（2色・3色）', skill: ['組み合わせ'],
+  book: { c: 0, a: 6, b: 4, p: 6, q: 4, r: 3 }, book2: { c: 1, a: 5, b: 2, p: 5, q: 3, r: 2 },
+  pick: rnd => ({ c: ri(rnd, 0, 1), a: ri(rnd, 3, 8), b: ri(rnd, 2, 6), p: ri(rnd, 2, 7), q: ri(rnd, 2, 5), r: ri(rnd, 2, 4) }),
+  build({ c, a, b, p, q, r }){
+    const a1 = nCr(a + b, b), n = p + q + r, x = nCr(n, r), y = nCr(p + q, q), a2 = x * y;
+    if(a1 < 10 || a2 > 200000 || q < r || p < q) return null;
+    const N = i => ballN(c, i);
+    const sm = b <= a ? [1, b] : [0, a];
+    return {
+      lead: `同じ色のものは区別しないで、横1列に並べます。`,
+      subs: [
+        { q: `${N(0)}${a}個と${N(1)}${b}個を並べる方法は何通りありますか。`, a: tsu(a1), v: a1 },
+        { q: `${N(0)}${p}個と${N(1)}${q}個と${N(2)}${r}個を並べる方法は何通りありますか。`, a: tsu(a2), v: a2 },
+      ],
+      steps: [
+        `(1) ${a + b}か所のうち、${N(sm[0])}を置く${sm[1]}か所を選べばよい → ${cT(a + b, sm[1])}通り`,
+        `(2) まず${N(2)}を置く場所：${n}か所から${r}か所を選ぶ → ${cT(n, r)}通り`,
+        `次に${N(1)}を置く場所：残り${p + q}か所から${q}か所を選ぶ → ${cT(p + q, q)}通り（あとの${p}か所は${N(0)}）`,
+        `${x}×${y}＝<b>${a2}通り</b>`,
+      ],
+    };
+  },
+};
+TPL.jb3 = {
+  sec: 'j2', src: '順列② 確認問題1(3)(4)', name: '4色の並べ方・円形の並べ方', skill: ['組み合わせ'],
+  book: { a: 4, b: 3, c: 2, d: 2, m: 3, n: 2 },
+  pick: rnd => ({ a: ri(rnd, 2, 5), b: ri(rnd, 2, 4), c: ri(rnd, 1, 3), d: ri(rnd, 1, 3), m: ri(rnd, 2, 5), n: ri(rnd, 2, 4) }),
+  build({ a, b, c, d, m, n }){
+    const T = a + b + c + d, x = nCr(T, d), y = nCr(T - d, c), z = nCr(a + b, b), a1 = x * y * z, a2 = nCr(m + n, n);
+    if(a1 > 300000 || a1 < 1000 || a < b || b < c || c < d || m < n) return null;
+    const N = i => ballN(1, i);
+    return {
+      lead: `同じ色の玉は区別しないものとします。`,
+      subs: [
+        { q: `${N(0)}${a}個と${N(1)}${b}個と${N(2)}${c}個と${N(3)}${d}個を、横1列に並べる方法は何通りありますか。`, a: tsu(a1), v: a1 },
+        { q: `${N(0)}1個と${N(1)}${m}個と${N(2)}${n}個を、円形に並べる方法は何通りありますか。ただし、回して同じになる並べ方は1通りと数えます。`, a: tsu(a2), v: a2 },
+      ],
+      steps: [
+        `(1) ${T}か所から${N(3)}の${d}か所 → ${cT(T, d)}通り。残り${T - d}か所から${N(2)}の${c}か所 → ${cT(T - d, c)}通り`,
+        `残り${a + b}か所から${N(1)}の${b}か所 → ${cT(a + b, b)}通り → ${x}×${y}×${z}＝<b>${a1}通り</b>`,
+        `(2) ${N(0)}は1個だけなので、回して${N(0)}をいちばん上にそろえられる`,
+        `残りの${m + n}か所のうち、${N(2)}を置く${n}か所を選べばよい → ${cT(m + n, n)}＝<b>${a2}通り</b>`,
+      ],
+    };
+  },
+};
+// 書きこみの表：w[i][j]＝i（上へ）とj（右へ）の点までの道順の数。ok(i,j) の点だけ通れる
+function walkTbl(I, J, ok){
+  const w = []; for(let i = 0; i <= I; i++){ w.push([]); for(let j = 0; j <= J; j++){ w[i].push(!ok(i, j) ? 0 : i === 0 && j === 0 ? 1 : (i ? w[i - 1][j] : 0) + (j ? w[i][j - 1] : 0)); } }
+  return w;
+}
+TPL.jb4 = {
+  sec: 'j2', src: '順列② 必修例題2・確認問題3', name: '一方が他方をこえない順番（書きこみ）', skill: ['書きこみ'],
+  book: { f: 0, L: 2, Z: 4 }, book2: { f: 1, L: 5, Z: 5 },
+  pick: rnd => { const f = ri(rnd, 0, 1), L = ri(rnd, 2, 5); return { f, L, Z: ri(rnd, L, 7) }; },
+  build({ f, L, Z }){
+    if(L > Z || L + Z > 11 || L < 2) return null;
+    const w = walkTbl(L, Z, (i, j) => i <= j), ans = w[L][Z], all = nCr(L + Z, L);
+    if(ans < 4) return null;
+    const [u, d] = f ? ['1000円札の人', '500円玉の人'] : ['ライオン', 'シマウマ'];
+    const head = [f ? '1000円＼500円' : 'ライオン＼シマウマ', ...[...Array(Z + 1).keys()]];
+    const rows = []; for(let i = L; i >= 0; i--) rows.push([i, ...w[i].map((x, j) => i <= j ? x : '')]);
+    const steps = [
+      `${d}を右へ1つ、${u}を上へ1つ進むごばん目の道順と考える。「${f ? '1000円札の人の数が500円玉の人の数をこえない' : 'ライオンの数がシマウマの数をこえない'}」＝ ${f ? '上の数≦右の数' : 'ライオン≦シマウマ'} の点だけを通る道順`,
+      `それぞれの点に、そこまでの道順の数を書きこむ（左の数＋下の数）${tblH(head, rows)}`,
+    ];
+    if(f) return {
+      lead: `入場券は1枚500円です。${L + Z}人の客が窓口に1列に並び、${Z}人は500円玉を1枚ずつ、${L}人は1000円札を1枚ずつ持っています。窓口にははじめおつりがありません。同じお金を持った人どうしは区別しないものとします。`,
+      subs: [ { q: '1人ずつ順番に、全員がおつりをもらって入場券を買えるような並び方は何通りありますか。', a: tsu(ans), v: ans } ],
+      steps: [`1000円札の人が買えるのは、それまでに500円玉の人が1000円札の人より多く来ているとき`].concat(steps, [`右上の点の数 → <b>${ans}通り</b>`]),
+    };
+    return {
+      lead: `ライオンが${L}頭、シマウマが${Z}頭います。この${L + Z}頭を1頭ずつ1つのオリに入れていきます。ライオンどうし、シマウマどうしは区別しません。`,
+      subs: [
+        { q: '入れる順番は何通りありますか。', a: tsu(all), v: all },
+        { q: '(1)のうち、オリの中のライオンの数が、いつもシマウマの数より多くならないような順番は何通りありますか。', a: tsu(ans), v: ans },
+      ],
+      steps: [`(1) ${L + Z}回のうち、ライオンを入れる${L}回を選ぶ → ${cT(L + Z, L)}＝<b>${all}通り</b>`, '(2) ' + steps[0], steps[1], `右上の点の数 → <b>${ans}通り</b>`],
+    };
+  },
+};
+TPL.jb5 = {
+  sec: 'j2', src: '順列② 確認問題2', name: '白石と黒石（となり・区切り）', skill: ['組み合わせ', '書きこみ'],
+  book: { W: 2, B: 5 },
+  pick: rnd => ({ W: ri(rnd, 2, 3), B: ri(rnd, 4, 8) }),
+  build({ W, B }){
+    if(B <= W + 1) return null;
+    const a1 = B + 1, a2 = nCr(B + W, W), w = walkTbl(W, B, (i, j) => (i === 0 && j === 0) || j > i), a3 = w[W][B];
+    const head = ['白＼黒', ...[...Array(B + 1).keys()]], rows = [];
+    for(let i = W; i >= 0; i--) rows.push([i, ...w[i].map((x, j) => (j > i || (i === 0 && j === 0)) ? x : '')]);
+    return {
+      lead: `白石が${W}個と黒石が${B}個あります。この${W + B}個の石を横1列に並べます。`,
+      subs: [
+        { q: `白石${W}個がすべてとなりあっている並べ方は何通りありますか。`, a: tsu(a1), v: a1 },
+        { q: '並べ方は全部で何通りありますか。', a: tsu(a2), v: a2 },
+        { q: '石と石の間のどこで区切っても、区切った左側では、いつも黒石が白石より多くなる並べ方は何通りありますか。', a: tsu(a3), v: a3 },
+      ],
+      steps: [
+        `(1) 白石${W}個をまとめて1個とみると、黒石${B}個とのならべ方は、かたまりの場所を選ぶ${B + 1}通り → <b>${a1}通り</b>`,
+        `(2) ${W + B}か所から白石の${W}か所を選ぶ → ${cT(W + B, W)}＝<b>${a2}通り</b>`,
+        `(3) 黒石を右へ、白石を上へ進む道順と考える。左から見ていって、いつも 黒の数＞白の数 になる点だけを通る`,
+        `通れる点に道順の数を書きこむ${tblH(head, rows)}`,
+        `右上の点の数 → <b>${a3}通り</b>`,
+      ],
+    };
+  },
+};
+// となりあわない並べ方（表で数える）
+function jb6Tbl(f, m, n){
+  // f=0：x＝右はしが1、y＝右はしが2〜（それぞれの合計）。f=1：z＝右はしが0、w＝右はしが1つの0でない数
+  const R = [];
+  if(!f){ let x = 1, y = m; R.push([x, y]); for(let k = 2; k <= n; k++){ [x, y] = [x + y, m * x]; R.push([x, y]); } }
+  else { let z = 0, w = 1; R.push([z, w]); for(let k = 2; k <= n; k++){ [z, w] = [m * w, z + (m - 1) * w]; R.push([z, w]); } }
+  return R;
+}
+TPL.jb6 = {
+  sec: 'j2', src: '順列② 必修例題3・確認問題4', name: 'となりあわないカードの並べ方（表）', skill: ['表で数える'],
+  book: { f: 0, m: 2, n1: 3, n2: 6 }, book2: { f: 1, m: 2, n1: 5, n2: 8 },
+  pick: rnd => { const n1 = ri(rnd, 3, 5); return { f: ri(rnd, 0, 1), m: ri(rnd, 2, 3), n1, n2: ri(rnd, n1 + 2, 8) }; },
+  build({ f, m, n1, n2 }){
+    const R = jb6Tbl(f, m, n2), A = k => f ? R[k - 1][0] : R[k - 1][0] + R[k - 1][1];
+    const a1 = A(n1), a2 = A(n2); if(a2 > 6000 || n2 - n1 < 2) return null;
+    const ks = [...Array(n2).keys()].map(k => k + 1);
+    if(!f){
+      const ds = [...Array(m).keys()].map(k => k + 2), dT = ds.join('、');
+      return {
+        lead: `${[1, ...ds].join('、')}の数字が書かれたカードがたくさんあります。何枚かを選んで、左から1列に並べます。ただし、1のカードは何枚続けて並べてもよいですが、${dT}のカードはどれも、${dT}のカードのとなりに並べることはできません（たとえば ${ds[0]}${ds[m - 1]} や ${ds[0]}${ds[0]} と続けて並べることはできません）。`,
+        subs: [ { q: `カードを${n1}枚並べるとき、並べ方は何通りありますか。`, a: tsu(a1), v: a1 }, { q: `カードを${n2}枚並べるとき、並べ方は何通りありますか。`, a: tsu(a2), v: a2 } ],
+        steps: [
+          `右はしのカードで分ける。右はしが1になるのは、1つ前までの並べ方のどれにでも1をつけたもの`,
+          `右はしが${dT}になるのは、1つ前の右はしが1の並べ方に${dT}の${m}種類をつけたもの`,
+          `枚数ごとに表にする${tblH(['枚数', ...ks], [['右はしが1', ...R.map(r => r[0])], [`右はしが${dT}`, ...R.map(r => r[1])], ['合計', ...R.map(r => r[0] + r[1])]])}`,
+          `(1) <b>${a1}通り</b>　(2) <b>${a2}通り</b>`,
+        ],
+      };
+    }
+    const ds = [...Array(m + 1).keys()];
+    return {
+      lead: `${ds.join('、')}の数字が書かれたカードがたくさんあります。何枚かを選んで、同じ数字のカードがとなりあわないように1列に並べ、整数を作ります。ただし、左はしの数字は0でなく、右はしの数字は0とします。`,
+      subs: [ { q: `${n1}けたの整数は何通りできますか。`, a: tsu(a1), v: a1 }, { q: `${n2}けたの整数は何通りできますか。`, a: tsu(a2), v: a2 } ],
+      steps: [
+        `右はしの数字で分ける。右はしが0になるのは、1つ前の右はしが0でない数に0をつけたもの`,
+        `右はしが1になるのは、1つ前の右はしが1でないものに1をつけたもの（${ds.slice(1).join('、')}はどれも同じ数）`,
+        `けたの数ごとに表にする（1けた目は${ds.slice(1).join('か')}）${tblH(['けた', ...ks], [['右はしが0', ...R.map(r => r[0])], ['右はしが1', ...R.map(r => r[1])]])}`,
+        `右はしが0の数を読む → (1) <b>${a1}通り</b>　(2) <b>${a2}通り</b>`,
+      ],
+    };
+  },
+};
+
+/* ── カードの並べ方（3けたの整数） ── */
+const cardsOf = s => s.split(',').map(Number);
+function cntOf(cards){ const c = {}; for(const x of cards) c[x] = (c[x] || 0) + 1; return c; }
+function minus(c, ...xs){ const d = Object.assign({}, c); for(const x of xs){ if(!d[x]) return null; d[x]--; if(!d[x]) delete d[x]; } return d; }
+const vals = c => Object.keys(c).map(Number).sort((a, b) => a - b);
+// 残りのカードから「十の位・一の位」の並べ方：(ちがう数)×(ちがう数) − (1枚しかない数)
+const pairN = c => { const v = vals(c); return v.length * v.length - v.filter(x => c[x] === 1).length; };
+// 百の位ごとの個数 [[百の位, 個数]]
+const byH = c => vals(c).filter(h => h).map(h => [h, pairN(minus(c, h))]);
+// 3枚の組（同じ数もある）と、それで作れる3けたの数の個数
+function trios(c){
+  const v = vals(c), out = [];
+  for(let i = 0; i < v.length; i++) for(let j = i; j < v.length; j++) for(let k = j; k < v.length; k++){
+    const t = [v[i], v[j], v[k]]; if(!minus(c, ...t)) continue;
+    const ct = cntOf(t), perm = c => 2 / Object.values(c).reduce((m, x) => m * fact(x), 1);
+    const P = 6 / Object.values(ct).reduce((m, x) => m * fact(x), 1), z = ct[0] ? perm(minus(ct, 0)) : 0;   // z：百の位が0のもの
+    out.push({ t, n: P - z });
+  }
+  return out;
+}
+// 組 t で作れる、一の位が偶数の3けたの数の個数
+function evenOf(t){
+  let s = 0;
+  for(const u of vals(cntOf(t)).filter(x => x % 2 === 0)){
+    const r = minus(cntOf(t), u), [x, y] = vals(r).length === 1 ? [vals(r)[0], vals(r)[0]] : vals(r);
+    s += x === y ? (x ? 1 : 0) : 2 - (x === 0 || y === 0 ? 1 : 0);
+  }
+  return s;
+}
+const triH = t => `(${t.join(',')})`;
+// 下2けたが4の倍数（00 は除く）。[[下2けた, 百の位の数]]
+const by4 = c => { const out = []; for(const t of vals(c)) for(const u of vals(minus(c, t) || {})){ if((10 * t + u) % 4) continue; const r = minus(c, t, u); const h = r ? vals(r).filter(x => x).length : 0; if(h) out.push([`${t}${u}`, h]); } return out; };
+// 小さい方から k 番目（百の位ごと → 十の位ごとに数える）
+function kth(c, k){
+  const lines = []; let r = k, pre = 0;
+  for(const [h, n] of byH(c)){
+    if(r > n){ r -= n; pre += n; lines.push(`百の位${h}：${n}個`); continue; }
+    const c1 = minus(c, h), tl = [];
+    for(const t of vals(c1)){
+      const us = vals(minus(c1, t)); if(r > us.length){ r -= us.length; tl.push(`${h}${t}□：${us.length}個`); continue; }
+      return { x: 100 * h + 10 * t + us[r - 1], lines, h, pre, tl };
+    }
+  }
+  return null;
+}
+function kthSteps(c, k, no){
+  const K = kth(c, k);
+  return `${no} ${K.lines.length ? `${K.lines.join('、')} → ここまで${K.pre}個。` : ''}${k}番目は百の位が${K.h}の中の${k - K.pre}番目。${K.tl.length ? K.tl.join('、') + ' のつぎ' : 'その中で小さい順に'} → <b>${K.x}</b>`;
+}
+TPL.cr2 = {
+  sec: 'cd', src: 'カードの並べ方 必修例題1', name: '5枚のカード（和・偶数・6と4の倍数）', skill: ['積の法則', '倍数'],
+  book: { cards: '0,1,2,3,4' },
+  pick: rnd => ({ cards: '0,' + shuffle(rnd, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4).sort((a, b) => a - b).join(',') }),
+  build({ cards }){
+    const cs = cardsOf(cards), c = cntOf(cs), nz = cs.filter(x => x), S = nz.reduce((s, x) => s + x, 0);
+    const a1 = 4 * 4 * 3, a2 = S * (12 * 100 + 9 * 10 + 9);
+    const ev = nz.filter(x => x % 2 === 0), a3 = 12 + 9 * ev.length;
+    const tr = trios(c).filter(o => o.t.reduce((s, x) => s + x, 0) % 3 === 0).map(o => [o.t, evenOf(o.t)]).filter(o => o[1]);
+    const a4 = tr.reduce((s, o) => s + o[1], 0), f4 = by4(c), a5 = f4.reduce((s, o) => s + o[1], 0);
+    if(!a4 || a5 < 4 || !ev.length || tr.length > 6) return null;
+    return {
+      lead: `${cs.map(x => `<span class="mr">${x}</span>`).join(' ')} の5枚のカードから3枚を並べて、3けたの整数を作ります。`,
+      subs: [
+        { q: '整数は全部で何通り作れますか。', a: tsu(a1), v: a1 },
+        { q: '(1)で作った整数を全部たすと、いくつになりますか。', a: String(a2), v: a2 },
+        { q: '偶数は何通り作れますか。', a: tsu(a3), v: a3 },
+        { q: '6の倍数は何通り作れますか。', a: tsu(a4), v: a4 },
+        { q: '4の倍数は何通り作れますか。', a: tsu(a5), v: a5 },
+      ],
+      steps: [
+        `(1) 百の位は0以外の4通り、十の位は残り4通り、一の位は残り3通り → 4×4×3＝<b>48通り</b>`,
+        `(2) 百の位には${nz.join('、')}が4×3＝12回ずつ。十の位・一の位には、0以外の数が3×3＝9回ずつ（0は12回）`,
+        `(${nz.join('＋')})×(100×12＋10×9＋1×9)＝${S}×1299＝<b>${a2}</b>`,
+        `(3) 一の位が0：4×3＝12通り。一の位が${ev.join('か')}：百の位3通り×十の位3通り＝9通りずつ → 12＋9×${ev.length}＝<b>${a3}通り</b>`,
+        `(4) 6の倍数＝各位の和が3の倍数で、偶数。${tr.map(o => `${triH(o[0])}→${o[1]}通り`).join('、')} → <b>${a4}通り</b>`,
+        `(5) 4の倍数＝下2けたが4の倍数。${f4.map(o => `□${o[0]}→${o[1]}通り`).join('、')} → <b>${a5}通り</b>`,
+      ],
+    };
+  },
+};
+TPL.cr1 = {
+  sec: 'cd', src: 'カードの並べ方 確認問題1', name: '6枚のカード（何番目・3と4と6の倍数）', skill: ['積の法則', '倍数'],
+  book: { cards: '0,1,2,3,5,6', k: 30 },
+  pick: rnd => ({ cards: '0,' + shuffle(rnd, [1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5).sort((a, b) => a - b).join(','), k: ri(rnd, 12, 70) }),
+  build({ cards, k }){
+    const cs = cardsOf(cards), c = cntOf(cs);
+    const a1 = 5 * 5 * 4, K = kth(c, k); if(!K) return null;
+    const t3 = trios(c).filter(o => o.t.reduce((s, x) => s + x, 0) % 3 === 0), a3 = t3.reduce((s, o) => s + o.n, 0);
+    const f4 = by4(c), a4 = f4.reduce((s, o) => s + o[1], 0);
+    const t6 = t3.map(o => [o.t, evenOf(o.t)]).filter(o => o[1]), a6 = t6.reduce((s, o) => s + o[1], 0);
+    if(!a6 || t3.length > 7 || f4.length > 9 || K.lines.length > 3 || K.tl.length > 4) return null;
+    return {
+      lead: `${cs.map(x => `<span class="mr">${x}</span>`).join(' ')} の6枚のカードから3枚を並べて、3けたの整数を作ります。`,
+      subs: [
+        { q: '整数は全部で何通り作れますか。', a: tsu(a1), v: a1 },
+        { q: `小さい方から${k}番目の整数はいくつですか。`, a: String(K.x), v: K.x },
+        { q: '3の倍数は何通り作れますか。', a: tsu(a3), v: a3 },
+        { q: '4の倍数は何通り作れますか。', a: tsu(a4), v: a4 },
+        { q: '6の倍数は何通り作れますか。', a: tsu(a6), v: a6 },
+      ],
+      steps: [
+        `(1) 百の位は0以外の5通り、十の位は残り5通り、一の位は残り4通り → 5×5×4＝<b>100通り</b>`,
+        kthSteps(c, k, '(2)'),
+        `(3) 各位の和が3の倍数になる組：${t3.map(o => `${triH(o.t)}→${o.n}`).join('、')} → <b>${a3}通り</b>（0をふくむ組は4通り、ふくまない組は6通り）`,
+        `(4) 下2けたが4の倍数：${f4.map(o => `□${o[0]}→${o[1]}`).join('、')} → <b>${a4}通り</b>`,
+        `(5) (3)の組のうち一の位が偶数のもの：${t6.map(o => `${triH(o[0])}→${o[1]}`).join('、')} → <b>${a6}通り</b>`,
+      ],
+    };
+  },
+};
+// 同じ数字のカードをふくむ6枚
+TPL.cr3 = {
+  sec: 'cd', src: 'カードの並べ方 必修例題2・確認問題2・3', name: '同じ数字のカードをふくむ3けたの整数', skill: ['場合分け', '倍数'],
+  book: { f: 0, cards: '0,1,2,3,3,4', k: 30 }, book2: { f: 1, cards: '0,1,1,1,2,3', k: 0 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 2), z = ri(rnd, 1, 2), rest = [];
+    while(rest.length < 6 - z){ const d = ri(rnd, 1, 7); if(rest.filter(x => x === d).length < 3) rest.push(d); }
+    return { f, cards: [...Array(z).fill(0), ...rest.sort((a, b) => a - b)].join(','), k: f === 1 ? 0 : ri(rnd, 8, 50) };
+  },
+  build({ f, cards, k }){
+    const cs = cardsOf(cards), c = cntOf(cs);
+    if(Object.values(c).every(x => x === 1) || vals(c).length < 4) return null;
+    const bh = byH(c), a1 = bh.reduce((s, o) => s + o[1], 0);
+    const t3 = trios(c).filter(o => o.t.reduce((s, x) => s + x, 0) % 3 === 0 && o.n), a3 = t3.reduce((s, o) => s + o.n, 0);
+    const evs = vals(c).filter(u => u % 2 === 0).map(u => { const r = minus(c, u); return [u, vals(r).filter(h => h).reduce((s, h) => s + vals(minus(r, h)).length, 0)]; }).filter(o => o[1]);
+    const a2 = evs.reduce((s, o) => s + o[1], 0);
+    const K = f !== 1 ? kth(c, k) : null;
+    if(f !== 1 && (!K || k > a1 - 3 || K.lines.length > 3 || K.tl.length > 4)) return null;
+    if(!a3 || t3.length > 8 || (f && !a2)) return null;
+    const subs = [{ q: '整数は全部で何通り作れますか。', a: tsu(a1), v: a1 }], steps = [`(1) 百の位ごとに、十の位と一の位の並べ方を数える。残りのカードの「ちがう数×ちがう数」から、1枚しかない数を2回使うものを引く：${bh.map(o => { const r = minus(c, o[0]), D = vals(r).length, D1 = vals(r).filter(x => r[x] === 1).length; return `${o[0]}□□→${D}×${D}−${D1}＝${o[1]}`; }).join('、')} → <b>${a1}通り</b>`];
+    const s3 = no => `${no} 各位の和が3の倍数になる3枚の組：${t3.map(o => `${triH(o.t)}→${o.n}`).join('、')} → <b>${a3}通り</b>`;
+    const s2 = no => `${no} 一の位の数ごとに数える：${evs.map(o => `□□${o[0]}→${o[1]}`).join('、')} → <b>${a2}通り</b>`;
+    if(f === 0){ subs.push({ q: '3の倍数は何通り作れますか。', a: tsu(a3), v: a3 }, { q: `小さい方から${k}番目の整数はいくつですか。`, a: String(K.x), v: K.x }); steps.push(s3('(2)'), kthSteps(c, k, '(3)')); }
+    if(f === 1){ subs.push({ q: '偶数は何通り作れますか。', a: tsu(a2), v: a2 }, { q: '3の倍数は何通り作れますか。', a: tsu(a3), v: a3 }); steps.push(s2('(2)'), s3('(3)')); }
+    if(f === 2){ subs.push({ q: '偶数は何通り作れますか。', a: tsu(a2), v: a2 }, { q: `小さい方から${k}番目の整数はいくつですか。`, a: String(K.x), v: K.x }); steps.push(s2('(2)'), kthSteps(c, k, '(3)')); }
+    return {
+      lead: `${cs.map(x => `<span class="mr">${x}</span>`).join(' ')} の6枚のカードから3枚を並べて、3けたの整数を作ります。`,
+      subs, steps,
+    };
+  },
+};
+
 // 出題の順（原本の順）。sec ごとに例題→確認
 const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
   'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
@@ -3061,14 +3433,18 @@ const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 's
   'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4', 'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4',
   // 和と差（原本の順）
   'wa1', 'wa2', 'wa3', 'ta1', 'ta4', 'ta2', 'ta3', 'tb1', 'tb2', 'tb3', 'tc1', 'tc2', 'tc3', 'tc4',
-  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4'];
+  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
+  // 場合の数（原本の順）
+  'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1'];
 const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター', ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算',
-  wa: '和差算・分配算', t1: 'つるかめ算①', t2: 'つるかめ算②（3種類）', t3: 'つるかめ算③（決まらない個数）', sk: '消去算', sa: '差集め算', hk: '平均', sy: '集合' };
+  wa: '和差算・分配算', t1: 'つるかめ算①', t2: 'つるかめ算②（3種類）', t3: 'つるかめ算③（決まらない個数）', sk: '消去算', sa: '差集め算', hk: '平均', sy: '集合',
+  j1: '順列①', j2: '順列②', cd: 'カードの並べ方' };
 // 単元（テキストの「数量編」の章）。sec をまとめたもの
 const UNITS = [
   { key: 'hayasa', name: '速さ', secs: ['tr', 'sh', 'ou', 'hr', 'ck', 'tu', 'ry', 'ug'] },
   { key: 'wariai', name: '割合と比', secs: ['ns', 'bs', 'st', 'mi', 'pr', 'bb', 'sg', 'nt'] },
   { key: 'wasa', name: '和と差', secs: ['wa', 't1', 't2', 't3', 'sk', 'sa', 'hk', 'sy'] },
+  { key: 'baai', name: '場合の数', secs: ['j1', 'j2', 'cd'] },
 ];
 
 /* ── 問題を作る ──
@@ -3103,7 +3479,9 @@ const CODEKEYS = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2',
   'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4',
   // 和と差（2026-12-02 追加）
   'wa1', 'wa2', 'wa3', 'ta1', 'ta4', 'ta2', 'ta3', 'tb1', 'tb2', 'tb3', 'tc1', 'tc2', 'tc3', 'tc4',
-  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4'];
+  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
+  // 場合の数（2026-12-02 追加）
+  'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1'];
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
 function encodeCode(seed, ts){

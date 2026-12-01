@@ -903,9 +903,104 @@ Object.assign(SOLVE, {
   },
 });
 
+/* ── 場合の数：全部を書き出して数える ── */
+// 0..n-1 の並べ方を全部
+function* perms(a){ if(a.length <= 1){ yield a.slice(); return; } for(let i = 0; i < a.length; i++){ const r = a.slice(0, i).concat(a.slice(i + 1)); for(const p of perms(r)) yield [a[i], ...p]; } }
+// 長さ n の列を全部（記号は syms）
+function* words(syms, n){ if(n === 0){ yield []; return; } for(const w of words(syms, n - 1)) for(const s of syms) yield [...w, s]; }
+// 同じものをふくむ並べ方を全部（cnt：記号→個数）
+function* mperms(cnt){
+  const ks = Object.keys(cnt).filter(k => cnt[k] > 0); if(!ks.length){ yield []; return; }
+  for(const k of ks){ cnt[k]--; for(const p of mperms(cnt)) yield [k, ...p]; cnt[k]++; }
+}
+const countIf = (it, f) => { let n = 0; for(const x of it) if(f(x)) n++; return n; };
+// カード（数字の並び）から作れる3けたの整数（ちがうものだけ・小さい順）
+function nums3(cards){
+  const s = new Set(); const n = cards.length;
+  for(let i = 0; i < n; i++) for(let j = 0; j < n; j++) for(let k = 0; k < n; k++){
+    if(i === j || j === k || i === k || cards[i] === 0) continue;
+    s.add(100 * cards[i] + 10 * cards[j] + cards[k]);
+  }
+  return [...s].sort((a, b) => a - b);
+}
+Object.assign(SOLVE, {
+  ja1({ n, e, k }){
+    let all = 0, a2 = 0, a3 = 0, a4 = 0;
+    for(const p of perms([...Array(n).keys()])){        // p[席]＝人（0がA）
+      all++;
+      const at = x => p.indexOf(x);
+      if(e === 0 ? at(0) === (n - 1) / 2 : e === 1 ? at(0) === 0 : (Math.min(at(0), at(1)) === 0 && Math.max(at(0), at(1)) === n - 1)) a2++;
+      if(Math.abs(at(0) - at(1)) === 1) a3++;
+      const ps = [...Array(k).keys()].map(at).sort((x, y) => x - y);
+      if(ps.every((x, i) => !i || x - ps[i - 1] === 2)) a4++;
+    }
+    return [all, a2, a3, a4];
+  },
+  ja2({ n, x, y, z }){
+    let a1 = 0, a2 = 0, a3 = 0;
+    for(const p of perms([...Array(n).keys()])){
+      const X = p.indexOf(x), Y = p.indexOf(y), Z = p.indexOf(z);
+      if(Math.abs(X - Y) === 2 && Z === (X + Y) / 2) a1++;
+      if(X < Y && Y < Z) a2++;
+      if(X > 0 && X < n - 1 && Y > 0 && Y < n - 1 && Math.abs(X - Z) === 1 && Math.abs(Y - Z) === 1) a3++;
+    }
+    return [a1, a2, a3];
+  },
+  jb1({ a, b, p, q, r }){
+    // 並べ方の数を「残りの個数」から1つずつ置いていく数え方で（メモつき）
+    const memo = new Map();
+    const W = (...c) => { const key = c.join(','); if(memo.has(key)) return memo.get(key); const v = c.every(x => !x) ? 1 : c.reduce((s, x, i) => x ? s + W(...c.map((y, j) => j === i ? y - 1 : y)) : s, 0); memo.set(key, v); return v; };
+    return [W(a, b), W(p, q, r)];
+  },
+  jb3({ a, b, c, d, m, n }){
+    const memo = new Map();
+    const W = (...cc) => { const key = cc.join(','); if(memo.has(key)) return memo.get(key); const v = cc.every(x => !x) ? 1 : cc.reduce((s, x, i) => x ? s + W(...cc.map((y, j) => j === i ? y - 1 : y)) : s, 0); memo.set(key, v); return v; };
+    // 円形：並びを全部書き出し、回したものを同じとみて数える
+    const seen = new Set();
+    for(const w of mperms({ R: 1, B: m, W: n })){ const s = w.join(''); let best = s; for(let i = 1; i < s.length; i++){ const t = s.slice(i) + s.slice(0, i); if(t < best) best = t; } seen.add(best); }
+    return [W(a, b, c, d), seen.size];
+  },
+  jb4({ f, L, Z }){
+    let all = 0, ok = 0;
+    for(const w of mperms({ L, Z })){ all++; let l = 0, z = 0, good = true; for(const s of w){ if(s === 'L') l++; else z++; if(l > z) good = false; } if(good) ok++; }
+    return f ? [ok] : [all, ok];
+  },
+  jb5({ W, B }){
+    let all = 0, adj = 0, ok = 0;
+    for(const w of mperms({ W, B })){
+      all++; const s = w.join('');
+      if(s.includes('W'.repeat(W))) adj++;
+      let b = 0, wh = 0, good = true; for(let i = 0; i < s.length; i++){ if(s[i] === 'B') b++; else wh++; if(b <= wh) good = false; }
+      if(good) ok++;
+    }
+    return [adj, all, ok];
+  },
+  jb6({ f, m, n1, n2 }){
+    const cnt = n => {
+      if(!f){ const syms = [...Array(m + 1).keys()].map(k => k + 1); return countIf(words(syms, n), w => w.every((x, i) => !i || x === 1 || w[i - 1] === 1)); }
+      const syms = [...Array(m + 1).keys()]; return countIf(words(syms, n), w => w[0] !== 0 && w[n - 1] === 0 && w.every((x, i) => !i || x !== w[i - 1]));
+    };
+    return [cnt(n1), cnt(n2)];
+  },
+  cr2({ cards }){
+    const ns = nums3(cards.split(',').map(Number));
+    return [ns.length, ns.reduce((s, x) => s + x, 0), ns.filter(x => x % 2 === 0).length, ns.filter(x => x % 6 === 0).length, ns.filter(x => x % 4 === 0).length];
+  },
+  cr1({ cards, k }){
+    const ns = nums3(cards.split(',').map(Number));
+    return [ns.length, ns[k - 1], ns.filter(x => x % 3 === 0).length, ns.filter(x => x % 4 === 0).length, ns.filter(x => x % 6 === 0).length];
+  },
+  cr3({ f, cards, k }){
+    const ns = nums3(cards.split(',').map(Number)), m3 = ns.filter(x => x % 3 === 0).length, ev = ns.filter(x => x % 2 === 0).length;
+    return f === 0 ? [ns.length, m3, ns[k - 1]] : f === 1 ? [ns.length, ev, m3] : [ns.length, ev, ns[k - 1]];
+  },
+});
+
 // 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4・ou2 の(2)・ug3 は秒、時計は0時からの分）
 // ＊印は、冊子の問題では聞いていないので解説の数から出したもの
 const BOOK2 = {
+  // 場合の数
+  jb1: [21, 2520], jb4: [42], jb6: [10, 86], cr3: [27, 12, 11],
   // 和と差
   wa1: [[18, 540, 83, 98, 10]], ta1: [[9, 13, 8]], tb1: [20], tb2: [26], tb3: [16], tc1: [[6, 13, 20]], tc2: [35], tc3: [[12, 13, 15]], tc4: [7],
   sd1: [500], sd3: [6], sd4: [2880], sd5: [[110, 130, 170]], se1: [221], se2: [[27, 25, 6]], hi1: [80, 300], sx1: [51], sx2: [30, 7],
@@ -914,6 +1009,9 @@ const BOOK2 = {
   ck1: [560, 605 + 5 / 11], ck3: [54], ck4: [166 + 2 / 13], tu2: [64], tu3: [90, 320 /*＊*/], ry1: [72], ry2: [20], ry3: [12], ug2: [84], ug3: [36],
 };
 const BOOK = {
+  // 場合の数
+  ja1: [120, 24, 48, 12], ja2: [48, 120, 24], jb1: [210, 60060], jb3: [69300, 10], jb4: [15, 9], jb5: [6, 21, 9], jb6: [11, 85],
+  cr2: [48, 12990, 30, 13, 15], cr1: [100, 231, 36, 26, 16], cr3: [59, 22, 304],
   // 和と差
   wa1: [[66, 78, 12, 432]], wa2: [750, 260], wa3: [[510, 210, 440]],
   ta1: [8, 13], ta4: [[27, 23]], ta2: [25, 5, 10], ta3: [13, 71, 6],
@@ -940,6 +1038,7 @@ const BOOK = {
 
 // 3つ目の原本（book・book2 のほかに、同じひな形にまとめた確認問題）
 const BOOK3 = [
+  { t: 'cr3', src: 'カードの並べ方 確認問題3', g: { f: 2, cards: '0,0,1,2,3,4', k: 12 }, ans: [52, 34, 142] },
   { t: 'tb3', src: 'つるかめ算② 確認問題2', g: { st: 2, p0: 50, p1: 80, p2: 110, T: 45, M: 3300, m: 2, k: 0 }, ans: [24] },
 ];
 
