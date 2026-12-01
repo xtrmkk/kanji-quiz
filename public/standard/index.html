@@ -3943,6 +3943,253 @@ TPL.wd6 = {
   },
 };
 
+/* ── 道順 ── */
+const svgOpen = (w, h, mm) => `<svg viewBox="0 0 ${w} ${h}" width="${mm}mm" xmlns="http://www.w3.org/2000/svg">`;
+const ln = (x1, y1, x2, y2, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="${w || 1}"/>`;
+const tx = (x, y, s, fs) => `<text x="${x}" y="${y}" font-size="${fs || 11}" text-anchor="middle">${s}</text>`;
+const dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r || 2.6}" fill="${fill || '#000'}" stroke="#000"/>`;
+// ごばん目（ななめつき）。marks：[[x, y, 'P'], …]
+function gridSvg(W, H, diag, marks){
+  const u = 26, ox = 14, oy = 16, X = x => ox + x * u, Y = y => oy + y * u;
+  let s = svgOpen(2 * ox + W * u + 4, 2 * oy + H * u, Math.min(58, 11 * W + 6));
+  for(let y = 0; y <= H; y++) s += ln(X(0), Y(y), X(W), Y(y));
+  for(let x = 0; x <= W; x++) s += ln(X(x), Y(0), X(x), Y(H));
+  if(diag) for(let y = 0; y < H; y++) for(let x = 0; x < W; x++) s += ln(X(x), Y(y), X(x + 1), Y(y + 1), 0.8);
+  s += dot(X(0), Y(0)) + dot(X(W), Y(H)) + tx(X(0) - 7, Y(0) - 5, 'A') + tx(X(W) + 7, Y(H) + 12, 'B');
+  for(const [x, y, n] of marks || []) s += dot(X(x), Y(y)) + tx(X(x) + (x === W ? 9 : -8), Y(y) + (y === 0 ? -5 : 13), n);
+  return s + '</svg>';
+}
+// 書きこみの表（y＝上から、x＝左から）
+const ptTbl = (w, W, H, bad) => `<table class="tb">${w.map((r, y) => '<tr>' + r.map((v, x) => `<td>${bad && bad(x, y) ? '×' : v}</td>`).join('') + '</tr>').join('')}</table>`;
+function walkDiag(W, H, bad){
+  const w = []; for(let y = 0; y <= H; y++){ w.push([]); for(let x = 0; x <= W; x++){ let v = 0; if(bad && bad(x, y)) v = 0; else if(!x && !y) v = 1; else v = (x ? w[y][x - 1] : 0) + (y ? w[y - 1][x] : 0) + (x && y ? w[y - 1][x - 1] : 0); w[y].push(v); } }
+  return w;
+}
+TPL.rd1 = {
+  sec: 'mc', src: '道順 必修例題1', name: 'ごばん目の道順（ななめ・通らない点）', skill: ['書きこみ'],
+  book: { W: 4, H: 2, px: 1, py: 1, qx: 4, qy: 1 },
+  pick: rnd => { const W = ri(rnd, 3, 5), H = ri(rnd, 2, 3); return { W, H, px: ri(rnd, 0, W), py: ri(rnd, 0, H), qx: ri(rnd, 0, W), qy: ri(rnd, 0, H) }; },
+  build({ W, H, px, py, qx, qy }){
+    const end = (x, y) => (!x && !y) || (x === W && y === H);
+    if(end(px, py) || end(qx, qy) || (px === qx && py === qy) || px > qx || (px === qx && py > qy)) return null;
+    const a1 = nCr(W + H, H), w2 = walkDiag(W, H), a2 = w2[H][W], bad = (x, y) => (x === px && y === py) || (x === qx && y === qy), w3 = walkDiag(W, H, bad), a3 = w3[H][W];
+    if(a3 < 3 || a3 === a2) return null;
+    return {
+      lead: '右の図のようなごばん目の道があり、正方形の1つ1つに右下向きのななめの道がついています。',
+      fig: gridSvg(W, H, true, [[px, py, 'P'], [qx, qy, 'Q']]),
+      subs: [
+        { q: 'ななめの道を使わずに、右か下へ進むとき、AからBへの道順は何通りありますか。', a: tsu(a1), v: a1 },
+        { q: '右、下、右下（ななめ）へ進むとき、AからBへの道順は何通りありますか。', a: tsu(a2), v: a2 },
+        { q: '右、下、右下へ進むとき、PとQのどちらも通らない、AからBへの道順は何通りありますか。', a: tsu(a3), v: a3 },
+      ],
+      steps: [
+        `(1) 右へ${W}回、下へ${H}回の合わせて${W + H}回のうち、下へ進む${H}回を選ぶ → ${cT(W + H, H)}＝<b>${a1}通り</b>`,
+        `(2) それぞれの点に、そこまでの道順の数を書きこむ（左の数＋上の数＋左上の数）${ptTbl(w2, W, H)}→ <b>${a2}通り</b>`,
+        `(3) PとQには0を書いて同じように書きこむ${ptTbl(w3, W, H, bad)}→ <b>${a3}通り</b>`,
+      ],
+    };
+  },
+};
+// ななめ2種類（右下へ1つ・2つ右へ1つ下）の道
+function net2Svg(W, H){
+  const u = 30, ox = 12, oy = 14, X = x => ox + x * u, Y = y => oy + y * u;
+  let s = svgOpen(2 * ox + W * u + 6, 2 * oy + H * u, Math.min(60, 13 * W + 6));
+  for(let y = 0; y <= H; y++) for(let x = 0; x <= W; x++){
+    if(x < W) s += ln(X(x), Y(y), X(x + 1), Y(y), 0.9); if(y < H) s += ln(X(x), Y(y), X(x), Y(y + 1), 0.9);
+    if(x < W && y < H) s += ln(X(x), Y(y), X(x + 1), Y(y + 1), 0.7); if(x + 2 <= W && y < H) s += ln(X(x), Y(y), X(x + 2), Y(y + 1), 0.7);
+  }
+  for(let y = 0; y <= H; y++) for(let x = 0; x <= W; x++) s += dot(X(x), Y(y), 3.6, '#fff');
+  return s + tx(X(0) - 4, Y(0) - 6, 'A') + tx(X(W) + 4, Y(H) + 13, 'B') + '</svg>';
+}
+// 秒数 T でAからBへ：→a ↓b ↘c ⇘d
+function net2Ways(W, H, T){
+  const out = [];
+  for(let d = 0; 2 * d <= W && d <= H; d++) for(let c = 0; c + 2 * d <= W && c + d <= H; c++){
+    const a = W - c - 2 * d, b = H - c - d; if(a + b + c + d !== T) continue;
+    out.push({ a, b, c, d, n: fact(T) / (fact(a) * fact(b) * fact(c) * fact(d)) });
+  }
+  return out;
+}
+const mvH = o => [o.a && `→${o.a}`, o.b && `↓${o.b}`, o.c && `↘${o.c}`, o.d && `⇘${o.d}`].filter(Boolean).join(' ');
+TPL.rd2 = {
+  sec: 'mc', src: '道順 確認問題1', name: 'ななめ2種類の道（かかる秒数）', skill: ['場合分け', '組み合わせ'],
+  book: { W: 4, H: 2 },
+  pick: rnd => ({ W: ri(rnd, 3, 5), H: ri(rnd, 2, 3) }),
+  build({ W, H }){
+    const Ts = [W + H, W + H - 1, W + H - 2], R = Ts.map(T => net2Ways(W, H, T)), A = R.map(r => r.reduce((s, o) => s + o.n, 0));
+    if(A.some(x => !x) || R.flat().length > 9) return null;
+    return {
+      lead: `右の図のように、○を道で結びました。AからBまで、次の決まりで進みます。進めるのは右、下、右ななめ下（短いななめ↘と、2つ右へ1つ下の長いななめ⇘の2種類）だけで、向きを変えられるのは○のところだけです。となりあう○の間は、どの道を通っても1秒かかります。`,
+      fig: net2Svg(W, H),
+      subs: Ts.map((T, i) => ({ q: `AからBまで${T}秒かかる道の選び方は何通りありますか。`, a: tsu(A[i]), v: A[i] })),
+      steps: [
+        `右へ${W}つ、下へ${H}つ進む。→は右1、↓は下1、↘は右1と下1、⇘は右2と下1。使う道の数が秒数`,
+      ].concat(Ts.map((T, i) => `(${i + 1}) ${T}秒：${R[i].map(o => `(${mvH(o)})→${o.n}`).join('、')} → <b>${A[i]}通り</b>`), [
+        (() => { const o = R[1].find(o => [o.a, o.b, o.c, o.d].filter(x => x).length >= 2) || R[1][0], T = Ts[1], ks = [o.b, o.c, o.d].filter(x => x); let rest = T; const fs = ks.map(k => { const v = nCr(rest, k); rest -= k; return v; });
+          return `並べ方は同じ記号をふくむ並べ方で数える。例：(${mvH(o)})は、${T}本の道のうち${[o.b && '↓', o.c && '↘', o.d && '⇘'].filter(Boolean).join('・')}の場所を順に選ぶ → ${fs.join('×')}＝${o.n}通り`; })(),
+      ]),
+    };
+  },
+};
+function hexSvg(){
+  const c = 60, r = 46, P = k => [c + r * Math.sin(k * Math.PI / 3), c - r * Math.cos(k * Math.PI / 3)], N = ['A', 'F', 'E', 'D', 'C', 'B'];
+  let s = svgOpen(120, 120, 34);
+  for(let k = 0; k < 6; k++){ const [x, y] = P(k), [x2, y2] = P(k + 1); s += ln(x, y, x2, y2) + ln(c, c, x, y) + tx(c + (r + 9) * Math.sin(k * Math.PI / 3), c - (r + 9) * Math.cos(k * Math.PI / 3) + 4, N[k]); }
+  return s + tx(c + 9, c + 13, 'O') + '</svg>';
+}
+TPL.rd3 = {
+  sec: 'mc', src: '道順 必修例題3', name: '正六角形の上を動く点（何秒後）', skill: ['書きこみ'],
+  book: { t: 4, e: 0 },
+  pick: rnd => ({ t: ri(rnd, 3, 6), e: ri(rnd, 0, 1) }),
+  build({ t, e }){
+    if(e === 1 && t < 3) return null;
+    const R = [[1, 0]]; for(let k = 1; k <= t; k++){ const [o, v] = R[k - 1]; R.push([6 * v, o + 2 * v]); }
+    const a = e ? R[t][0] : R[t][1];
+    return {
+      lead: '正六角形ABCDEFとその中心Oが、右の図のように直線で結ばれています。点PはOを出発して、1秒ごとにとなりの点（線で結ばれた点）へ動きます。同じ点や同じ線を何回通ってもかまいません。',
+      fig: hexSvg(),
+      subs: [ { q: `出発してから${t}秒後に、点Pが${e ? '中心O' : '頂点A'}にあるような動き方は何通りありますか。`, a: tsu(a), v: a } ],
+      steps: [
+        `Oからは6つの頂点へ、頂点からはOととなりの2つの頂点へ行ける。6つの頂点は同じ形なので、どの頂点にいる数も同じ`,
+        `Oにいる数＝1秒前の頂点の数×6、ある頂点（たとえばA）にいる数＝1秒前のOの数＋1秒前のとなり2つの頂点の数`,
+        `1秒ごとに書きこむ${tblH(['秒', ...[...Array(t + 1).keys()]], [['O', ...R.map(r => r[0])], ['A', ...R.map(r => r[1])]])}`,
+        `${t}秒後に${e ? 'O' : 'A'}にいる数 → <b>${a}通り</b>`,
+      ],
+    };
+  },
+};
+function tetSvg(){
+  const p = { A: [60, 10], B: [14, 92], C: [70, 112], D: [112, 88] };
+  let s = svgOpen(126, 124, 32);
+  for(const [u, v] of [['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C'], ['C', 'D']]) s += ln(...p[u], ...p[v]);
+  s += `<line x1="${p.B[0]}" y1="${p.B[1]}" x2="${p.D[0]}" y2="${p.D[1]}" stroke="#000" stroke-dasharray="3,2"/>`;
+  return s + tx(p.A[0] + 8, p.A[1] + 3, 'A') + tx(p.B[0] - 7, p.B[1] + 4, 'B') + tx(p.C[0], p.C[1] + 11, 'C') + tx(p.D[0] + 7, p.D[1] + 4, 'D') + '</svg>';
+}
+TPL.rd4 = {
+  sec: 'mc', src: '道順 確認問題3', name: '正四面体の頂点を動く点', skill: ['書きこみ'],
+  book: { t: 3, e: 0 },
+  pick: rnd => ({ t: ri(rnd, 2, 5), e: ri(rnd, 0, 1) }),
+  build({ t, e }){
+    const R = [[1, 0]]; for(let k = 1; k <= t + 2; k++){ const [a, b] = R[k - 1]; R.push([3 * b, a + 2 * b]); }
+    const ans = [t, t + 1, t + 2].map(k => R[k][e]);
+    const tg = e ? 'B' : 'A';
+    return {
+      lead: '右の図のような、正三角形4つで囲まれた立体があります。点Pははじめ頂点Aにあり、1秒ごとに、ほかの3つの頂点のどれかに移ります。たとえば、2秒後にAにあるような動き方は A→B→A、A→C→A、A→D→A の3通りです。',
+      fig: tetSvg(),
+      subs: [t, t + 1, t + 2].map((k, i) => ({ q: `${k}秒後に点Pが頂点${tg}にあるような動き方は何通りありますか。`, a: tsu(ans[i]), v: ans[i] })),
+      steps: [
+        `Aにいる数＝1秒前のB、C、Dにいる数の和。B、C、Dは同じ形なので、どれにいる数も同じ`,
+        `Bにいる数＝1秒前のAの数＋1秒前のCの数＋Dの数`,
+        `1秒ごとに書きこむ${tblH(['秒', ...[...Array(t + 3).keys()]], [['A', ...R.slice(0, t + 3).map(r => r[0])], ['B', ...R.slice(0, t + 3).map(r => r[1])]])}`,
+        `(1) <b>${ans[0]}通り</b>　(2) <b>${ans[1]}通り</b>　(3) <b>${ans[2]}通り</b>`,
+      ],
+    };
+  },
+};
+
+/* ── 図形と場合の数 ── */
+function tileSvg(m, n){
+  const u = 16, o = 2;
+  let s = svgOpen(2 * o + n * u, 2 * o + m * u, Math.min(46, 8 * n + 2));
+  for(let y = 0; y <= m; y++) s += ln(o, o + y * u, o + n * u, o + y * u);
+  for(let x = 0; x <= n; x++) s += ln(o + x * u, o, o + x * u, o + m * u);
+  return s + '</svg>';
+}
+TPL.zf1 = {
+  sec: 'zk', src: '図形と場合の数 必修例題1・確認問題1', name: 'タイルの中の正方形・長方形', skill: ['組み合わせ'],
+  book: { f: 0, m: 4, n: 4 }, book2: { f: 1, m: 3, n: 5 },
+  pick: rnd => ({ f: ri(rnd, 0, 1), m: ri(rnd, 2, 5), n: ri(rnd, 3, 6) }),
+  build({ f, m, n }){
+    if(m > n) return null;
+    const all = nCr(m + 1, 2) * nCr(n + 1, 2), sq = []; for(let k = 1; k <= m; k++) sq.push((m - k + 1) * (n - k + 1));
+    const S = sq.reduce((s, x) => s + x, 0);
+    const tile = f ? '長方形' : '正方形';
+    const s0 = `縦の線${n + 1}本から2本、横の線${m + 1}本から2本を選ぶと長方形が1つ決まる → ${nCr(n + 1, 2)}×${nCr(m + 1, 2)}＝${all}個`;
+    if(f) return {
+      lead: `長方形のタイルを、右の図のように、たて${m}枚、横${n}枚並べました。`, fig: tileSvg(m, n),
+      subs: [ { q: 'この図の中に、長方形（正方形もふくむ）は全部で何個ありますか。', a: `${all}個`, v: all } ],
+      steps: [`${s0.replace(/＝\d+個$/, '')}＝<b>${all}個</b>`],
+    };
+    return {
+      lead: `1辺が1cmの正方形のタイルを、右の図のように、たて${m}個、横${n}個並べました。`, fig: tileSvg(m, n),
+      subs: [
+        { q: 'この図の中に、大小合わせて何個の正方形がありますか。', a: `${S}個`, v: S },
+        { q: 'この図の中に、大小合わせて何個の正方形以外の長方形がありますか。', a: `${all - S}個`, v: all - S },
+      ],
+      steps: [
+        `(1) 1辺の長さごとに数える：${sq.map((x, i) => `${i + 1}cm：${m - i}×${n - i}＝${x}個`).join('、')} → <b>${S}個</b>`,
+        `(2) ${s0}`,
+        `正方形を引く → ${all}−${S}＝<b>${all - S}個</b>`,
+      ],
+    };
+  },
+};
+function circSvg(n, c){
+  const C = 54, r = 44;
+  let s = svgOpen(108, 108, 30) + `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="#000"/>`;
+  for(let k = 0; k < n; k++) s += dot(C + r * Math.sin(2 * k * Math.PI / n), C - r * Math.cos(2 * k * Math.PI / n), 2.4);
+  if(c) s += dot(C, C, 2.4);
+  return s + '</svg>';
+}
+TPL.zf3 = {
+  sec: 'zk', src: '図形と場合の数 必修例題3・確認問題4', name: '円周の等分点（と中心）で作る三角形', skill: ['組み合わせ'],
+  book: { n: 8, c: 0 }, book2: { n: 12, c: 1 },
+  pick: rnd => ({ n: pick(rnd, [6, 7, 8, 9, 10, 12]), c: ri(rnd, 0, 1) }),
+  build({ n, c }){
+    const P = []; for(let a = 1; 3 * a <= n; a++) for(let b = a; a + 2 * b <= n; b++) P.push([a, b, n - a - b]);
+    const dia = c && n % 2 === 0 ? n / 2 : 0, a1 = nCr(n + c, 3) - dia;
+    const cen = c ? Math.floor((n - 1) / 2) : 0, dup = c && n % 6 === 0 ? 1 : 0, a2 = P.length + cen - dup;
+    const steps = [
+      c ? `(1) ${n + 1}個から3個を選ぶ ${cT(n + 1, 3)}通り${dia ? `。中心を通る直径の両はし（${dia}組）と中心を選ぶと一直線で三角形にならない → ${nCr(n + 1, 3)}−${dia}＝` : ' → '}<b>${a1}通り</b>`
+        : `(1) ${n}個の点から3個を選ぶ → ${cT(n, 3)}＝<b>${a1}通り</b>`,
+      `(2) 円周上の3点は、円周を3つの弧に分ける。弧の中の区切りの数の組で形が決まる（${n}を3つに分ける）：${P.map(t => `(${t.join(',')})`).join('、')} の${P.length}種類`,
+    ];
+    if(c) steps.push(`中心を使う三角形は、2辺が半径の二等辺三角形。残りの2点の間の区切りが1〜${cen}つの${cen}種類${dup ? `。そのうち区切り${n / 3}つのものは、(${n / 6},${n / 6},${2 * n / 3})の三角形と3辺の長さが同じ（合同）` : ''}`,
+      `${P.length}＋${cen}${dup ? '−1' : ''}＝<b>${a2}種類</b>`);
+    return {
+      lead: c ? `右の図のように、円周を${n}等分する点と円の中心の、合わせて${n + 1}個の点があります。このうちの3個を結んで三角形を作ります。` : `右の図のように、円周を${n}等分しました。${n}個の等分点のうちの3個を結んで三角形を作ります。`,
+      fig: circSvg(n, c),
+      subs: [
+        { q: '三角形は全部で何通りできますか。', a: tsu(a1), v: a1 },
+        { q: '合同な三角形は同じ種類と考えると、全部で何種類の三角形ができますか。', a: `${a2}種類`, v: a2 },
+      ],
+      steps,
+    };
+  },
+};
+function triSvg(p, q, r){
+  const A = [62, 8], B = [8, 96], C = [124, 96];
+  const on = (U, V, k, i) => [U[0] + (V[0] - U[0]) * i / (k + 1), U[1] + (V[1] - U[1]) * i / (k + 1)];
+  let s = svgOpen(134, 112, 38) + ln(...A, ...B) + ln(...B, ...C) + ln(...C, ...A);
+  for(let i = 1; i <= p; i++) s += dot(...on(A, B, p, i));
+  for(let i = 1; i <= q; i++) s += dot(...on(B, C, q, i));
+  for(let i = 1; i <= r; i++) s += dot(...on(C, A, r, i));
+  return s + tx(A[0] + 9, A[1] + 4, 'A') + tx(B[0] - 1, B[1] + 13, 'B') + tx(C[0] + 1, C[1] + 13, 'C') + '</svg>';
+}
+TPL.zf4 = {
+  sec: 'zk', src: '図形と場合の数 確認問題3', name: '三角形の辺の上の点で作る三角形', skill: ['組み合わせ', '引く'],
+  book: { p: 2, q: 3, r: 1 },
+  pick: rnd => ({ p: ri(rnd, 1, 5), q: ri(rnd, 2, 5), r: ri(rnd, 1, 4) }),
+  build({ p, q, r }){
+    const T = p + q + r; if(T < 5 || T > 12 || (p === q && q === r)) return null;
+    const a1 = p * q * r, all = nCr(T, 3), bad = [p, q, r].map(k => nCr(k, 3)), a2 = all - bad.reduce((s, x) => s + x, 0);
+    const nm = ['AB', 'BC', 'CA'];
+    return {
+      lead: `右の図のように、三角形ABCの3辺AB、BC、CAの上に、点をそれぞれ${p}個、${q}個、${r}個とります（頂点はふくみません）。この${T}個の点から3個を選び、結んで三角形を作ります。`,
+      fig: triSvg(p, q, r),
+      subs: [
+        { q: '各辺から点を1個ずつ選ぶとき、三角形は何個できますか。', a: `${a1}個`, v: a1 },
+        { q: '三角形は全部で何個できますか。', a: `${a2}個`, v: a2 },
+      ],
+      steps: [
+        `(1) ${p}×${q}×${r}＝<b>${a1}個</b>`,
+        `(2) ${T}個から3個を選ぶ ${cT(T, 3)}通り。ただし、同じ辺の上の3個を選ぶと一直線で三角形にならない`,
+        `${[p, q, r].map((k, i) => `${nm[i]}の上：${bad[i]}通り`).join('、')} → ${all}${bad.filter(x => x).map(x => `−${x}`).join('')}＝<b>${a2}個</b>`,
+      ],
+    };
+  },
+};
+
 // 出題の順（原本の順）。sec ごとに例題→確認
 const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
   'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
@@ -3955,16 +4202,16 @@ const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 's
   'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
   // 場合の数（原本の順）
   'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1',
-  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6'];
+  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6', 'rd1', 'rd3', 'rd2', 'rd4', 'zf1', 'zf3', 'zf4'];
 const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター', ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算',
   wa: '和差算・分配算', t1: 'つるかめ算①', t2: 'つるかめ算②（3種類）', t3: 'つるかめ算③（決まらない個数）', sk: '消去算', sa: '差集め算', hk: '平均', sy: '集合',
-  j1: '順列①', j2: '順列②', cd: 'カードの並べ方', k1: '組み合わせ①', k2: '組み合わせ②', wb: '和分解' };
+  j1: '順列①', j2: '順列②', cd: 'カードの並べ方', k1: '組み合わせ①', k2: '組み合わせ②', wb: '和分解', mc: '道順', zk: '図形と場合の数' };
 // 単元（テキストの「数量編」の章）。sec をまとめたもの
 const UNITS = [
   { key: 'hayasa', name: '速さ', secs: ['tr', 'sh', 'ou', 'hr', 'ck', 'tu', 'ry', 'ug'] },
   { key: 'wariai', name: '割合と比', secs: ['ns', 'bs', 'st', 'mi', 'pr', 'bb', 'sg', 'nt'] },
   { key: 'wasa', name: '和と差', secs: ['wa', 't1', 't2', 't3', 'sk', 'sa', 'hk', 'sy'] },
-  { key: 'baai', name: '場合の数', secs: ['j1', 'j2', 'cd', 'k1', 'k2', 'wb'] },
+  { key: 'baai', name: '場合の数', secs: ['j1', 'j2', 'cd', 'k1', 'k2', 'wb', 'mc', 'zk'] },
 ];
 
 /* ── 問題を作る ──
@@ -4002,7 +4249,7 @@ const CODEKEYS = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2',
   'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4',
   // 場合の数（2026-12-02 追加）
   'ja1', 'ja2', 'jb1', 'jb4', 'jb6', 'jb3', 'jb5', 'cr2', 'cr3', 'cr1',
-  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6'];
+  'ka1', 'ka3', 'ka2', 'ka4', 'ka5', 'kb1', 'kb2', 'kb4', 'kb3', 'wd1', 'wd3', 'wd5', 'wd6', 'rd1', 'rd3', 'rd2', 'rd4', 'zf1', 'zf3', 'zf4'];
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
 function encodeCode(seed, ts){

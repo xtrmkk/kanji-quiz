@@ -1099,12 +1099,54 @@ Object.assign(SOLVE, {
   },
 });
 
+// 道を1本ずつたどって数える
+function walks(start, goal, moves, ok, inside){ let n = 0; const go = (x, y, len, f) => { if(x === goal[0] && y === goal[1]){ f(len); return; } for(const [dx, dy] of moves){ const X = x + dx, Y = y + dy; if(inside(X, Y) && ok(X, Y)) go(X, Y, len + 1, f); } }; return go; }
+const triples = a => { const out = []; for(let i = 0; i < a.length; i++) for(let j = i + 1; j < a.length; j++) for(let k = j + 1; k < a.length; k++) out.push([a[i], a[j], a[k]]); return out; };
+const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+Object.assign(SOLVE, {
+  rd1({ W, H, px, py, qx, qy }){
+    const inside = (x, y) => x <= W && y <= H, cnt = (moves, ok) => { let n = 0; walks(0, [W, H], moves, ok, inside)(0, 0, 0, () => n++); return n; };
+    const M2 = [[1, 0], [0, 1]], M3 = [[1, 0], [0, 1], [1, 1]];
+    return [cnt(M2, () => true), cnt(M3, () => true), cnt(M3, (x, y) => !((x === px && y === py) || (x === qx && y === qy)))];
+  },
+  rd2({ W, H }){
+    const by = {}; walks(0, [W, H], [[1, 0], [0, 1], [1, 1], [2, 1]], () => true, (x, y) => x <= W && y <= H)(0, 0, 0, L => { by[L] = (by[L] || 0) + 1; });
+    return [W + H, W + H - 1, W + H - 2].map(T => by[T] || 0);
+  },
+  rd3({ t, e }){
+    const V = 'ABCDEF', adj = { O: V.split('') }; for(let i = 0; i < 6; i++) adj[V[i]] = ['O', V[(i + 1) % 6], V[(i + 5) % 6]];
+    let n = 0; const go = (v, k) => { if(k === t){ if(v === (e ? 'O' : 'A')) n++; return; } for(const w of adj[v]) go(w, k + 1); }; go('O', 0);
+    return [n];
+  },
+  rd4({ t, e }){
+    const V = 'ABCD'; const cnt = T => { let n = 0; const go = (v, k) => { if(k === T){ if(v === (e ? 'B' : 'A')) n++; return; } for(const w of V) if(w !== v) go(w, k + 1); }; go('A', 0); return n; };
+    return [cnt(t), cnt(t + 1), cnt(t + 2)];
+  },
+  zf1({ f, m, n }){
+    let all = 0, sq = 0;
+    for(let x1 = 0; x1 <= n; x1++) for(let x2 = x1 + 1; x2 <= n; x2++) for(let y1 = 0; y1 <= m; y1++) for(let y2 = y1 + 1; y2 <= m; y2++){ all++; if(x2 - x1 === y2 - y1) sq++; }
+    return f ? [all] : [sq, all - sq];
+  },
+  zf3({ n, c }){
+    const pts = [...Array(n).keys()].map(k => [Math.cos(2 * Math.PI * k / n), Math.sin(2 * Math.PI * k / n)]); if(c) pts.push([0, 0]);
+    const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+    const T = triples(pts).filter(t => Math.abs(cross(...t)) > 1e-9), kinds = new Set(T.map(([a, b, cc]) => [d2(a, b), d2(b, cc), d2(cc, a)].map(x => x.toFixed(6)).sort().join()));
+    return [T.length, kinds.size];
+  },
+  zf4({ p, q, r }){
+    const A = [0, 60], B = [0, 0], C = [60, 0], pts = [], on = (U, V, k) => { for(let i = 1; i <= k; i++) pts.push([U[0] + (V[0] - U[0]) * i / (k + 1), U[1] + (V[1] - U[1]) * i / (k + 1), U === A ? 0 : U === B ? 1 : 2]); };
+    on(A, B, p); on(B, C, q); on(C, A, r);
+    const T = triples(pts), good = T.filter(t => cross(...t) !== 0);
+    return [good.filter(t => new Set(t.map(v => v[2])).size === 3).length, good.length];
+  },
+});
+
 // 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4・ou2 の(2)・ug3 は秒、時計は0時からの分）
 // ＊印は、冊子の問題では聞いていないので解説の数から出したもの
 const BOOK2 = {
   // 場合の数
   jb1: [21, 2520], jb4: [42], jb6: [10, 86], cr3: [27, 12, 11],
-  kb1: [24], kb2: [63], kb4: [39, 12, 108], wd1: [10, 286], wd3: [15],
+  kb1: [24], kb2: [63], kb4: [39, 12, 108], wd1: [10, 286], wd3: [15], zf1: [90], zf3: [280, 16],
   // 和と差
   wa1: [[18, 540, 83, 98, 10]], ta1: [[9, 13, 8]], tb1: [20], tb2: [26], tb3: [16], tc1: [[6, 13, 20]], tc2: [35], tc3: [[12, 13, 15]], tc4: [7],
   sd1: [500], sd3: [6], sd4: [2880], sd5: [[110, 130, 170]], se1: [221], se2: [[27, 25, 6]], hi1: [80, 300], sx1: [51], sx2: [30, 7],
@@ -1118,6 +1160,7 @@ const BOOK = {
   cr2: [48, 12990, 30, 13, 15], cr1: [100, 231, 36, 26, 16], cr3: [59, 22, 304],
   ka1: [126, 21, 70, 91], ka3: [6, 14, 7, 70], ka2: [6, 18], ka4: [31, 540, 15], ka5: [14, 68, 120],
   kb1: [15], kb2: [41], kb4: [9, 9, 54], kb3: [[6, 1, 3], 35], wd1: [8, 36, 45], wd3: [10], wd5: [35, 1860], wd6: [7, 18, 25],
+  rd1: [15, 41, 14], rd2: [15, 20, 18], rd3: [32], rd4: [6, 21, 60], zf1: [30, 70], zf3: [56, 5], zf4: [6, 19],
   // 和と差
   wa1: [[66, 78, 12, 432]], wa2: [750, 260], wa3: [[510, 210, 440]],
   ta1: [8, 13], ta4: [[27, 23]], ta2: [25, 5, 10], ta3: [13, 71, 6],
