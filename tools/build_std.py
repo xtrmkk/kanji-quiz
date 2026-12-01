@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""算数スタンダード（上位校への算数STANDARD）の速さ・食塩水のページを作る。
+"""算数スタンダード（上位校への算数STANDARD）の速さ・割合と比のページを作る。
 
   python3 tools/build_std.py
 
@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-r = subprocess.run(['node', os.path.join(HERE, 'std_check.js'), '250'])
+r = subprocess.run(['node', os.path.join(HERE, 'std_check.js'), '200'])
 if r.returncode:
     sys.exit('検算が通らないので作りません')
 

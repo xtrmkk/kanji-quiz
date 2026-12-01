@@ -22,6 +22,7 @@ const feq = (a, b) => a.n === b.n && a.d === b.d;
 const fint = a => a.d === 1n;
 const fnum = a => Number(a.n) / Number(a.d);
 const N = x => F(x);
+const gn = (a, b) => { a = Math.abs(a); b = Math.abs(b); while(b){ [a, b] = [b, a % b]; } return a; };
 // 整数の比に
 function iratio(arr){
   let L = 1n; for(const x of arr) L = L / g_(L, x.d) * x.d;
@@ -403,6 +404,258 @@ Object.assign(SOLVE, {
     must(hits.length === 1, '移した量が1つに決まらない: ' + hits.length);
     return [fnum(hits[0])];
   },
+  /* ── 倍数算：全体の量・1あたりの量を1ずつためす ── */
+  bs1({ r0, r1, m, p, q }){
+    const S0 = r0[0] + r0[1] + r0[2], S1 = r1[0] + r1[1] + r1[2], hits = [];
+    for(let T = 1; T <= 6000; T++){
+      if(T % S0 || T % S1) continue;
+      const a0 = r0.map(x => x * T / S0), a1 = r1.map(x => x * T / S1);
+      if(a1[1] - a0[1] !== m) continue;
+      for(let x = 1; x < a1[2]; x++) if((a1[1] - x) * q === (a1[2] - x) * p) hits.push([a1[2] - a0[2], a1[0] + 2 * x]);
+    }
+    must(hits.length === 1, '量が1つに決まらない: ' + hits.length);
+    return hits[0];
+  },
+  bs2({ r0, r1, m, r2 }){
+    const S0 = r0[0] + r0[1] + r0[2], S1 = r1[0] + r1[1] + r1[2], hits = [];
+    for(let T = 1; T <= 200000; T++){
+      if(T % S0 || T % S1) continue;
+      const a0 = r0.map(x => x * T / S0), a1 = r1.map(x => x * T / S1);
+      if(a0[0] - a1[0] !== m) continue;
+      for(let d = 1; d < Math.min(...a1); d++){ const b = a1.map(x => x - d); if(b[0] * r2[1] === b[1] * r2[0] && b[0] * r2[2] === b[2] * r2[0]) hits.push(3 * d); }
+    }
+    must(hits.length === 1, '募金が1つに決まらない: ' + hits.length);
+    return [hits[0]];
+  },
+  bs3({ n, d, s, t, k, sg }){
+    const red = (x, y) => { const g = gn(x, y); return x / g + '/' + y / g; };
+    const f1 = red(n + s, d + s), f2 = red(n + t, d + t), f3 = red(n + sg * k, d + sg * 2 * k), hits = [];
+    for(let y = 2; y <= 300; y++) for(let x = 1; x < y; x++){
+      if(gn(x, y) !== 1 || x + s <= 0 || x + t <= 0) continue;
+      if(red(x + s, y + s) === f1 && red(x + t, y + t) === f2) hits.push([x, y]);
+    }
+    must(hits.length === 1, '分数が1つに決まらない');
+    const [x, y] = hits[0], ks = [];
+    for(let kk = 1; kk <= 300; kk++){ if(x + sg * kk <= 0 || y + sg * 2 * kk <= 0) continue; if(red(x + sg * kk, y + sg * 2 * kk) === f3) ks.push(kk); }
+    must(ks.length === 1, '加えた数が1つに決まらない');
+    return [x / y, ks[0]];
+  },
+  bs4({ r1, r2, g2, p, q, g3, g4 }){
+    const g1 = p * g2 / q, hits = [];
+    for(let u = 1; u <= 5000; u++){
+      const B0 = r1 * u, C0 = r2 * u, A1 = (B0 + g2) * p / q, A0 = A1 - g1;
+      if(!Number.isInteger(A1) || A0 <= 0) continue;
+      if(A1 - g3 - g4 === C0 - g1 - g2 + g4) hits.push([iratio([N(A0), N(B0)]), B0 + g2 + g3]);
+    }
+    must(hits.length === 1, '所持金が1つに決まらない');
+    return hits[0];
+  },
+  bs5({ r1, r2, g1, p, q, g3 }){
+    const g2 = q * g1 / p, hits = [];
+    for(let u = 1; u <= 40000; u++){
+      const A0 = r1 * u, C0 = r2 * u, B1 = fm(F(q, p), N(A0 - g1));
+      if(!fint(B1) || fnum(B1) <= 0) continue;
+      const B0 = fnum(B1) + g2, E = A0 - g1 + g3, y = E - (B0 - g2);
+      if(y > 0 && C0 + g1 + g2 - g3 - y === E) hits.push(y);
+    }
+    must(hits.length === 1, '渡した金額が1つに決まらない');
+    return [hits[0]];
+  },
+  /* ── 相当算：はじめの量を1ずつためして、問題どおりに動かす ── */
+  st1({ N: Nn, f1, a, sa, f2, b, sb }){
+    const run = x => { const R1 = fs(fm(N(x), F(f1[1] - f1[0], f1[1])), N(sa * a)); return fs(R1, fs(fm(R1, F(f2[0], f2[1])), N(sb * b))); };
+    const f3 = fd(run(Nn), N(Nn));
+    const hits = []; for(let x = 1; x <= 3000; x++) if(feq(run(x), fm(f3, N(x)))) hits.push(x);
+    must(hits.length === 1, 'ページ数が1つに決まらない');
+    return [hits[0]];
+  },
+  st2({ r, g1, g2, A }){
+    const run = x => { const X = N(x), B = fm(X, F(r[0], r[1])), a1 = fs(X, fm(X, F(g1[0], g1[1]))), b1 = fa(B, fm(X, F(g1[0], g1[1]))), mv = fm(b1, F(g2[0], g2[1])); return [fa(a1, mv), fs(b1, mv)]; };
+    const [a2, b2] = run(A), d = fs(a2, b2), hits = [];
+    for(let x = 1; x <= 1000; x++){ const [p, q] = run(x); if(feq(fs(p, q), d)) hits.push(x); }
+    must(hits.length === 1, '量が1つに決まらない');
+    return [iratio(run(hits[0])), hits[0]];
+  },
+  st3({ W, p1, L, p2, f }){
+    const run = x => fm(fs(fm(N(x), F(100 - p1, 100)), N(L)), F(100 - p2, 100));
+    const ee = fs(run(W), fm(N(W), F(f[0], f[1])));
+    const hits = []; for(let x = 1; x <= 3000; x++) if(feq(run(x), fa(fm(N(x), F(f[0], f[1])), ee))) hits.push(x);
+    must(hits.length === 1, '量が1つに決まらない');
+    return [hits[0]];
+  },
+  st4({ T0, J0, g1, g2, g3 }){
+    const run = (t, j) => { let T = N(t), J = N(j), m;
+      m = fm(T, F(g1[0], g1[1])); T = fs(T, m); J = fa(J, m);
+      m = fm(J, F(g2[0], g2[1])); J = fs(J, m); T = fa(T, m);
+      m = fm(T, F(g3[0], g3[1])); T = fs(T, m); J = fa(J, m); return [T, J]; };
+    const [tf, jf] = run(T0, J0), sum = T0 + J0, hits = [];
+    for(let t = 1; t < sum; t++){ const [a, b] = run(t, sum - t); if(feq(a, tf) && feq(b, jf)) hits.push([t, sum - t]); }
+    must(hits.length === 1, 'はじめの金額が1つに決まらない');
+    return [hits[0]];
+  },
+  /* ── マルイチ算 ── */
+  mi1({ k1, k2, s1, s2, m1, m2, E }){
+    const hits = [];
+    for(let a = 1; a <= 30000; a++){ if((k1 * a) % k2) continue; const y = k1 * a / k2; if(m1 * (a - s1) === m2 * (y - s2) + E) hits.push([a, y]); }
+    must(hits.length === 1, '所持金が1つに決まらない');
+    return [hits[0]];
+  },
+  mi2({ al, be, cx, ox, cy, oy, ask }){
+    const n = scan(x => cx * x + ox === al * (cy * x + oy) + be, 0, 200);
+    must(n !== null, '人数が見つからない');
+    return [n, ask === 'Y' ? cy * n + oy : cx * n + ox];
+  },
+  /* ── 正比例・反比例 ── */
+  pr1({ a1, b1, b2, c2, tD, tE, R, dir, tE2, R2, R3 }){
+    // 歯車を順にまわす（向きはかみ合うたびに反対、同じ軸は同じ）
+    const turn = r => { let x = N(r), d = dir; x = fd(fm(x, N(b1)), N(a1)); d = -d; x = fd(fm(x, N(c2)), N(b2)); d = -d; return [x, d]; };
+    const [C1, dC] = turn(R), E1 = fd(fm(C1, N(tD)), N(tE));
+    const [C2] = turn(R2), D2 = scan(td => feq(fd(fm(C2, N(td)), N(tE2)), N(R3)), 0, 500);
+    must(fint(E1) && D2 !== null, '回転数が整数でない');
+    return [[-dC, fnum(E1)], D2];
+  },
+  pr2({ d, y, X }){
+    const D = scan(x => x * d === X * y, 0, 100000);
+    must(D !== null, 'ドルが見つからない');
+    return [D];
+  },
+  pr3({ a1, b1, a2, c2, t3, t4 }, p){
+    // 1秒きざみ：時計Bが s 秒のとき、時計Aは s×a1÷b1
+    const out = [];
+    if(t3){ const s = scan(x => x * a1 === t3 * 60 * b1, 0, 50000); must(s !== null, 'Bの時刻が秒で出ない'); out.push(s / 60); }
+    const sA = fd(N(t4 * 60 * a1), N(b1)), sC = scan(x => feq(fm(N(x), N(a2)), fm(sA, N(c2))), 0, 50000);
+    must(sC !== null, 'Cの時刻が秒で出ない');
+    out.push(sC / 60);
+    return out;
+  },
+  pr4({ L0, t1, t2, a, b, k }){
+    const rA = F(L0 - a, t1 + t2), X = fs(N(L0), fm(rA, N(t1))), rB = fd(fs(X, N(b)), N(t2)), B0 = fa(X, fm(rB, N(t1)));
+    const lenA = t => fs(N(L0), fm(rA, t)), lenB = t => fs(B0, fm(rB, t));
+    must(feq(lenA(N(t1)), lenB(N(t1))) && feq(lenB(N(t1 + t2)), N(b)), 'ろうそくの条件が合わない');
+    const t = scan(x => feq(fm(lenA(N(x)), N(k)), lenB(N(x))), 0, 300);
+    must(t !== null, '時間が見つからない');
+    return [t];
+  },
+  /* ── 売買損益：仕入れ値・個数を1ずつためす ── */
+  bb1({ P, d, e, s }){
+    const c = scan(x => feq(fm(N(x + P), F(100 - d, 100)), N(x + s * e)), 0, 20000);
+    must(c !== null, '仕入れ値が見つからない');
+    return [c + P];
+  },
+  bb2({ N: Nn, r, d, D, prof, q }){
+    const c = scan(x => Nn * r * x * q === prof * 10000, 0, 20000);
+    must(c !== null, '仕入れ値が見つからない');
+    const L = F(c * (100 + r), 100), Ld = fm(L, F(100 - d, 100));
+    const k = scan(x => feq(fs(fa(fm(N(x), L), fm(N(Nn - x - D), Ld)), N(Nn * c)), N(prof)), 0, Nn);
+    must(k !== null, '個数が見つからない');
+    return [c, k];
+  },
+  bb3({ C, f1, f2, d2, d3, X }){
+    const F1 = F(f1[0], f1[1]), F2 = F(f2[0], f2[1]), F3 = fs(fs(N(1), F1), F2);
+    // 定価での売り上げを1000円ずつためす
+    const LT = scan(x => { const L = N(1000 * x); return feq(fa(fm(fm(L, F2), F(d2, 100)), fm(fm(L, F3), F(d3, 100))), N(X)); }, 0, 100000);
+    must(LT !== null, '売り上げが見つからない');
+    return [1000 * LT - X - C];
+  },
+  bb4({ T, rA, rB, d, e }){
+    const a = scan(x => feq(fm(F(100 - d, 100), fs(fm(N(T - x), F(100 + rB, 100)), fm(N(x), F(100 + rA, 100)))), N(e)), 0, T - 1);
+    must(a !== null, '仕入れ値が見つからない');
+    return [a];
+  },
+  /* ── 仕事算：全体を1として、時間を1分ずつ進める ── */
+  sg1({ n1, h1, n2, h2, m1, m2, h3 }){
+    const e = F(1, n1 * h1), m = F(1, n2 * h2), r1 = fa(fm(N(m1), e), fm(N(m2), m));
+    const t = scan(x => feq(fm(r1, F(x, 60)), N(1)), 0, 6000);
+    const ns = [];
+    for(let n = 1; n <= 200; n++){ const h = fd(N(60), N(n * h3)); if(fnum(h) > fnum(fa(e, m)) && fnum(h) < fnum(fa(fm(N(2), e), m))) ns.push(n); }
+    must(t !== null, '時間が見つからない');
+    return [t, ns];
+  },
+  sg4({ n1, d1, n2, d2, a1, a2, b1, b2, k }){
+    const e = F(1, n1 * d1), m = F(1, n2 * d2);
+    const days = scan(x => feq(fm(N(x), fa(fm(N(a1), e), fm(N(a2), m))), N(1)), 0, 500);
+    const day = fa(fm(N(b1), e), fm(N(b2), m)), done = fm(N(k), day);
+    const x = scan(z => fnum(fa(done, fa(fm(N(b1), e), fm(N(b2 + z), m)))) >= 1 - 1e-12, -1, 500);
+    must(days !== null && x !== null, '見つからない');
+    return [iratio([e, m]), days, x];
+  },
+  sg2({ x1, y1, x2, y2, x3, y3, T }){
+    let hit = null;
+    for(let A = 1; A <= 30 && !hit; A++) for(let B = 1; B <= 30; B++){
+      if(gn(A, B) !== 1 || A * x1 + B * y1 !== A * x2 + B * y2) continue;
+      const W = A * x1 + B * y1, BC = F(W - A * x3, y3);
+      const t = scan(z => feq(fa(fm(N(A), F(z, 60)), fm(BC, F(T - z, 60))), N(W)), 0, T);
+      hit = t; break;
+    }
+    must(hit !== null, '時間が見つからない');
+    return [hit];
+  },
+  sg3({ D, k, mode }, p){
+    const a = 1 / D, ok = s => mode ? ((k - 1) * s < 1 && k * s >= 1 - 1e-12) : (k * s < 1 && (k + 1) * s > 1);
+    const days = [];
+    for(let X = 1; X <= 400; X++){
+      let any = false;
+      for(let j = 0; j < 400 && !any; j++){ const x = X - j / 400; if(x <= 0) break; if(ok(a + 1 / x)) any = true; }
+      if(any) days.push(X);
+    }
+    must(days.length >= 2 && days.every((x, i) => !i || x === days[i - 1] + 1), '日数がつながらない');
+    return mode ? [days] : [[days[0], days[days.length - 1]]];
+  },
+  sg5({ T, l, e, p, q }){
+    // Bの1時間の量を 1/(l−e) ずつためす
+    const den = l - e;
+    const j = scan(z => { const B = F(z, den); return feq(fm(fa(fa(N(p), B), N(q)), N(T * 60)), fa(fm(N(p + q), N(T * 60 + e)), fm(B, N(T * 60 + e - l)))); }, 0, 100000);
+    must(j !== null, 'Bの量が見つからない');
+    const B = F(j, den), W = fm(fa(fa(N(p), B), N(q)), N(T)), share = fd(fm(B, F(T * 60 + e - l, 60)), W);
+    const mins = scan(z => feq(fm(fa(B, N(q)), F(z, 60)), W), 0, 3000);
+    must(mins !== null, '時間が見つからない');
+    return [fnum(share), mins];
+  },
+  sg6({ a, bc, ac, W }){
+    const A = F(1, a), BC = F(60, bc), AC = F(60, ac), C = fs(AC, A), B = fs(BC, C), rates = [A, B, C];
+    const tot = fm(N(W), A);
+    let done = N(0);
+    for(let mnt = 1; mnt <= 6000; mnt++){
+      done = fa(done, fd(rates[Math.floor((mnt - 1) / 60) % 3], N(60)));
+      if(fnum(done) >= fnum(tot) - 1e-12){ must(feq(done, tot), '1分単位で終わらない'); return [mnt]; }
+    }
+    must(false, '終わらない');
+  },
+  /* ── ニュートン算：わき出る量を1ずつためす ── */
+  nt1({ n1, t1, n2, t2, n3 }){
+    const r = scan(x => (n1 - x) * t1 === (n2 - x) * t2, 0, 500);
+    must(r !== null, 'わき出る量が見つからない');
+    const S = (n1 - r) * t1, t = scan(x => S + r * x === n3 * x, 0, 5000);
+    must(t !== null, '時間が見つからない');
+    return [t];
+  },
+  nt2({ n1, t1, f, n2, t2, n3 }){
+    const r = scan(x => feq(fa(N((n1 - x) * t1), fm(fm(N(x), F(f, 10)), N(t2))), N(n2 * t2)), 0, 500);
+    must(r !== null, '注ぐ量が見つからない');
+    const S = (n1 - r) * t1, t = scan(x => S + r * x === n3 * x, 0, 5000);
+    must(t !== null, '時間が見つからない');
+    return [t];
+  },
+  nt3({ c1, d1, c2, d2, c3, D }){
+    const g = scan(x => (c1 - x) * d1 === (c2 - x) * d2, 0, 500);
+    must(g !== null, 'のびる量が見つからない');
+    const S = (c1 - g) * d1, t = scan(x => S + g * x === c3 * x, 0, 5000);
+    let mx = 0; for(let c = 1; c <= 2000; c++) if(S + g * D >= c * D) mx = c;
+    must(t !== null, '日数が見つからない');
+    return [t, mx];
+  },
+  nt4({ p1, q1, p2, q2, h, p3 }){
+    let ab = null;
+    for(let b = 2; b <= 40 && !ab; b++) for(let a = 1; a < b; a++) if(gn(a, b) === 1 && a * p1 === b * q1){ ab = [a, b]; break; }
+    must(ab, '比が見つからない');
+    const [a, b] = ab, k2 = fs(fm(N(b), F(100 + q2, 100)), fm(N(a), F(100 + p2, 100)));
+    const T = scan(x => feq(fm(N(x), N(b - a)), fm(N(x + h), k2)), 0, 500);
+    must(T !== null, '時間が見つからない');
+    const S = T * (b - a), d3 = fs(N(b), fm(N(a), F(100 + p3, 100)));
+    const M = scan(x => feq(fm(F(x, 60), d3), N(S)), 0, 20000);
+    must(M !== null, '時間が見つからない');
+    return [[a, b], M];
+  },
   ug4({ N: Nn, s, v }){
     return [fnum(fd(fm(F(v, 10), N(Nn - s)), N(s)))];
   },
@@ -412,6 +665,7 @@ Object.assign(SOLVE, {
 // ＊印は、冊子の問題では聞いていないので解説の数から出したもの
 const BOOK2 = {
   ns2: [5.4], ns3: [8 /*＊解説の数*/, 120],
+  mi1: [[2400, 4000 /*＊*/]], mi2: [17, 215], pr3: [378], bb2: [75 /*＊*/, 40], bb3: [77600], sg3: [[12, 13, 14, 15]],
   ck1: [560, 605 + 5 / 11], ck3: [54], ck4: [166 + 2 / 13], tu2: [64], tu3: [90, 320 /*＊*/], ry1: [72], ry2: [20], ry3: [12], ug2: [84], ug3: [36],
 };
 const BOOK = {
@@ -420,6 +674,12 @@ const BOOK = {
   tu1: [220, 80], tu2: [54], tu3: [216, 1440], tu4: [200], ry1: [16], ry2: [12], ry3: [16],
   ug1: [48], ug2: [0.6, 75], ug3: [60 /*＊*/, 96], ug4: [1],
   ns1: [[17, 5]], ns2: [6.75], ns3: [10.9, 455], ns4: [17.5], ns5: [300 / 7],
+  bs1: [10, 155], bs3: [5 / 17, 9], bs4: [[5, 4], 8400], bs2: [3600], bs5: [1110],
+  st1: [360], st2: [[17, 25], 42], st3: [115], st4: [[700, 1300]], mi1: [[600, 900]], mi2: [10, 36],
+  pr1: [[-1, 120], 24], pr2: [75], pr3: [262 + 1 / 6, 469 + 1 / 3], pr4: [14],
+  bb1: [925], bb2: [750, 140], bb3: [86800], bb4: [4200],
+  sg1: [108, [8, 9]], sg2: [400], sg3: [[41, 48]], sg4: [[2, 3], 8, 10], sg5: [11 / 36, 504], sg6: [1185],
+  nt1: [8], nt2: [10], nt3: [30, 8], nt4: [[1, 2], 1350],
   tr1: [[4, 6, 7], 30], tr3: [[4, 3], 21], tr5: [7.5], tr2: [8], tr4: [24, 1.5], tr6: [120],
   sh1: [10.5], sh5: [[10, 6, 5], 16.5, 41.25], sh2: [[5, 3], 9.6, [48, 5]], sh3: [216, [5, 4], 12], sh4: [15, 18, 90],
 };
