@@ -1,4 +1,4 @@
-/* ── 算数スタンダード（上位校への算数STANDARD）の速さを、数値を替えて出す（ブラウザと Node で共通）──
+/* ── 算数スタンダード（上位校への算数STANDARD）の速さ・割合と比・和と差を、数値を替えて出す（ブラウザと Node で共通）──
    build_std.py がテンプレートの / *__GEN__* / に差しこむ。
    tools/std_check.js が、ここで作った問題を「別に書いた計算（1秒きざみの調べ上げ）」で検算する。
 
@@ -2018,18 +2018,1057 @@ TPL.nt4 = {
   },
 };
 
+/* ════════ 和と差 ════════ */
+// 丸数字（51以上は丸で囲んだ数）
+function maru(n){
+  if(n >= 1 && n <= 20) return String.fromCodePoint(0x2460 + n - 1);
+  if(n >= 21 && n <= 35) return String.fromCodePoint(0x3251 + n - 21);
+  if(n >= 36 && n <= 50) return String.fromCodePoint(0x32B1 + n - 36);
+  return `<span class="mr">${n}</span>`;
+}
+const sg = x => { x = val(x); return x < 0 ? `−${Math.round(-x * 1000) / 1000}` : String(Math.round(x * 1000) / 1000); };   // 負の数は −10
+const pr_ = x => val(x) < 0 ? `(${sg(x)})` : sg(x);                                                                      // かっこつき
+const ABC = 'ABCDE';
+const shuffle = (rnd, a) => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ── 和差算・分配算 ── */
+const OPW = { '+': (n, k) => `${n}に${k}をたした数`, '-': (n, k) => `${n}から${k}をひいた数`, '*': (n, k) => `${n}を${k}倍した数`, '/': (n, k) => `${n}を${k}でわった数` };
+const OPS = { '+': '＋', '-': '−', '*': '×', '/': '÷' };
+const parseOps = o => o.split(',').map(s => [s[0], +s.slice(1)]);
+function wa1Vals(ops, X){ return ops.map(([op, k]) => op === '+' ? X - k : op === '-' ? X + k : op === '*' ? X / k : X * k); }
+TPL.wa1 = {
+  sec: 'wa', src: '和差算・分配算 必修例題1・確認問題1', name: '分配算（同じ数になる）', skill: ['分配算'],
+  book: { o: '+6,-6,*6,/6', S: 588 }, book2: { o: '*5,/6,+7,-8,*9', S: 749 },
+  pick: rnd => {
+    const ops = shuffle(rnd, ['+', '-', '*', '/']);
+    if(rnd() < 0.5) ops.splice(ri(rnd, 0, 4), 0, pick(rnd, ['+', '-', '*', '/']));
+    const ok = ops.map(op => [op, ri(rnd, 2, 9)]);
+    const L = ok.filter(x => x[0] === '*').reduce((m, x) => lcm(m, x[1]), 1);
+    const X = L * ri(rnd, 1, Math.max(1, Math.floor(300 / L)));
+    return { o: ok.map(x => x[0] + x[1]).join(','), S: wa1Vals(ok, X).reduce((a, b) => a + b, 0) };
+  },
+  build({ o, S }){
+    const ops = parseOps(o), n = ops.length, nm = ABC.slice(0, n).split('');
+    const L = ops.filter(x => x[0] === '*').reduce((m, x) => lcm(m, x[1]), 1);
+    if(L > 50) return null;
+    const us = ops.map(([op, k]) => op === '*' ? L / k : op === '/' ? L * k : L);
+    const U = us.reduce((a, b) => a + b, 0), C = ops.reduce((a, [op, k]) => a + (op === '+' ? -k : op === '-' ? k : 0), 0);
+    if((S - C) % U || S - C <= 0) return null;
+    const one = (S - C) / U, X = one * L, vs = wa1Vals(ops, X);
+    if(vs.some(v => v <= 0 || !Number.isInteger(v)) || Math.max(...vs) > 2000 || new Set(vs).size < n) return null;
+    const ex = ops.map(([op, k], i) => `${nm[i]}＝${op === '+' ? `${maru(L)}−${k}` : op === '-' ? `${maru(L)}＋${k}` : op === '*' ? `${maru(L)}÷${k}＝${maru(L / k)}` : `${maru(L)}×${k}＝${maru(L * k)}`}`).join('、');
+    const muls = ops.filter(x => x[0] === '*').map(x => x[1]);
+    return {
+      lead: `${n}つの整数${nm.join('、')}があり、${n}つの数をすべてたすと${S}になります。また、${ops.map(([op, k], i) => OPW[op](nm[i], k)).join('、')}は、どれも同じ数になります。`,
+      subs: [ { q: `${nm.join('、')}はそれぞれいくつですか。`, a: vs.map((v, i) => `${nm[i]}＝${v}`).join('、'), v: vs } ],
+      steps: [
+        `${ops.map(([op, k], i) => `${nm[i]}${OPS[op]}${k}`).join('＝')}（この同じ数を□とする）`,
+        `□は${muls.join('でも')}でわり切れるので、□を${maru(L)}とおく → ${ex}`,
+        `${n}つの和は ${maru(U)}${C > 0 ? '＋' + C : C < 0 ? '−' + (-C) : ''}＝${S} → ${maru(U)}＝${S - C} → ①＝${S - C}÷${U}＝${one}`,
+        `□＝${one}×${L}＝${X} → <b>${vs.map((v, i) => `${nm[i]}＝${v}`).join('、')}</b>`,
+      ],
+    };
+  },
+};
+// 3人で清算（2つの値段の関係から）
+TPL.wa2 = {
+  sec: 'wa', src: '和差算・分配算 必修例題2', name: '3人の清算（線分図）', skill: ['和差算', '線分図'],
+  book: { p: 340, q: 1810, d: 80, m: 2 },
+  pick: rnd => {
+    const u = 10 * ri(rnd, 8, 40), b = 10 * ri(rnd, 15, 90), d = 10 * ri(rnd, 2, 20), m = ri(rnd, 2, 3);
+    const t = u + d, e = m * b, S = t + u + b + e, p = 3 * (t + b) - S;
+    return { p, q: S - 3 * u - p, d, m };
+  },
+  build({ p, q, d, m }){
+    if(p <= 0 || q <= 0) return null;
+    const b3 = 2 * p + q - 3 * d; if(b3 <= 0 || b3 % 3) return null;
+    const b = b3 / 3, u3 = 3 * m * b - 2 * q - p; if(u3 <= 0 || u3 % 3) return null;
+    const u = u3 / 3, t = u + d;
+    if(b % 10 || u % 10) return null;
+    return {
+      lead: `Aさん、Bさん、Cさんの3人で水族館へ行きました。費用のうち、Aさんは3人分の電車代と3人分の昼食代を、Bさんは3人分のバス代を、Cさんは3人分の入館料をまとめて払いました。あとで3人が同じ金額ずつ負担するように、BさんはAさんに${p}円、Cさんに${q}円わたしました。また、1人分の電車代は1人分のバス代より${d}円高く、1人分の入館料は1人分の昼食代の${m}倍でした。`,
+      subs: [ { q: '1人分の昼食代は何円ですか。', a: `${b}円`, v: b }, { q: '1人分の電車代は何円ですか。', a: `${t}円`, v: t } ],
+      steps: [
+        `1人分のバス代を①、昼食代を△1とすると、払った金額は A＝③＋${3 * d}＋△3、B＝③、C＝△${3 * m}`,
+        `Aは${p}円もらい、Bは${p}＋${q}＝${p + q}円わたして、AとBの負担が同じになる → ③＋${3 * d}＋△3−${p}＝③＋${p + q}`,
+        `△3＝${p + q}＋${p}−${3 * d}＝${b3} → 昼食代 △1＝<b>${b}円</b>`,
+        `Cは△${3 * m}＝${3 * m * b}円払い、${q}円もらって${3 * m * b - q}円。これがBの③＋${p + q}と同じ → ③＝${u3} → バス代①＝${u}円`,
+        `電車代は ${u}＋${d}＝<b>${t}円</b>`,
+      ],
+    };
+  },
+};
+// 5人で清算（何も払わない人から1人分がわかる）
+TPL.wa3 = {
+  sec: 'wa', src: '和差算・分配算 確認問題2', name: '5人の清算（1人分の負担から）', skill: ['和差算'],
+  book: { e1: 880, e2: 440, df: 250, bus: 160 },
+  pick: rnd => {
+    const bus = 10 * ri(rnd, 8, 40), t = 10 * ri(rnd, 20, 90), s = 10 * ri(rnd, 8, 60), f = 10 * ri(rnd, 20, 90), S = t + bus + s + f;
+    return { e1: 5 * f - S, e2: S - (5 * f - S), df: 5 * (s - bus), bus };
+  },
+  build({ e1, e2, df, bus }){
+    if(e1 <= 0 || e2 <= 0 || df <= 0) return null;
+    const S = e1 + e2; if((S + e1) % 5) return null;
+    const f = (S + e1) / 5, gB = S - 5 * bus, gC = gB - df;
+    if(gB <= 0 || gC <= 0 || (S - gC) % 5) return null;
+    const s = (S - gC) / 5, t = S - bus - s - f;
+    if(t <= 0 || 5 * t - S !== e2 + gB + gC || new Set([t, s, f, bus]).size < 4) return null;
+    return {
+      lead: `A、B、C、D、Eの5人が電車、バス、船を使って旅行をしました。旅行中、Aは5人分の電車代、Bは5人分のバス代、Cは5人分の船代、Dは5人分の食事代を払い、Eは何も払いませんでした。旅行のあと、5人の負担を同じにするために、EはDに${e1}円、Aに${e2}円わたしました。B、Cもそれぞれ足りない分をAにわたしましたが、Bがわたした金額はCより${df}円多くなりました。また、バス代は1人${bus}円です。`,
+      subs: [ { q: '電車代、船代、食事代は、それぞれ1人あたり何円ですか。', a: `電車代${t}円、船代${s}円、食事代${f}円`, v: [t, s, f] } ],
+      steps: [
+        `Eは何も払っていないので、わたした ${e1}＋${e2}＝${S}円が1人分の負担`,
+        `Dは5人分の食事代を払い、${e1}円もらって${S}円になった → 5人分の食事代は ${S}＋${e1}＝${S + e1}円 → 1人分 <b>${f}円</b>`,
+        `Bはバス代 ${bus}×5＝${5 * bus}円を払ったので、${S}−${5 * bus}＝${gB}円をAへ。Cは${gB}−${df}＝${gC}円をAへ`,
+        `Cの5人分の船代は ${S}−${gC}＝${S - gC}円 → 1人分 <b>${s}円</b>`,
+        `1人分の負担${S}円は、電車代＋バス代＋船代＋食事代 → 電車代＝${S}−${bus}−${s}−${f}＝<b>${t}円</b>`,
+      ],
+    };
+  },
+};
+
+/* ── つるかめ算① ── */
+// じゃんけんの得点（回数がわかる）
+TPL.ta1 = {
+  sec: 't1', src: 'つるかめ算① 必修例題1・確認問題2', name: 'じゃんけんの得点（回数がわかる）', skill: ['つるかめ算'],
+  book: { c: 0, s0: 60, w: 4, l: 1, t: 1, N: 30, A: 111, B: 91 }, book2: { c: 1, s0: 100, w: 5, l: 3, t: 2, N: 30, A: 90, B: 122 },
+  pick: rnd => {
+    const c = ri(rnd, 0, 1), s0 = c ? 100 : 10 * ri(rnd, 4, 10), w = ri(rnd, 2, 7), l = ri(rnd, 1, c ? w - 1 : 3), t = ri(rnd, 1, 3), N = ri(rnd, 15, 40);
+    const x = ri(rnd, 1, Math.floor(N / 2)), a = ri(rnd, 1, N - x - 1), b = N - x - a, tv = c ? -t : t;
+    return { c, s0, w, l, t, N, A: s0 + a * w - b * l + x * tv, B: s0 + b * w - a * l + x * tv };
+  },
+  build({ c, s0, w, l, t, N, A, B }){
+    const tv = c ? -t : t, dec = w - l, dA = A - s0, tot = dA + B - s0;
+    if(dec - 2 * tv <= 0 || A <= 0 || B <= 0 || A === B) return null;
+    const xn = N * dec - tot; if(xn <= 0 || xn % (dec - 2 * tv)) return null;
+    const x = xn / (dec - 2 * tv), m = N - x; if(m < 2) return null;
+    const r = dA - x * tv, bn = m * w - r; if(bn <= 0 || bn % (w + l)) return null;
+    const b = bn / (w + l), a = m - b; if(a < 1 || a === b) return null;
+    const u = c ? '個' : '点';
+    const lead = c
+      ? `箱の中にたくさんのおはじきがあり、A君とB君は、それとは別におはじきを${s0}個ずつ持っています。2人でじゃんけんをして、勝った人は箱からおはじきを${w}個取り、負けた人は箱に${l}個入れます。あいこのときは、2人とも箱に${t}個ずつ入れます。${N}回じゃんけんをしたところ、A君のおはじきは${A}個、B君のおはじきは${B}個になりました。`
+      : `A君とB君がじゃんけんをして点数を競います。はじめの持ち点は2人とも${s0}点で、じゃんけんに勝つと${w}点ふえ、負けると${l}点へります。あいこのときは、2人とも${t}点ずつふえます。${N}回じゃんけんをしたところ、A君は${A}点、B君は${B}点になりました。`;
+    const subs = c
+      ? [ { q: 'A君が勝った回数、負けた回数、あいこの回数は、それぞれ何回ですか。', a: `勝ち${a}回、負け${b}回、あいこ${x}回`, v: [a, b, x] } ]
+      : [ { q: 'あいこは何回ありましたか。', a: `${x}回`, v: x }, { q: 'A君が勝ったのは何回ですか。', a: `${a}回`, v: a } ];
+    return {
+      lead, subs,
+      steps: [
+        `2人の${c ? 'おはじき' : '点'}のふえた分の合計：(${A}−${s0})＋(${B}−${s0})＝${sg(dA)}＋${pr_(B - s0)}＝${sg(tot)}${u}`,
+        `1回で2人の合計は、勝ち負けがつくと ${w}−${l}＝${dec}${u}ふえ、あいこだと${c ? `${2 * t}${u}へる` : `${2 * t}${u}ふえる`}`,
+        `${N}回とも勝ち負けがついたとすると ${dec}×${N}＝${N * dec}${u}。あいこが1回あるごとに ${dec}−${pr_(2 * tv)}＝${dec - 2 * tv}${u}少なくなる → (${N * dec}−${pr_(tot)})÷${dec - 2 * tv}＝<b>${x}回</b>（あいこ）`,
+        `勝ち負けがついたのは ${N}−${x}＝${m}回。A君はあいこで ${x}×${pr_(tv)}＝${sg(x * tv)}${u}なので、勝ち負けの分は ${sg(dA)}−${pr_(x * tv)}＝${sg(r)}${u}`,
+        `${m}回ともA君が勝ったとすると ${w}×${m}＝${w * m}${u}。1回負けにかわるごとに ${w}＋${l}＝${w + l}${u}少なくなる → (${w * m}−${pr_(r)})÷${w + l}＝${b}回（負け） → 勝ちは ${m}−${b}＝<b>${a}回</b>`,
+      ],
+    };
+  },
+};
+// じゃんけん（いつも合計が同じ・勝ちは負けの何倍）
+TPL.ta2 = {
+  sec: 't1', src: 'つるかめ算① 確認問題1', name: 'じゃんけんのおはじき（勝ちは負けの何倍）', skill: ['つるかめ算', '和差算'],
+  book: { w: 3, l: 1, t: 2, P: 55, Q: 45, k: 2 },
+  pick: rnd => {
+    const t = ri(rnd, 2, 5), w = ri(rnd, t + 1, 2 * t - 1), l = 2 * t - w, k = ri(rnd, 2, 4), b = ri(rnd, 2, 8), a = k * b, x = ri(rnd, 1, 15);
+    return { w, l, t, P: w * a + l * b + t * x, Q: l * a + w * b + t * x, k };
+  },
+  build({ w, l, t, P, Q, k }){
+    if(w + l !== 2 * t || w <= l || l < 1 || P <= Q || (P + Q) % (2 * t) || (P - Q) % (w - l)) return null;
+    const N = (P + Q) / (2 * t), d = (P - Q) / (w - l); if(d % (k - 1)) return null;
+    const b = d / (k - 1), a = k * b, x = N - a - b; if(x < 1) return null;
+    return {
+      lead: `太郎君と花子さんがじゃんけんをします。勝つとおはじきを${w}個、負けると${l}個もらえ、あいこのときは2人とも${t}個ずつもらえます。何回かじゃんけんをしたあと、太郎君のおはじきは${P}個、花子さんのおはじきは${Q}個でした。また、太郎君の勝った回数は、負けた回数のちょうど${k}倍でした。`,
+      subs: [
+        { q: 'じゃんけんは全部で何回しましたか。', a: `${N}回`, v: N },
+        { q: '太郎君は花子さんより何回多く勝ちましたか。', a: `${d}回`, v: d },
+        { q: 'あいこは何回ありましたか。', a: `${x}回`, v: x },
+      ],
+      steps: [
+        `1回のじゃんけんで2人がもらう合計は、勝ち負けがつくと ${w}＋${l}＝${w + l}個、あいこでも ${t}×2＝${2 * t}個で、いつも同じ`,
+        `(${P}＋${Q})÷${2 * t}＝<b>${N}回</b>`,
+        `あいこでは差がつかない。太郎君が1回多く勝つごとに、2人の差は ${w}−${l}＝${w - l}個ずつつく → (${P}−${Q})÷${w - l}＝<b>${d}回</b>`,
+        `太郎君の勝ち（＝花子さんの負け）は太郎君の負けの${k}倍 → 差の${d}回は負けの${k - 1}倍 → 負け ${b}回、勝ち ${a}回`,
+        `あいこは ${N}−${a}−${b}＝<b>${x}回</b>`,
+      ],
+    };
+  },
+};
+// 的あて（2人）
+TPL.ta3 = {
+  sec: 't1', src: 'つるかめ算① 確認問題3', name: '的あての得点（2人）', skill: ['つるかめ算'],
+  book: { pa: 5, pb: 3, pm: 2, n: 30, h: 21, sh: 89, J: 88, dB: 2 },
+  pick: rnd => {
+    const pa = ri(rnd, 4, 10), pb = ri(rnd, 2, pa - 1), pm = ri(rnd, 1, 4), n = ri(rnd, 15, 40);
+    const aI = ri(rnd, 2, n - 6), bI = ri(rnd, 2, n - aI - 2), dB = ri(rnd, 1, 5), bJ = bI + dB, aJ = ri(rnd, 1, Math.max(1, n - bJ - 1)), mJ = n - bJ - aJ;
+    return { pa, pb, pm, n, h: aI + bI, sh: pa * aI + pb * bI, J: pa * aJ + pb * bJ - pm * mJ, dB };
+  },
+  build({ pa, pb, pm, n, h, sh, J, dB }){
+    if(pa <= pb || h >= n || (sh - pb * h) % (pa - pb)) return null;
+    const aI = (sh - pb * h) / (pa - pb), bI = h - aI; if(aI < 1 || bI < 1) return null;
+    const tot = sh - pm * (n - h), bJ = bI + dB, rest = n - bJ, Jr = J - pb * bJ, mn = pa * rest - Jr;
+    if(rest < 2 || mn % (pa + pm)) return null;
+    const m = mn / (pa + pm), aJ = rest - m; if(m < 1 || aJ < 1) return null;
+    return {
+      lead: `兄と弟が、それぞれ${n}本ずつ矢を的に投げました。的の内側のAに当たると1本${pa}点、外側のBに当たると1本${pb}点がもらえ、的に当たらなかった矢は1本につき${pm}点ひかれます。兄の矢のうち、AかBに当たったのは${h}本で、その${h}本の得点は${sh}点でした。弟の合計点は${J}点で、Bに当たった矢は弟の方が兄より${dB}本多くありました。`,
+      subs: [
+        { q: '兄の矢は、Aに何本当たりましたか。', a: `${aI}本`, v: aI },
+        { q: '兄の合計点は何点ですか。', a: `${tot}点`, v: tot },
+        { q: '弟の矢のうち、的に当たらなかったのは何本ですか。', a: `${m}本`, v: m },
+      ],
+      steps: [
+        `兄の${h}本がすべてBなら ${pb}×${h}＝${pb * h}点。1本Aにかわるごとに ${pa}−${pb}＝${pa - pb}点ふえる → (${sh}−${pb * h})÷${pa - pb}＝<b>${aI}本</b>（Bは${bI}本）`,
+        `兄の当たらなかった矢は ${n}−${h}＝${n - h}本 → ${sh}−${pm}×${n - h}＝<b>${tot}点</b>`,
+        `弟のBは ${bI}＋${dB}＝${bJ}本で ${pb}×${bJ}＝${pb * bJ}点。残りの${rest}本（Aか当たらない）で ${J}−${pb * bJ}＝${sg(Jr)}点`,
+        `残り${rest}本がすべてAなら ${pa}×${rest}＝${pa * rest}点。1本当たらないにかわるごとに ${pa}＋${pm}＝${pa + pm}点へる → (${pa * rest}−${pr_(Jr)})÷${pa + pm}＝<b>${m}本</b>`,
+      ],
+    };
+  },
+};
+// 差のつるかめ算
+TPL.ta4 = {
+  sec: 't1', src: 'つるかめ算① 必修例題2', name: '差がわかるつるかめ算', skill: ['つるかめ算'],
+  book: { pa: 250, pc: 180, N: 50, D: 2610 },
+  pick: rnd => {
+    const pa = 10 * ri(rnd, 15, 50), pc = 10 * ri(rnd, 5, pa / 10 - 2), N = ri(rnd, 25, 80), a = ri(rnd, Math.ceil(N / 3), N - 3);
+    return { pa, pc, N, D: pa * a - pc * (N - a) };
+  },
+  build({ pa, pc, N, D }){
+    if(pa <= pc || D <= 0 || (pa * N - D) % (pa + pc)) return null;
+    const c = (pa * N - D) / (pa + pc), a = N - c; if(c < 2 || a < 2) return null;
+    return {
+      lead: `ある美術館の入館料は、大人1人${pa}円、子ども1人${pc}円です。ある日の入館者は大人と子どもを合わせて${N}人で、大人の入館料の合計は、子どもの入館料の合計より${D}円多くなりました。`,
+      subs: [ { q: 'この日の大人と子どもの入館者は、それぞれ何人ですか。', a: `大人${a}人、子ども${c}人`, v: [a, c] } ],
+      steps: [
+        `${N}人全員が大人だとすると、大人の合計は ${pa}×${N}＝${pa * N}円、子どもは0円で、差は${pa * N}円`,
+        `大人1人を子どもにかえると、大人の合計が${pa}円へり、子どもの合計が${pc}円ふえるので、差は ${pa}＋${pc}＝${pa + pc}円ずつ小さくなる`,
+        `(${pa * N}−${D})÷${pa + pc}＝${c}人（子ども） → 大人は ${N}−${c}＝${a}人 → <b>大人${a}人、子ども${c}人</b>`,
+      ],
+    };
+  },
+};
+
+/* ── つるかめ算②（3種類） ── */
+const TB1 = [ [['ニワトリ', 2, '羽'], ['ウサギ', 4, '匹'], ['カブトムシ', 6, '匹']], [['ツル', 2, '羽'], ['カメ', 4, '匹'], ['カブトムシ', 6, '匹']],
+  [['ツル', 2, '羽'], ['カメ', 4, '匹'], ['クモ', 8, '匹']], [['ニワトリ', 2, '羽'], ['カブトムシ', 6, '匹'], ['クモ', 8, '匹']] ];
+// 2つの数の比がわかる
+TPL.tb1 = {
+  sec: 't2', src: 'つるかめ算② 必修例題1・確認問題1', name: '3種類のつるかめ算（数の比）', skill: ['つるかめ算', '比'],
+  book: { sp: 0, pr: 0, rx: 2, ry: 3, T: 26, L: 100 }, book2: { sp: 1, pr: 1, rx: 3, ry: 2, T: 50, L: 184 },
+  pick: rnd => {
+    const sp = ri(rnd, 0, 3), pr = ri(rnd, 0, 1), rx = ri(rnd, 1, 5), ry = ri(rnd, 1, 5), k = ri(rnd, 1, 8), cq = ri(rnd, 1, 30);
+    const [i, j, q] = pr ? [1, 2, 0] : [0, 1, 2], A = TB1[sp];
+    return { sp, pr, rx, ry, T: (rx + ry) * k + cq, L: k * (rx * A[i][1] + ry * A[j][1]) + cq * A[q][1] };
+  },
+  build({ sp, pr, rx, ry, T, L }){
+    if(gcd(rx, ry) !== 1 || rx === ry) return null;
+    const A = TB1[sp], [i, j, q] = pr ? [1, 2, 0] : [0, 1, 2];
+    const G = rx + ry, sL = rx * A[i][1] + ry * A[j][1], lq = A[q][1], df = sL - G * lq, rest = L - T * lq;
+    if(!df || rest % df) return null;
+    const k = rest / df, cq = T - G * k; if(k < 1 || cq < 1) return null;
+    const nm = x => A[x][0];
+    return {
+      lead: `ある動物園のコーナーに、${nm(0)}、${nm(1)}、${nm(2)}が合わせて${T}${A[0][2] === A[1][2] && A[1][2] === A[2][2] ? A[0][2] : '匹'}いて、足の数は全部で${L}本です。また、${nm(i)}と${nm(j)}の数の比は${rx}：${ry}です。`,
+      subs: [ { q: `${nm(q)}は何${A[q][2]}いますか。`, a: `${cq}${A[q][2]}`, v: cq } ],
+      steps: [
+        `${nm(i)}${rx}${A[i][2]}と${nm(j)}${ry}${A[j][2]}を1組にする → 1組は${G}匹で、足は ${A[i][1]}×${rx}＋${A[j][1]}×${ry}＝${sL}本`,
+        `全部が${nm(q)}だとすると、足は ${lq}×${T}＝${T * lq}本`,
+        `${nm(q)}${G}匹を1組にかえると、足は ${sL}−${lq}×${G}＝${Math.abs(df)}本${df > 0 ? 'ふえる' : 'へる'} → ${df > 0 ? `(${L}−${T * lq})` : `(${T * lq}−${L})`}÷${Math.abs(df)}＝${k}組`,
+        `${nm(q)}は ${T}−${G}×${k}＝<b>${cq}${A[q][2]}</b>`,
+      ],
+    };
+  },
+};
+// 金額の比がわかる
+const TB2P = [[20, 50, 80], [10, 50, 100], [5, 10, 50], [30, 60, 90], [10, 30, 50], [50, 80, 120], [40, 60, 100], [10, 50, 500], [5, 50, 100]];
+const COIN = [1, 5, 10, 50, 100, 500];
+TPL.tb2 = {
+  sec: 't2', src: 'つるかめ算② 必修例題2・確認問題3', name: '3種類のつるかめ算（金額の比）', skill: ['つるかめ算', '比'],
+  book: { k: 0, p0: 20, p1: 50, p2: 80, q: 1, ra: 3, rb: 20, T: 50, M: 2740 }, book2: { k: 1, p0: 5, p1: 10, p2: 50, q: 0, ra: 7, rb: 9, T: 70, M: 930 },
+  pick: rnd => {
+    const P = pick(rnd, TB2P), k = P.every(p => COIN.includes(p)) ? ri(rnd, 0, 1) : 0, q = ri(rnd, 0, 2), [i, j] = [0, 1, 2].filter(x => x !== q);
+    const ci = ri(rnd, 1, 9), cj = ri(rnd, 1, 9), s = ri(rnd, 1, 4), cq = ri(rnd, 2, 30);
+    const [ra, rb] = ratio([P[i] * ci, P[j] * cj]);
+    return { k, p0: P[0], p1: P[1], p2: P[2], q, ra, rb, T: (ci + cj) * s + cq, M: s * (ci * P[i] + cj * P[j]) + cq * P[q] };
+  },
+  build({ k, p0, p1, p2, q, ra, rb, T, M }){
+    const P = [p0, p1, p2], [i, j] = [0, 1, 2].filter(x => x !== q);
+    if(gcd(ra, rb) !== 1) return null;
+    const [ci, cj] = ratio([Q(ra, P[i]), Q(rb, P[j])]), G = ci + cj, sV = ci * P[i] + cj * P[j], df = sV - G * P[q], rest = M - T * P[q];
+    if(G > 50 || !df || rest % df) return null;
+    const s = rest / df, cq = T - G * s; if(s < 1 || cq < 1) return null;
+    const w = k ? '円玉' : '円切手';
+    return {
+      lead: k
+        ? `貯金箱の中に${p0}円玉、${p1}円玉、${p2}円玉が合わせて${T}枚入っていて、金額の合計は${M}円です。また、${P[i]}円玉だけの金額と${P[j]}円玉だけの金額の比は${ra}：${rb}です。`
+        : `${p0}円切手、${p1}円切手、${p2}円切手を合わせて${T}枚買い、代金の合計を${M}円にします。${P[i]}円切手だけの代金と${P[j]}円切手だけの代金の比を${ra}：${rb}にします。`,
+      subs: [ { q: `${P[q]}${w}は何枚${k ? 'ありますか' : '買いますか'}。`, a: `${cq}枚`, v: cq } ],
+      steps: [
+        `金額の比を1枚の金額でわると枚数の比 → ${ra}÷${P[i]}：${rb}÷${P[j]}＝<b>${ci}：${cj}</b>`,
+        `${P[i]}${w}${ci}枚と${P[j]}${w}${cj}枚を1組にする → 1組は${G}枚で ${P[i]}×${ci}＋${P[j]}×${cj}＝${sV}円`,
+        `全部が${P[q]}${w}だとすると ${P[q]}×${T}＝${T * P[q]}円`,
+        `${P[q]}${w}${G}枚を1組にかえると ${sV}−${P[q]}×${G}＝${Math.abs(df)}円${df > 0 ? 'ふえる' : 'へる'} → ${df > 0 ? `(${M}−${T * P[q]})` : `(${T * P[q]}−${M})`}÷${Math.abs(df)}＝${s}組`,
+        `${P[q]}${w}は ${T}−${G}×${s}＝<b>${cq}枚</b>`,
+      ],
+    };
+  },
+};
+// 「○の数は△の数の□倍より●多い」
+const TB3 = [
+  { nm: p => ['鉛筆', '消しゴム', 'ノート'], u: ['本', '個', '冊'], X: 0, Y: 1, q: 2, P: [[50, 60, 70, 80], [90, 100, 120], [110, 130, 150, 180]] },
+  { nm: p => ['正三角形', '正方形', '正六角形'], u: ['個', '個', '個'], X: 0, Y: 2, q: 1, P: [[3], [4], [6]] },
+  { nm: p => p.map(x => x + '円切手'), u: ['枚', '枚', '枚'], X: 2, Y: 1, q: 0, P: [[50, 60], [80, 90], [110, 120, 140]] },
+];
+TPL.tb3 = {
+  sec: 't2', src: 'つるかめ算② 必修例題3・確認問題4（確認問題2も）', name: '3種類のつるかめ算（何倍より多い）', skill: ['つるかめ算'],
+  book: { st: 0, p0: 60, p1: 90, p2: 110, T: 30, M: 2310, m: 2, k: 3 }, book2: { st: 1, p0: 3, p1: 4, p2: 6, T: 55, M: 214, m: 3, k: -5 },
+  pick: rnd => {
+    const st = ri(rnd, 0, 2), D = TB3[st], P = D.P.map(a => pick(rnd, a)), m = ri(rnd, 2, 4), k = pick(rnd, [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]);
+    const y = ri(rnd, 2, 12), x = m * y + k, cq = ri(rnd, 2, 25), c = [0, 0, 0]; c[D.X] = x; c[D.Y] = y; c[D.q] = cq;
+    return { st, p0: P[0], p1: P[1], p2: P[2], T: x + y + cq, M: c[0] * P[0] + c[1] * P[1] + c[2] * P[2], m, k };
+  },
+  build({ st, p0, p1, p2, T, M, m, k }){
+    const D = TB3[st], P = [p0, p1, p2], { X, Y, q } = D, nm = D.nm(P), u = D.u;
+    const T2 = T - k, M2 = M - k * P[X], G = m + 1, sV = m * P[X] + P[Y], df = sV - G * P[q], rest = M2 - T2 * P[q];
+    if(!df || rest % df) return null;
+    const y = rest / df, x = m * y + k, cq = T - x - y; if(y < 1 || x < 1 || cq < 1) return null;
+    const side = st === 1, val_ = side ? '辺の数' : '代金';
+    const rel = `${k ? `${m}倍より${Math.abs(k)}${u[X]}${k > 0 ? '多い' : '少ない'}` : `${m}倍`}`;
+    const lead = st === 0 ? `1本${p0}円の鉛筆、1個${p1}円の消しゴム、1冊${p2}円のノートを合わせて${T}個買い、代金を${M}円にします。鉛筆の本数は、消しゴムの個数の${rel}ようにします。`
+      : st === 1 ? `正三角形、正方形、正六角形の形をした板が合わせて${T}個あり、辺の数は全部で${M}本です。正三角形の個数は、正六角形の個数の${rel}数です。`
+      : `${nm[0]}、${nm[1]}、${nm[2]}が合わせて${T}枚あり、金額の合計は${M}円です。${nm[2]}の枚数は、${nm[1]}の枚数の${rel}です。`;
+    const unitV = side ? '本' : '円';
+    const steps = [];
+    if(k > 0) steps.push(`「${k}${u[X]}多い」分の${nm[X]}${k}${u[X]}を先に除く → 個数 ${T}−${k}＝${T2}、${val_} ${M}−${P[X]}×${k}＝${M2}${unitV}`);
+    if(k < 0) steps.push(`「${-k}${u[X]}少ない」分の${nm[X]}${-k}${u[X]}を先にたしておく → 個数 ${T}＋${-k}＝${T2}、${val_} ${M}＋${P[X]}×${-k}＝${M2}${unitV}`);
+    steps.push(`${nm[Y]}1${u[Y]}と${nm[X]}${m}${u[X]}を1組にする → 1組は${G}個で、${val_}は ${P[Y]}＋${P[X]}×${m}＝${sV}${unitV}`);
+    steps.push(`${T2}個がすべて${nm[q]}だとすると ${P[q]}×${T2}＝${T2 * P[q]}${unitV}`);
+    steps.push(`${nm[q]}${G}個を1組にかえると ${sV}−${P[q]}×${G}＝${Math.abs(df)}${unitV}${df > 0 ? 'ふえる' : 'へる'} → ${df > 0 ? `(${M2}−${T2 * P[q]})` : `(${T2 * P[q]}−${M2})`}÷${Math.abs(df)}＝${y}組`);
+    steps.push(`${nm[Y]}${y}${u[Y]}、${nm[X]} ${m}×${y}${k > 0 ? '＋' + k : k < 0 ? '−' + (-k) : ''}＝${x}${u[X]} → ${nm[q]}は ${T}−${y}−${x}＝<b>${cq}${u[q]}</b>`);
+    return { lead, subs: [ { q: `${nm[q]}は何${u[q]}${st === 0 ? '買いますか' : 'ありますか'}。`, a: `${cq}${u[q]}`, v: cq } ], steps };
+  },
+};
+
+/* ── つるかめ算③（個数が決まらない） ── */
+// a×x＋b×y＝M（x,y≧1）の答えをすべて
+function sols2(a, b, M){ const out = []; for(let x = 1; a * x < M; x++) if((M - a * x) % b === 0) out.push([x, (M - a * x) / b]); return out; }
+function tc2Lines(a, b, M, nx, ny, ux, uy){
+  const g = gcd(a, b), a2 = a / g, b2 = b / g, M2 = M / g, L = [];
+  if(g > 1) L.push(`代金を${g}でわると ${a2}×(${nx}の${ux}数)＋${b2}×(${ny}の${uy}数)＝${M2}`);
+  L.push(`${nx}${b2}${ux}分と${ny}${a2}${uy}分の代金はどちらも${a * b2}円 → ${nx}を${b2}${ux}ふやすと${ny}は${a2}${uy}へる`);
+  return L;
+}
+TPL.tc1 = {
+  sec: 't3', src: 'つるかめ算③ 必修例題1(1)・確認問題1(1)', name: '2種類の買い方をすべて', skill: ['つるかめ算', '不定方程式'],
+  book: { f: 0, a: 72, b: 45, M: 1170 }, book2: { f: 1, a: 52, b: 91, M: 1222 },
+  pick: rnd => { const g = ri(rnd, 2, 13), a = g * ri(rnd, 3, 11), b = g * ri(rnd, 3, 11); return { f: ri(rnd, 0, 1), a, b, M: a * ri(rnd, 2, 25) + b * ri(rnd, 2, 25) }; },
+  build({ f, a, b, M }){
+    if(a === b || gcd(a / gcd(a, b), b / gcd(a, b)) !== 1 || gcd(a, b) === 1) return null;
+    const S = sols2(a, b, M); if(S.length < 2 || S.length > 4 || M > 3000) return null;
+    const [n1, n2] = f ? ['ミカン', 'リンゴ'] : ['リンゴ', 'ミカン'];
+    const L = tc2Lines(a, b, M, n1, n2, '個', '個');
+    L.push(`${n1}${S[0][0]}個・${n2}${S[0][1]}個が1つ見つかる → ${n1}を${b / gcd(a, b)}個ずつふやしていくと ${S.map(s => `(${s[0]}, ${s[1]})`).join(' → ')}`);
+    const ans = f ? `${S.map(s => s[0] + '個').join('、')}` : S.map(s => `(${s[0]}個, ${s[1]}個)`).join('、');
+    L.push(`<b>${f ? n1 + ' ' + ans : `(${n1}, ${n2})＝${ans}`}</b>`);
+    return {
+      lead: f ? `1個${a}円の${n1}と1個${b}円の${n2}を、どちらも何個か買ったところ、代金の合計は${M}円になりました。`
+              : `1個${a}円の${n1}と1個${b}円の${n2}を、どちらも1個以上買ったところ、代金の合計は${M}円になりました。`,
+      subs: [ { q: f ? `${n1}は何個買いましたか。考えられる個数をすべて答えなさい。` : `${n1}と${n2}をそれぞれ何個買いましたか。考えられる組み合わせをすべて答えなさい。`, a: ans, v: f ? S.map(s => s[0]) : S } ],
+      steps: L,
+    };
+  },
+};
+TPL.tc2 = {
+  sec: 't3', src: 'つるかめ算③ 必修例題1(2)・確認問題1(2)', name: '2種類の買い方（条件にあう1つ）', skill: ['つるかめ算', '不定方程式'],
+  book: { f: 0, a: 21, b: 15, M: 567 }, book2: { f: 1, a: 150, b: 250, M: 6000 },
+  pick: rnd => { const f = ri(rnd, 0, 1), g = f ? 10 * ri(rnd, 1, 5) : ri(rnd, 2, 9), a = g * ri(rnd, 2, 9), b = g * ri(rnd, 2, 9); return { f, a, b, M: a * ri(rnd, 2, 40) + b * ri(rnd, 2, 40) }; },
+  build({ f, a, b, M }){
+    if(a === b || gcd(a, b) === 1 || M > 9000 || Math.min(a, b) < 10) return null;
+    const S = sols2(a, b, M); if(S.length < 3 || S.length > 8) return null;
+    const [n1, n2, u] = f ? ['ユリ', 'バラ', '本'] : ['たまねぎ', 'ピーマン', '個'];
+    const L = tc2Lines(a, b, M, n1, n2, u, u);
+    L.push(`当てはまる組を並べると ${S.map(s => `(${s[0]}, ${s[1]})`).join('、')}`);
+    let ans, v;
+    if(f){ const s = S[S.length - 1]; ans = `${s[0]}本`; v = s[0]; L.push(`${n1}がいちばん多いのは <b>${n1}${s[0]}本</b>（${n2}${s[1]}本）`); }
+    else {
+      const ds = S.map(s => Math.abs(s[0] - s[1])), mn = Math.min(...ds);
+      if(ds.filter(d => d === mn).length !== 1) return null;
+      const s = S[ds.indexOf(mn)]; ans = `${n1}${s[0]}個、${n2}${s[1]}個`; v = s;
+      L.push(`個数の差がいちばん小さいのは差${mn}の <b>${n1}${s[0]}個、${n2}${s[1]}個</b>`);
+    }
+    return {
+      lead: f ? `1本${a}円のユリと1本${b}円のバラを、どちらも1本以上買ったところ、代金の合計は${M}円になりました。`
+              : `1個${a}円のたまねぎと1個${b}円のピーマンを、どちらも何個か買ったところ、代金の合計は${M}円になりました。`,
+      subs: [ { q: f ? 'ユリをできるだけ多く買ったとすると、ユリは何本ですか。' : 'それぞれ何個買いましたか。個数の差がいちばん小さい場合を答えなさい。', a: ans, v } ],
+      steps: L,
+    };
+  },
+};
+// 3種類・個数と代金がわかる
+function sols3T(p, T, M){ const out = []; for(let x = 1; x < T; x++) for(let y = 1; x + y < T; y++){ const z = T - x - y; if(p[0] * x + p[1] * y + p[2] * z === M) out.push([x, y, z]); } return out; }
+TPL.tc3 = {
+  sec: 't3', src: 'つるかめ算③ 必修例題2・確認問題2', name: '3種類の買い方（個数と代金）', skill: ['つるかめ算', '不定方程式'],
+  book: { f: 0, p0: 40, p1: 50, p2: 80, T: 18, M: 960 }, book2: { f: 1, p0: 100, p1: 120, p2: 140, T: 20, M: 2180 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1), p0 = 10 * ri(rnd, 3, 12), p1 = p0 + 10 * ri(rnd, 1, 4), p2 = p1 + 10 * ri(rnd, 1, 5), x = ri(rnd, 1, 12), y = ri(rnd, 1, 12), z = ri(rnd, 1, 8);
+    return { f, p0, p1, p2, T: x + y + z, M: p0 * x + p1 * y + p2 * z };
+  },
+  build({ f, p0, p1, p2, T, M }){
+    const p = [p0, p1, p2]; if(!(p0 < p1 && p1 < p2)) return null;
+    let S = sols3T(p, T, M);
+    if(f) S = S.filter(s => new Set(s).size === 3);
+    if(S.length < 2 || S.length > 6) return null;
+    const d1 = p1 - p0, d2 = p2 - p0, g = gcd(d1, d2), R = M - p0 * T;
+    const L = [
+      `${T}${f ? '枚' : '本'}すべてが${p0}円だとすると ${p0}×${T}＝${p0 * T}円 → 足りない ${M}−${p0 * T}＝${R}円を、${p1}円に1つかえると${d1}円、${p2}円に1つかえると${d2}円ふえる分でうめる`,
+      `${d1}×(${p1}円の数)＋${d2}×(${p2}円の数)＝${R}${g > 1 ? ` → ${g}でわって ${d1 / g}×(${p1}円の数)＋${d2 / g}×(${p2}円の数)＝${R / g}` : ''}`,
+      `どれも1つ以上なので（${p0}円は ${T}−ほか2つ）、当てはまるのは (${p0}円, ${p1}円, ${p2}円)＝${sols3T(p, T, M).map(s => `(${s.join(', ')})`).join('、')}`,
+    ];
+    if(f) L.push(`3つとも枚数がちがうのは ${S.map(s => `(${s.join(', ')})`).join('、')} → ${p0}円切手は <b>${S.map(s => s[0] + '枚').join('、')}</b>`);
+    else L.push(`<b>${S.length}通り</b>`);
+    return {
+      lead: f ? `${p0}円切手、${p1}円切手、${p2}円切手を合わせて${T}枚買い、代金の合計を${M}円にします。どの切手も1枚以上買い、3種類の枚数がすべてちがうようにします。`
+              : `1本の値段が${p0}円、${p1}円、${p2}円の3種類のボールペンがあります。これらを合わせて${T}本買い、代金の合計を${M}円にします。どの種類も1本以上買うものとします。`,
+      subs: [ f ? { q: `${p0}円切手は何枚買いますか。考えられる枚数をすべて答えなさい。`, a: S.map(s => s[0] + '枚').join('、'), v: S.map(s => s[0]) }
+                : { q: '買い方は全部で何通りありますか。', a: `${S.length}通り`, v: S.length } ],
+      steps: L,
+    };
+  },
+};
+// 3種類・代金だけがわかる
+function sols3M(p, M){ const out = []; for(let x = 1; p[0] * x < M; x++) for(let y = 1; p[0] * x + p[1] * y < M; y++){ const r = M - p[0] * x - p[1] * y; if(r % p[2] === 0) out.push([x, y, r / p[2]]); } return out; }
+const tcSort = S => S.slice().sort((s, t) => t[0] - s[0] || t[1] - s[1]);
+TPL.tc4 = {
+  sec: 't3', src: 'つるかめ算③ 必修例題3・確認問題4', name: '3種類の買い方（代金だけ）', skill: ['つるかめ算', '不定方程式'],
+  book: { f: 0, p0: 120, p1: 60, p2: 40, M: 400 }, book2: { f: 1, p0: 90, p1: 120, p2: 165, M: 1560 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1), g = f ? 15 : 10 * ri(rnd, 1, 2), p = [g * ri(rnd, 2, 13), g * ri(rnd, 2, 13), g * ri(rnd, 2, 13)];
+    if(!f) p.sort((a, b) => b - a);
+    return { f, p0: p[0], p1: p[1], p2: p[2], M: p[0] * ri(rnd, 1, f ? 6 : 3) + p[1] * ri(rnd, 1, f ? 6 : 3) + p[2] * ri(rnd, 1, f ? 6 : 3) };
+  },
+  build({ f, p0, p1, p2, M }){
+    const p = [p0, p1, p2]; if(new Set(p).size < 3) return null;
+    const S = tcSort(sols3M(p, M)); if(f ? (S.length < 4 || S.length > 10) : (S.length < 2 || S.length > 4)) return null;
+    const g = gcd(gcd(p0, p1), gcd(p2, M)), q = p.map(x => x / g), M2 = M / g;
+    const big = p.indexOf(Math.max(...p)), nm = f ? ['ミカン', 'リンゴ', 'ナシ'] : ['A', 'B', 'C'];
+    const L = [ `${g > 1 ? `代金を${g}でわると ` : ''}${q.map((x, i) => `${x}×${nm[i]}`).join('＋')}＝${M2}` ];
+    const byBig = {}; for(const s of S) (byBig[s[big]] = byBig[s[big]] || []).push(s);
+    L.push(`いちばん高い${nm[big]}の個数で分けて調べる：` + Object.keys(byBig).map(k => `${nm[big]}${k}個のとき ${byBig[k].length}通り`).join('、'));
+    L.push(f ? `全部で <b>${S.length}通り</b>` : `<b>${S.map(s => `(${s.join('個, ')}個)`).join('、')}</b>`);
+    return {
+      lead: f ? `1個${p0}円のミカン、1個${p1}円のリンゴ、1個${p2}円のナシを、どれも1個以上買ったところ、代金の合計は${M}円になりました。`
+              : `A、B、Cの3種類の品物があり、1個の値段はAが${p0}円、Bが${p1}円、Cが${p2}円です。${M}円をちょうど全部使って、3種類とも1個以上買います。`,
+      subs: [ f ? { q: 'このような買い方は何通りありますか。', a: `${S.length}通り`, v: S.length }
+                : { q: 'A、B、Cをそれぞれ何個ずつ買えますか。考えられる買い方をすべて答えなさい。', a: S.map(s => `(${s.join('個, ')}個)`).join('、'), v: S } ],
+      steps: L,
+    };
+  },
+};
+
+/* ── 消去算 ── */
+// 2つの式から1つを消す（x の係数をそろえる）。返す：{ y, lines }
+function elim(x1, y1, R1, x2, y2, R2, nx, ny){
+  const L = lcm(x1, x2), m1 = L / x1, m2 = L / x2, Y1 = y1 * m1, Y2 = y2 * m2, S1 = R1 * m1, S2 = R2 * m2;
+  if(Y1 === Y2) return null;
+  const [hi, lo] = Y1 > Y2 ? [[Y1, S1], [Y2, S2]] : [[Y2, S2], [Y1, S1]];
+  if((hi[1] - lo[1]) % (hi[0] - lo[0])) return null;
+  const y = (hi[1] - lo[1]) / (hi[0] - lo[0]);
+  const t = (x, y_, R, m) => `${m > 1 ? `を${m}倍 → ` : ' '}${nx}×${L}＋${ny}×${y_ * m}＝${R * m}`;
+  return { y, lines: [ `${nx}の数をそろえる：1つ目${t(x1, y1, R1, m1)}、2つ目${t(x2, y2, R2, m2)}`,
+    `大きい方からひくと ${ny}×${hi[0] - lo[0]}＝${hi[1] - lo[1]} → ${ny}1つ分は ${hi[1] - lo[1]}÷${hi[0] - lo[0]}＝${y}` ] };
+}
+TPL.sd1 = {
+  sec: 'sk', src: '消去算 必修例題1(1)・確認問題1(1)', name: '2つの品物の消去算', skill: ['消去算'],
+  book: { a1: 3, b1: 1, M1: 1800, a2: 7, b2: 5, M2: 5160 }, book2: { a1: 3, b1: 2, M1: 2100, a2: 2, b2: 1, M2: 1300 },
+  pick: rnd => { const A = 10 * ri(rnd, 20, 80), B = 10 * ri(rnd, 20, 80), a1 = ri(rnd, 1, 8), b1 = ri(rnd, 1, 8), a2 = ri(rnd, 1, 8), b2 = ri(rnd, 1, 8); return { a1, b1, M1: a1 * A + b1 * B, a2, b2, M2: a2 * A + b2 * B }; },
+  build({ a1, b1, M1, a2, b2, M2 }){
+    if(a1 * b2 === a2 * b1 || (a1 === a2 && b1 === b2)) return null;
+    const e = elim(b1, a1, M1, b2, a2, M2, '△', '○'); if(!e || e.y <= 0) return null;
+    const A = e.y, B = (M1 - a1 * A) / b1; if(!Number.isInteger(B) || B <= 0 || A === B) return null;
+    return {
+      lead: `コーヒー豆Aを${100 * a1}gとコーヒー豆Bを${100 * b1}g買うと${M1}円、コーヒー豆Aを${100 * a2}gとコーヒー豆Bを${100 * b2}g買うと${M2}円です。`,
+      subs: [ { q: 'コーヒー豆A100gの値段は何円ですか。', a: `${A}円`, v: A } ],
+      steps: [
+        `A100gの値段を○、B100gの値段を△とすると ○×${a1}＋△×${b1}＝${M1}、○×${a2}＋△×${b2}＝${M2}`,
+        ...e.lines,
+        `A100gは <b>${A}円</b>（B100gは${B}円）`,
+      ],
+    };
+  },
+};
+TPL.sd2 = {
+  sec: 'sk', src: '消去算 必修例題1(2)', name: '人数の差がわかる配り方', skill: ['消去算', '和差算'],
+  book: { pb: 3, pg: 4, M: 1257, d: 8, mo: 0 },
+  pick: rnd => { const pb = ri(rnd, 2, 8), pg = ri(rnd, 2, 8), g = ri(rnd, 40, 200), d = ri(rnd, 2, 15), mo = ri(rnd, 0, 1), b = mo ? g + d : g - d; return { pb, pg, M: pb * b + pg * g, d, mo }; },
+  build({ pb, pg, M, d, mo }){
+    if(pb === pg) return null;
+    const M2 = mo ? M - pb * d : M + pb * d; if(M2 <= 0 || M2 % (pb + pg)) return null;
+    const g = M2 / (pb + pg), b = mo ? g + d : g - d; if(b < 5) return null;
+    return {
+      lead: `ある小学校で、色紙を男子には1人${pb}枚ずつ、女子には1人${pg}枚ずつ配ると、全部で${M}枚必要です。また、男子の人数は女子の人数より${d}人${mo ? '多い' : '少ない'}です。`,
+      subs: [ { q: '男子と女子の人数は、それぞれ何人ですか。', a: `男子${b}人、女子${g}人`, v: [b, g] } ],
+      steps: [
+        mo ? `男子を${d}人へらして女子と同じ人数にすると、色紙は ${pb}×${d}＝${pb * d}枚へって ${M}−${pb * d}＝${M2}枚`
+           : `男子を${d}人ふやして女子と同じ人数にすると、色紙は ${pb}×${d}＝${pb * d}枚ふえて ${M}＋${pb * d}＝${M2}枚`,
+        `男子1人と女子1人の組に ${pb}＋${pg}＝${pb + pg}枚 → 組の数（女子）は ${M2}÷${pb + pg}＝${g}人`,
+        `男子は ${g}${mo ? '＋' : '−'}${d}＝${b}人 → <b>男子${b}人、女子${g}人</b>`,
+      ],
+    };
+  },
+};
+TPL.sd3 = {
+  sec: 'sk', src: '消去算 必修例題1(3)・確認問題1(2)', name: '2種類のセットで使い切る', skill: ['消去算'],
+  book: { f: 0, T1: 181, T2: 190, a1: 8, b1: 5, a2: 3, b2: 7 }, book2: { f: 1, T1: 71, T2: 73, a1: 6, b1: 4, a2: 5, b2: 7 },
+  pick: rnd => { const f = ri(rnd, 0, 1), x = ri(rnd, 3, 20), y = ri(rnd, 3, 20), a1 = ri(rnd, 2, 9), b1 = ri(rnd, 2, 9), a2 = ri(rnd, 2, 9), b2 = ri(rnd, 2, 9); return { f, T1: a1 * x + a2 * y, T2: b1 * x + b2 * y, a1, b1, a2, b2 }; },
+  build({ f, T1, T2, a1, b1, a2, b2 }){
+    if(a1 * b2 === a2 * b1) return null;
+    const [n1, n2, u] = f ? ['男子', '女子', '人'] : ['リンゴ', 'ミカン', '個'], [s1, s2] = f ? ['ア', 'イ'] : ['A', 'B'];
+    // f=0 は Bセット（y）、f=1 はアのグループ（x）を聞く。聞かない方を消す
+    const e = f ? elim(a2, a1, T1, b2, b1, T2, `イ`, `ア`) : elim(a1, a2, T1, b1, b2, T2, `A`, `B`);
+    if(!e || e.y <= 0) return null;
+    const other = f ? (T1 - a1 * e.y) / a2 : (T1 - a2 * e.y) / a1; if(!Number.isInteger(other) || other <= 0) return null;
+    const ans = e.y, x = f ? ans : other, y = f ? other : ans;
+    return {
+      lead: f ? `男子が${T1}人、女子が${T2}人います。男子${a1}人と女子${b1}人のグループアと、男子${a2}人と女子${b2}人のグループイを、それぞれ何組か作ったら、全員がちょうどどちらかのグループに入りました。`
+              : `リンゴが${T1}個、ミカンが${T2}個あります。リンゴ${a1}個とミカン${b1}個を入れたAセットと、リンゴ${a2}個とミカン${b2}個を入れたBセットを、それぞれいくつか作ったら、リンゴもミカンもちょうど全部使い切りました。`,
+      subs: [ { q: f ? 'グループアは何組できましたか。' : 'Bセットはいくつ作りましたか。', a: f ? `${ans}組` : `${ans}セット`, v: ans } ],
+      steps: [
+        `${f ? 'グループ' : 'セット'}${s1}、${s2}の数をそのまま${s1}、${s2}と書くと　${n1}：${s1}×${a1}＋${s2}×${a2}＝${T1}、${n2}：${s1}×${b1}＋${s2}×${b2}＝${T2}`,
+        ...e.lines.map(s => s.replace(/1つ目/, n1 + 'の式').replace(/2つ目/, n2 + 'の式')),
+        `${s1}は${x}${f ? '組' : 'セット'}、${s2}は${y}${f ? '組' : 'セット'} → <b>${ans}${f ? '組' : 'セット'}</b>`,
+      ],
+    };
+  },
+};
+TPL.sd4 = {
+  sec: 'sk', src: '消去算 必修例題2・確認問題3', name: '割合でふえる・へる（つるかめ）', skill: ['消去算', '割合'],
+  book: { f: 0, T: 410, a: 4, b: 5, T2: 412 }, book2: { f: 1, T: 8800, a: 5, b: 20, T2: 8000 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1);
+    if(f){ const a = pick(rnd, [2, 3, 4, 5, 10]), b = pick(rnd, [10, 20, 25, 30, 40, 50]), x = 100 * ri(rnd, 10, 80), y = 100 * ri(rnd, 10, 80); return { f, T: x + y, a, b, T2: x - x / a + y + y * b / 100 }; }
+    const a = ri(rnd, 2, 10), b = ri(rnd, 2, 10), x = 25 * ri(rnd, 4, 16), y = 20 * ri(rnd, 5, 20);
+    return { f, T: x + y, a, b, T2: x + x * a / 100 + y - y * b / 100 };
+  },
+  build({ f, T, a, b, T2 }){
+    if(!Number.isInteger(T2)) return null;
+    // f=0：男子 a% ふえ、女子 b% へる。f=1：兄は 1/a 使い、弟は b% ふやす
+    const kx = f ? Q(a - 1, a) : Q(100 + a, 100), ky = f ? Q(100 + b, 100) : Q(100 - b, 100);
+    const base = f ? mul(T, kx) : mul(T, ky), dif = sub(T2, base), per = f ? sub(ky, kx) : sub(kx, ky);
+    if(val(dif) <= 0 || val(per) <= 0) return null;
+    const z = div(dif, per); if(!isInt(z)) return null;      // f=0 男子（昨年）、f=1 弟（はじめ）
+    const rest = T - z.n, now = mul(z, f ? ky : kx); if(rest <= 0 || !isInt(now) || !isInt(mul(rest, f ? kx : ky))) return null;
+    if(f) return {
+      lead: `兄と弟の貯金を合わせると${T}円になります。その後、兄は貯金の${frH(1, a)}をおろして使い、弟は貯金の${b}%にあたるお金をさらに貯金したので、2人の貯金の合計は${T2}円になりました。`,
+      subs: [ { q: '弟のいまの貯金は何円ですか。', a: yen(now), v: val(now) } ],
+      steps: [
+        `兄の貯金は${frH(a - 1, a)}倍に、弟の貯金は${decS(ky)}倍になった`,
+        `${T}円がすべて兄の貯金だとすると、いまは ${T}×${frH(a - 1, a)}＝${val(base)}円で、${T2}円より${val(dif)}円少ない`,
+        `1円が弟の分にかわるごとに ${decS(ky)}−${frH(a - 1, a)}＝${qH(per)}円ずつ多くなる → 弟のはじめの貯金 ${val(dif)}÷${qH(per)}＝${z.n}円`,
+        `弟のいまの貯金は ${z.n}×${decS(ky)}＝<b>${yen(now)}</b>`,
+      ],
+    };
+    return {
+      lead: `ある中学校の昨年度の入学者は、男女合わせて${T}人でした。今年度の入学者は、男子が昨年度より${a}%ふえ、女子が昨年度より${b}%へったので、男女合わせて${T2}人になりました。`,
+      subs: [ { q: '今年度の男子の入学者は何人ですか。', a: `${now.n}人`, v: now.n } ],
+      steps: [
+        `男子は${decS(kx)}倍、女子は${decS(ky)}倍になった`,
+        `${T}人がすべて女子だとすると、今年度は ${T}×${decS(ky)}＝${decS(base)}人で、${T2}人より${decS(dif)}人少ない`,
+        `1人が男子にかわるごとに ${decS(kx)}−${decS(ky)}＝${decS(per)}人ずつ多くなる → 昨年度の男子 ${decS(dif)}÷${decS(per)}＝${z.n}人`,
+        `今年度の男子は ${z.n}×${decS(kx)}＝<b>${now.n}人</b>`,
+      ],
+    };
+  },
+};
+// 3つの式の消去算
+const v3 = s => s.split(',').map(Number);
+TPL.sd5 = {
+  sec: 'sk', src: '消去算 必修例題3・確認問題4', name: '3種類の品物の消去算', skill: ['消去算'],
+  book: { v: 0, c1: '5,7,2', c2: '3,4,2', c3: '2,3,3', M1: 1930, M2: 1280, M3: 1220 }, book2: { v: 1, c1: '3,1,2', c2: '2,3,5', c3: '5,7,12', M1: 800, M2: 1460, M3: 3500 },
+  pick: rnd => {
+    const v = ri(rnd, 0, 1), P = [10 * ri(rnd, 5, 30), 10 * ri(rnd, 5, 30), 10 * ri(rnd, 5, 30)], r = () => ri(rnd, 1, 6);
+    let c1, c2, c3;
+    if(v){ c1 = [r(), r(), r()]; c2 = [r(), r(), r()]; c3 = [c1[0] + c2[0], c1[1] + 2 * c2[1], c1[2] + 2 * c2[2]]; }
+    else { c3 = [r(), r(), r()]; c2 = [r(), r(), r()]; c1 = [c2[0] + c3[0], c2[1] + c3[1], c2[2]]; }
+    const M = c => c[0] * P[0] + c[1] * P[1] + c[2] * P[2];
+    return { v, c1: c1.join(), c2: c2.join(), c3: c3.join(), M1: M(c1), M2: M(c2), M3: M(c3) };
+  },
+  build({ v, c1, c2, c3, M1, M2, M3 }){
+    const a = v3(c1), b = v3(c2), c = v3(c3);
+    // 3つの値段がすべて1つに決まる式だけにする（行列式が0でない）
+    const det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+    if(!det) return null;
+    if(v){
+      if(c[0] !== a[0] + b[0] || c[1] !== a[1] + 2 * b[1] || c[2] !== a[2] + 2 * b[2]) return null;
+      const K = M3 - M1 - M2, X = M2 - K; if(K <= 0 || X <= 0 || X % b[0]) return null;
+      const x = X / b[0], R1 = M1 - a[0] * x; if(R1 <= 0) return null;
+      const e = elim(a[1], a[2], R1, b[1], b[2], K, 'ナシ', 'メロン'); if(!e || e.y <= 0) return null;
+      const z = e.y, yv = (R1 - a[2] * z) / a[1]; if(!Number.isInteger(yv) || yv <= 0) return null;
+      const f = (c, M) => `カキ${c[0]}個・ナシ${c[1]}個・メロン${c[2]}個で${M}円`;
+      return {
+        lead: `ある店で、A君、B君、C君の3人がカキとナシとメロンを買いました。A君は${f(a, M1)}、B君は${f(b, M2)}、C君は${f(c, M3)}を払いました。`,
+        subs: [ { q: 'カキ、ナシ、メロンは、それぞれ1個何円ですか。', a: `カキ${x}円、ナシ${yv}円、メロン${z}円`, v: [x, yv, z] } ],
+        steps: [
+          `A君とB君の分を合わせると カキ${a[0] + b[0]}個・ナシ${a[1] + b[1]}個・メロン${a[2] + b[2]}個で ${M1}＋${M2}＝${M1 + M2}円`,
+          `C君の分からひくと ナシ${b[1]}個・メロン${b[2]}個で ${M3}−${M1 + M2}＝${K}円`,
+          `B君の分からこれをひくと カキ${b[0]}個で ${M2}−${K}＝${X}円 → カキ1個 ${x}円`,
+          `A君の分から：ナシ${a[1]}個・メロン${a[2]}個で ${M1}−${a[0] * x}＝${R1}円`,
+          ...e.lines.map(s => s.replace('1つ目', '（A君）').replace('2つ目', '（ナシ' + b[1] + '個・メロン' + b[2] + '個）')),
+          `ナシは (${R1}−${a[2] * z})÷${a[1]}＝${yv}円 → <b>カキ${x}円、ナシ${yv}円、メロン${z}円</b>`,
+        ],
+      };
+    }
+    if(a[0] !== b[0] + c[0] || a[1] !== b[1] + c[1] || a[2] !== b[2]) return null;
+    const D = M1 - M2, FF = M3 - D; if(D <= 0 || FF <= 0 || FF % c[2]) return null;
+    const F = FF / c[2];
+    const f = (c, M) => `ボールペン${c[0]}本とノート${c[1]}冊とファイル${c[2]}冊で${M}円`;
+    return {
+      lead: `${f(a, M1)}です。${f(b, M2)}です。${f(c, M3)}です。`,
+      subs: [ { q: 'ファイル1冊は何円ですか。', a: `${F}円`, v: F } ],
+      steps: [
+        `1つ目と2つ目はファイルの数が同じ → ひくと ボールペン${a[0] - b[0]}本とノート${a[1] - b[1]}冊で ${M1}−${M2}＝${D}円`,
+        `3つ目は、これにファイル${c[2]}冊を加えたもの → ファイル${c[2]}冊は ${M3}−${D}＝${FF}円`,
+        `ファイル1冊は ${FF}÷${c[2]}＝<b>${F}円</b>`,
+      ],
+    };
+  },
+};
+
+/* ── 差集め算 ── */
+// 長いすに座る（最後のいすの人数がわからない）
+function se1Cands(p1, r, p2, e){
+  const out = [];
+  for(let k = 1; k <= p2; k++){ const num = r + p2 * (e + 1) - k; if(num > 0 && num % (p2 - p1) === 0){ const n = num / (p2 - p1); if(n > e + 1) out.push({ k, n, s: p1 * n + r }); } }
+  return out;
+}
+const se1Ok = (c, m, s) => c === 0 ? s % m === 0 : c === 1 ? s % 2 === 1 : s % 2 === 0;
+TPL.se1 = {
+  sec: 'sa', src: '差集め算 必修例題1・確認問題1', name: '長いすの差集め算（最後のいす）', skill: ['差集め算'],
+  book: { p1: 3, r: 19, p2: 4, e: 29, c: 0, m: 7 }, book2: { p1: 5, r: 46, p2: 7, e: 3, c: 1, m: 2 },
+  pick: rnd => { const p1 = ri(rnd, 3, 7), p2 = p1 + ri(rnd, 1, 3), c = ri(rnd, 0, 2); return { p1, r: ri(rnd, 5, 60), p2, e: ri(rnd, 2, 30), c, m: c ? 2 : ri(rnd, 3, 13) }; },
+  build({ p1, r, p2, e, c, m }){
+    if(p2 <= p1 || (c === 0 && m < 3)) return null;
+    const C = se1Cands(p1, r, p2, e); if(C.length < 2) return null;
+    const ok = C.filter(x => se1Ok(c, m, x.s)); if(ok.length !== 1) return null;
+    const A = ok[0], cond = c === 0 ? `${m}の倍数` : c === 1 ? '奇数' : '偶数';
+    return {
+      lead: `生徒を長いすに座らせます。1脚に${p1}人ずつ座らせていくと、${r}人が座れませんでした。そこで、1脚に${p2}人ずつ座らせていくと、だれも座っていない長いすが${e}脚できました。`,
+      subs: [ { q: `生徒の人数が${cond}のとき、生徒は全部で何人ですか。`, a: `${A.s}人`, v: A.s } ],
+      steps: [
+        `${p2}人ずつのとき、最後に人が座っている長いすの人数を□人（1〜${p2}人）とする`,
+        `空いた${e}脚と最後の1脚をすべて${p2}人ずつでうめるには、あと ${p2}×${e + 1}−□＝${p2 * (e + 1)}−□人いる`,
+        `1脚あたり ${p2}−${p1}＝${p2 - p1}人の差が集まって、${r}＋${p2 * (e + 1)}−□＝${r + p2 * (e + 1)}−□人になる → ${r + p2 * (e + 1)}−□ が${p2 - p1}でわり切れる□を調べる`,
+        C.map(x => `□＝${x.k}のとき 長いす${x.n}脚・生徒${x.s}人`).join('、'),
+        `${cond}になるのは <b>${A.s}人</b>`,
+      ],
+    };
+  },
+};
+// 個数を取りかえる
+TPL.se2 = {
+  sec: 'sa', src: '差集め算 必修例題2・確認問題2', name: '個数を取りかえたときの代金', skill: ['差集め算', '和差算'],
+  book: { f: 0, pa: 30, pb: 50, pc: 60, M: 2400, M1: 2440, M2: 2550, W: 0 }, book2: { f: 1, pa: 15, pb: 29, pc: 45, M: 1400, M1: 1428, M2: 2030, W: 2000 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1), pa = f ? ri(rnd, 10, 30) : 10 * ri(rnd, 2, 6), pb = pa + (f ? ri(rnd, 3, 20) : 10 * ri(rnd, 1, 4)), pc = pb + (f ? ri(rnd, 3, 20) : 10 * ri(rnd, 1, 4));
+    const c = ri(rnd, 2, 15), b = c + ri(rnd, 1, 10), a = b + ri(rnd, 1, 10), M = pa * a + pb * b + pc * c;
+    return { f, pa, pb, pc, M, M1: pa * b + pb * a + pc * c, M2: pa * c + pb * b + pc * a, W: f ? 500 * Math.ceil((M + 1) / 500) : 0 };
+  },
+  build({ f, pa, pb, pc, M, M1, M2, W }){
+    if(!(pa < pb && pb < pc) || M1 <= M || M2 <= M || (M1 - M) % (pb - pa) || (M2 - M) % (pc - pa)) return null;
+    if(f && W <= M) return null;
+    const d1 = (M1 - M) / (pb - pa), d2 = (M2 - M) / (pc - pa), Sx = M + pb * d1 + pc * d2;
+    if(Sx % (pa + pb + pc)) return null;
+    const a = Sx / (pa + pb + pc), b = a - d1, c = a - d2; if(b < 1 || c < 1) return null;
+    const ch = x => W - x >= 0 ? `おつりは${W - x}円` : `${x - W}円足りません`;
+    return {
+      lead: f ? `1個の値段が${pa}円、${pb}円、${pc}円の品物A、B、Cがあります。${W}円を持って行き、A、B、Cを何個かずつ買ったところ、${ch(M)}でした。もしAとBの個数を入れかえて買うと${ch(M1)}、AとCの個数を入れかえて買うと${ch(M2)}。`
+              : `1個の値段が${pa}円、${pb}円、${pc}円の品物A、B、Cを何個かずつ買って、全部で${M}円払いました。もしAとBの個数を入れかえて買うと${M1}円になり、AとCの個数を入れかえて買うと${M2}円になります。`,
+      subs: [ { q: 'A、B、Cをそれぞれ何個ずつ買いましたか。', a: `A ${a}個、B ${b}個、C ${c}個`, v: [a, b, c] } ],
+      steps: [
+        f ? `代金は ${W}−${W - M}＝${M}円。入れかえると${M1}円、${M2}円` : `入れかえると代金は ${M1}円、${M2}円`,
+        `AとBを入れかえると ${M1}−${M}＝${M1 - M}円高い。AとBの個数の差1個につき ${pb}−${pa}＝${pb - pa}円の差が集まった → AはBより ${M1 - M}÷${pb - pa}＝${d1}個多い`,
+        `同じように、AはCより (${M2}−${M})÷(${pc}−${pa})＝${d2}個多い`,
+        `Bを${d1}個、Cを${d2}個ふやしてAと同じ個数にすると、代金は ${M}＋${pb}×${d1}＋${pc}×${d2}＝${Sx}円`,
+        `A、B、C1個ずつの組は ${pa + pb + pc}円 → A＝${Sx}÷${pa + pb + pc}＝${a}個 → <b>A ${a}個、B ${b}個、C ${c}個</b>`,
+      ],
+    };
+  },
+};
+const amari = (r, u) => r >= 0 ? `${r}${u}あまります` : `${-r}${u}足りません`;
+// 男女で配り方を変える（人数の差がわかる）
+TPL.se3 = {
+  sec: 'sa', src: '差集め算 必修例題3', name: '男女で配る差集め算', skill: ['差集め算'],
+  book: { d: 4, b1: 7, g1: 10, r1: 7, b2: 9, g2: 7, r2: 12 },
+  pick: rnd => {
+    const d = ri(rnd, 1, 8), g = ri(rnd, 8, 22), b = g + d, b1 = ri(rnd, 3, 12), g1 = ri(rnd, 3, 12), b2 = ri(rnd, 3, 12), g2 = ri(rnd, 3, 12), r1 = ri(rnd, 1, 15);
+    const N = b1 * b + g1 * g + r1; return { d, b1, g1, r1, b2, g2, r2: N - b2 * b - g2 * g };
+  },
+  build({ d, b1, g1, r1, b2, g2, r2 }){
+    if(r1 < 0 || r2 < 0 || (b1 === b2 && g1 === g2)) return null;
+    const R1 = r1 + b1 * d, R2 = r2 + b2 * d, P1 = b1 + g1, P2 = b2 + g2;
+    if(P1 === P2 || (R2 - R1) % (P1 - P2)) return null;
+    const g = (R2 - R1) / (P1 - P2); if(g < 3) return null;
+    const b = g + d, N = b1 * b + g1 * g + r1;
+    const [hi, lo] = P1 > P2 ? [[P1, R1, 1], [P2, R2, 2]] : [[P2, R2, 2], [P1, R1, 1]];
+    return {
+      lead: `女子が男子より${d}人少ないクラスで、ビー玉を配ります。男子に${b1}個ずつ、女子に${g1}個ずつ配ると${r1}個あまり、男子に${b2}個ずつ、女子に${g2}個ずつ配ると${r2}個あまります。`,
+      subs: [ { q: 'このクラスの人数は何人ですか。', a: `${2 * g + d}人`, v: 2 * g + d }, { q: 'ビー玉は全部で何個ですか。', a: `${N}個`, v: N } ],
+      steps: [
+        `男子を${d}人へらして女子と同じ人数にして考える。へらした男子の分だけあまりがふえる → 1回目 ${r1}＋${b1}×${d}＝${R1}個、2回目 ${r2}＋${b2}×${d}＝${R2}個あまる`,
+        `男子1人と女子1人の組に、1回目は${P1}個、2回目は${P2}個配っている`,
+        `${hi[2]}回目は1組あたり ${hi[0]}−${lo[0]}＝${hi[0] - lo[0]}個多く配り、そのぶんあまりが ${lo[1]}−${hi[1]}＝${lo[1] - hi[1]}個少ない → 組の数（女子）は ${lo[1] - hi[1]}÷${hi[0] - lo[0]}＝${g}人`,
+        `男子は${g}＋${d}＝${b}人 → クラスは <b>${2 * g + d}人</b>`,
+        `ビー玉は ${b1}×${b}＋${g1}×${g}＋${r1}＝<b>${N}個</b>`,
+      ],
+    };
+  },
+};
+// 一部の人だけ配る数を変える
+TPL.se4 = {
+  sec: 'sa', src: '差集め算 確認問題3', name: '一部だけ配る数を変える差集め算', skill: ['差集め算'],
+  book: { a: 8, s: 4, n1: 2, q1: 10, n2: 3, q2: 8, q3: 7, r: 5 },
+  pick: rnd => {
+    const q3 = ri(rnd, 3, 8), a = q3 + ri(rnd, 1, 2), q2 = q3 + ri(rnd, 1, 2), q1 = q2 + ri(rnd, 1, 3), n1 = ri(rnd, 1, 5), n2 = ri(rnd, 1, 5), n = ri(rnd, n1 + n2 + 4, 40), s = ri(rnd, 1, 12);
+    const P = a * n - s; return { a, s, n1, q1, n2, q2, q3, r: P - (n1 * q1 + n2 * q2 + q3 * (n - n1 - n2)) };
+  },
+  build({ a, s, n1, q1, n2, q2, q3, r }){
+    if(!(q1 > q2 && q2 > q3 && a > q3) || r < 1 || s < 1) return null;
+    const R = r + n1 * (q1 - q3) + n2 * (q2 - q3); if((R + s) % (a - q3)) return null;
+    const n = (R + s) / (a - q3); if(n < n1 + n2 + 2) return null;
+    return {
+      lead: `鉛筆を何人かの子どもに分けます。全員に${a}本ずつ分けると${s}本足りないので、${n1}人には${q1}本ずつ、${n2}人には${q2}本ずつ、残りの子どもには${q3}本ずつ分けたところ、${r}本あまりました。`,
+      subs: [ { q: '子どもは何人ですか。', a: `${n}人`, v: n } ],
+      steps: [
+        `2回目を「全員${q3}本ずつ」に直す：${n1}人には${q1 - q3}本ずつ、${n2}人には${q2 - q3}本ずつ多く配っていたので、全員${q3}本ずつならあまりは ${r}＋${q1 - q3}×${n1}＋${q2 - q3}×${n2}＝${R}本`,
+        `全員${a}本ずつだと${s}本足りない。1人あたり ${a}−${q3}＝${a - q3}本の差が集まって ${R}＋${s}＝${R + s}本`,
+        `子どもは ${R + s}÷${a - q3}＝<b>${n}人</b>`,
+      ],
+    };
+  },
+};
+// 男女の配り方3通り
+TPL.se5 = {
+  sec: 'sa', src: '差集め算 確認問題4', name: '男女の配り方3通り（和差算）', skill: ['差集め算', '和差算'],
+  book: { p: 4, q: 6, t: 1, r1: 7, r2: -9, r3: -33 },
+  pick: rnd => {
+    const p = ri(rnd, 2, 6), q = p + ri(rnd, 1, 3), t = ri(rnd, 1, 2), g = ri(rnd, 8, 20), b = g + ri(rnd, 1, 10), N = p * b + q * g + ri(rnd, 1, 20);
+    return { p, q, t, r1: N - p * b - q * g, r2: N - q * b - p * g, r3: N - (p + t) * b - (q + t) * g };
+  },
+  build({ p, q, t, r1, r2, r3 }){
+    if(q <= p || r1 <= r2 || r1 <= r3 || (r1 - r2) % (q - p) || (r1 - r3) % t) return null;
+    const df = (r1 - r2) / (q - p), sm = (r1 - r3) / t; if((sm + df) % 2) return null;
+    const b = (sm + df) / 2, g = (sm - df) / 2; if(g < 2) return null;
+    const N = p * b + q * g + r1;
+    return {
+      lead: `あるクラスでノートを配ります。男子に1人${p}冊ずつ、女子に1人${q}冊ずつ配ると${amari(r1, '冊')}。男子に1人${q}冊ずつ、女子に1人${p}冊ずつ配ると${amari(r2, '冊')}。男子に1人${p + t}冊ずつ、女子に1人${q + t}冊ずつ配ると${amari(r3, '冊')}。`,
+      subs: [ { q: 'ノートは全部で何冊ありますか。', a: `${N}冊`, v: N } ],
+      steps: [
+        `1回目から2回目へ、男子は1人${q - p}冊多く、女子は1人${q - p}冊少なく配った。ノートは ${sg(r1)}−${pr_(r2)}＝${r1 - r2}冊多く必要になった → (男子−女子)×${q - p}＝${r1 - r2} → 男子は女子より${df}人多い`,
+        `3回目は1回目より全員に${t}冊ずつ多く配り、${r1 - r3}冊多く必要になった → 人数は ${r1 - r3}÷${t}＝${sm}人`,
+        `和差算：男子 (${sm}＋${df})÷2＝${b}人、女子 ${sm}−${b}＝${g}人`,
+        `ノートは ${p}×${b}＋${q}×${g}${r1 >= 0 ? '＋' + r1 : '−' + (-r1)}＝<b>${N}冊</b>`,
+      ],
+    };
+  },
+};
+
+/* ── 平均 ── */
+// まとめ買いで安くなるときの平均の値段
+TPL.hi1 = {
+  sec: 'hk', src: '平均に関する問題 必修例題1・確認問題1', name: '買う数で値段が変わるときの平均', skill: ['平均', '面積図'],
+  book: { f: 0, c1: 200, x2: 183, x3: 160, n1: 100, n2: 500, A1: 188, A2: 170 }, book2: { f: 1, c1: 160, x2: 1, x3: 2, n1: 50, n2: 100, A1: 154, A2: 136 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1), n1 = pick(rnd, [10, 20, 30, 50, 100]), n2 = n1 * pick(rnd, [2, 3, 4, 5]);
+    const c1 = 10 * ri(rnd, 8, 30), x2 = f ? ri(rnd, 1, 2) : c1 - ri(rnd, 5, 30), x3 = f ? ri(rnd, x2 + 1, 4) : x2 - ri(rnd, 5, 30);
+    const c2 = f ? c1 * (10 - x2) / 10 : x2, c3 = f ? c1 * (10 - x3) / 10 : x3;
+    const N1 = ri(rnd, n1 + 1, n2), N2 = ri(rnd, n2 + 1, n2 * 4);
+    const A1 = Q(c1 * n1 + c2 * (N1 - n1), N1), A2 = Q(c1 * n1 + c2 * (n2 - n1) + c3 * (N2 - n2), N2);
+    return { f, c1, x2, x3, n1, n2, A1: isInt(A1) ? A1.n : 0, A2: isInt(A2) ? A2.n : 0 };
+  },
+  build({ f, c1, x2, x3, n1, n2, A1, A2 }){
+    const c2 = f ? c1 * (10 - x2) / 10 : x2, c3 = f ? c1 * (10 - x3) / 10 : x3;
+    if(!A1 || !A2 || !Number.isInteger(c2) || !Number.isInteger(c3) || !(c1 > A1 && A1 > c2 && c2 > A2 && A2 > c3)) return null;
+    const e1 = n1 * (c1 - A1); if(e1 % (A1 - c2)) return null;
+    const N1 = n1 + e1 / (A1 - c2); if(N1 > n2) return null;
+    const e2 = n1 * (c1 - A2) + (n2 - n1) * (c2 - A2); if(e2 % (A2 - c3)) return null;
+    const N2 = n2 + e2 / (A2 - c3);
+    const u = f ? '冊' : '個';
+    return {
+      lead: f ? `ある文房具店では、1冊${c1}円のノートをまとめて買うと、${n1 + 1}冊目からは1冊につき定価の${x2}割引き、${n2 + 1}冊目からは定価の${x3}割引きで買えます。`
+              : `ある品物は、${n1}個目までは1個${c1}円、${n1 + 1}個目から${n2}個目までは1個${c2}円、${n2 + 1}個目からは1個${c3}円で売られています。`,
+      subs: [ { q: `平均の値段が1${u}${A1}円になるのは、何${u}買ったときですか。`, a: `${N1}${u}`, v: N1 }, { q: `平均の値段が1${u}${A2}円になるのは、何${u}買ったときですか。`, a: `${N2}${u}`, v: N2 } ],
+      steps: [
+        f ? `1冊の値段は ${n1}冊目まで${c1}円、${n1 + 1}〜${n2}冊目は ${c1}×${(10 - x2) / 10}＝${c2}円、${n2 + 1}冊目から ${c1}×${(10 - x3) / 10}＝${c3}円` : `1個の値段は ${c1}円 → ${c2}円 → ${c3}円と変わる`,
+        `(1) 平均${A1}円は${c2}円より高いので、${n1 + 1}〜${n2}${u}目の間。面積図で、平均より高い分 (${c1}−${A1})×${n1}＝${e1}円と、安い分 (${A1}−${c2})×□が等しい`,
+        `□＝${e1}÷${A1 - c2}＝${N1 - n1}${u} → <b>${N1}${u}</b>`,
+        `(2) 平均${A2}円は${c2}円より安いので、${n2 + 1}${u}目より先。高い分 (${c1}−${A2})×${n1}＋(${c2}−${A2})×${n2 - n1}＝${e2}円`,
+        `安い分 (${A2}−${c3})×□＝${e2} → □＝${e2}÷${A2 - c3}＝${N2 - n2}${u} → <b>${N2}${u}</b>`,
+      ],
+    };
+  },
+};
+const T10_ = x => Q(x, 10);
+// 合格者の人数
+TPL.hi2 = {
+  sec: 'hk', src: '平均に関する問題 必修例題2', name: '合格者の平均と人数（てんびん）', skill: ['平均', '面積図'],
+  book: { N: 735, a10: 85, b10: 180, c10: 167 },
+  pick: rnd => {
+    const p = ri(rnd, 1, 6), q = ri(rnd, p + 1, 12), k = ri(rnd, 5, 60), N = (p + q) * k, s10 = (p + q) * ri(rnd, 2, 12), e10 = s10 * p / (p + q), a10 = ri(rnd, 30, s10 - 30);
+    return { N, a10, b10: s10 - e10, c10: s10 - a10 };
+  },
+  build({ N, a10, b10, c10 }){
+    const s = a10 + c10, e = s - b10; if(a10 <= 0 || c10 <= 0 || e <= 0 || b10 <= 0 || (N * e) % s) return null;
+    const P = N * e / s, [r1, r2] = ratio([e, b10]); if(P < 5 || N - P < 5 || r1 + r2 > 20) return null;
+    const D = x => decS(T10_(x));
+    return {
+      lead: `ある中学校の入学試験で、受験者は全部で${N}人でした。合格者の平均点は、合格最低点より${D(a10)}点高く、受験者全体の平均点より${D(b10)}点高い点でした。また、不合格者の平均点は、合格最低点より${D(c10)}点低い点でした。`,
+      subs: [ { q: '合格者の人数を求めなさい。', a: `${P}人`, v: P } ],
+      steps: [
+        `合格者の平均は不合格者の平均より ${D(a10)}＋${D(c10)}＝${D(s)}点高い`,
+        `全体の平均は合格者の平均より${D(b10)}点低いので、不合格者の平均より ${D(s)}−${D(b10)}＝${D(e)}点高い`,
+        `てんびん（面積図）：合格者×${D(b10)}＝不合格者×${D(e)} → 人数の比は 合格者：不合格者＝${D(e)}：${D(b10)}＝${r1}：${r2}`,
+        `合格者は ${N}×${frH(r1, r1 + r2)}＝<b>${P}人</b>`,
+      ],
+    };
+  },
+};
+// 合格最低点
+TPL.hi3 = {
+  sec: 'hk', src: '平均に関する問題 確認問題2', name: '合格者の割合から合格最低点', skill: ['平均', '面積図'],
+  book: { P: 25, a: 12, c: 16, X10: 610 },
+  pick: rnd => { const P = pick(rnd, [10, 20, 25, 30, 40, 50]), a = ri(rnd, 5, 20), c = ri(rnd, 5, 25), m = ri(rnd, 40, 85), fail = m - c; const X = add(fail, mul(a + c, Q(P, 100))); return { P, a, c, X10: isInt(mul(X, 10)) ? val(mul(X, 10)) : 0 }; },
+  build({ P, a, c, X10 }){
+    if(!X10) return null;
+    const X = Q(X10, 10), h = mul(a + c, Q(P, 100)), fail = sub(X, h), m = add(fail, c);
+    if(!isInt(m) || val(m) > 95) return null;
+    const [r1, r2] = ratio([P, 100 - P]);
+    return {
+      lead: `ある中学校の入学試験で、合格者は受験者全体の${P}%でした。また、合格者の平均点は合格最低点より${a}点高く、不合格者の平均点は合格最低点より${c}点低く、受験者全体の平均点は${decS(X)}点でした。`,
+      subs: [ { q: '合格最低点は何点ですか。', a: `${m.n}点`, v: m.n } ],
+      steps: [
+        `人数の比は 合格者：不合格者＝${P}：${100 - P}＝${r1}：${r2}`,
+        `合格者の平均は不合格者の平均より ${a}＋${c}＝${a + c}点高い`,
+        `てんびんで、全体の平均は不合格者の平均から ${a + c}×${frH(r1, r1 + r2)}＝${decS(h)}点のところ`,
+        `不合格者の平均は ${decS(X)}−${decS(h)}＝${decS(fail)}点 → 合格最低点は ${decS(fail)}＋${c}＝<b>${m.n}点</b>`,
+      ],
+    };
+  },
+};
+// 最高点・最低点を除いた平均
+TPL.hi4 = {
+  sec: 'hk', src: '平均に関する問題 必修例題3', name: '最高点・最低点を除いた平均', skill: ['平均'],
+  book: { A: 63, B10: 620, C10: 645, D: 65 },
+  pick: rnd => {
+    const n = ri(rnd, 11, 41), A = ri(rnd, 45, 75), dB = Q(ri(rnd, 1, 6), 2), dC = Q(ri(rnd, 1, 6), 2), x = mul(n - 1, dB), y = mul(n - 1, dC);
+    return { A, B10: val(mul(sub(A, dB), 10)), C10: val(mul(add(A, dC), 10)), D: isInt(x) && isInt(y) ? val(add(x, y)) : 0 };
+  },
+  build({ A, B10, C10, D }){
+    const dB = sub(A, Q(B10, 10)), dC = sub(Q(C10, 10), A); if(!D || val(dB) <= 0 || val(dC) <= 0) return null;
+    const [r1, r2] = ratio([dB, dC]), x = div(mul(D, r1), r1 + r2); if(!isInt(x)) return null;
+    const n1 = div(x, dB); if(!isInt(n1)) return null;
+    const n = n1.n + 1, mx = A + x.n, mn = mx - D; if(n < 5 || mx > 100 || mn < 0) return null;
+    return {
+      lead: `あるクラスで試験をしたところ、平均点は${A}点でした。このうち最高点の人を除いた平均点は${decS(Q(B10, 10))}点、最低点の人を除いた平均点は${decS(Q(C10, 10))}点でした。また、最高点と最低点の差は${D}点でした。`,
+      subs: [ { q: 'このクラスの人数は何人ですか。', a: `${n}人`, v: n }, { q: '最高点は何点でしたか。', a: `${mx}点`, v: mx } ],
+      steps: [
+        `最高点の人がいると、ほかの人の平均${decS(Q(B10, 10))}点が${decS(dB)}点上がって${A}点になる → 最高点は${A}点より「(人数−1)×${decS(dB)}」点高い`,
+        `同じように、最低点は${A}点より「(人数−1)×${decS(dC)}」点低い`,
+        `2つの差の比は ${decS(dB)}：${decS(dC)}${decS(dB) === String(r1) && decS(dC) === String(r2) ? '' : `＝${r1}：${r2}`} で、合わせて${D}点 → 最高点は平均より ${D}×${frH(r1, r1 + r2)}＝${x.n}点高い`,
+        `人数−1＝${x.n}÷${decS(dB)}＝${n1.n} → 人数は <b>${n}人</b>`,
+        `最高点は ${A}＋${x.n}＝<b>${mx}点</b>`,
+      ],
+    };
+  },
+};
+// 男女・2回のテスト
+TPL.hi5 = {
+  sec: 'hk', src: '平均に関する問題 確認問題3', name: '男女の平均と2回のテスト', skill: ['平均', 'つるかめ算'],
+  book: { N: 256, d10: 64, X1: 715, u10: 52, v10: 20, X2: 750 },
+  pick: rnd => {
+    const N = 4 * ri(rnd, 10, 80), b = ri(rnd, Math.floor(N / 4), Math.floor(3 * N / 4)), g = N - b, m10 = 10 * ri(rnd, 50, 75) + ri(rnd, 0, 9), d10 = ri(rnd, 10, 99), u10 = ri(rnd, 10, 80), v10 = ri(rnd, 10, 80);
+    const X1 = add(Q(m10, 10), mul(Q(d10, 10), Q(g, N))), X2 = add(X1, Q(u10 * b + v10 * g, 10 * N));
+    return { N, d10, X1: isInt(mul(X1, 10)) ? val(mul(X1, 10)) : 0, u10, v10, X2: isInt(mul(X2, 10)) ? val(mul(X2, 10)) : 0 };
+  },
+  build({ N, d10, X1, u10, v10, X2 }){
+    if(!X1 || !X2 || u10 === v10) return null;
+    const inc = Q(X2 - X1, 10), allv = Q(v10, 10), bb = div(mul(N, sub(inc, allv)), Q(u10 - v10, 10));
+    if(!isInt(bb) || bb.n <= 0 || bb.n >= N) return null;
+    const b = bb.n, g = N - b, h = mul(Q(d10, 10), Q(g, N)), m = sub(Q(X1, 10), h), gl = add(m, Q(d10, 10));
+    if(!isInt(mul(gl, 10)) || val(gl) > 100) return null;
+    const D = x => decS(Q(x, 10));
+    return {
+      lead: `${N}人の生徒に2回のテストをしました。1回目のテストは、女子の平均点が男子の平均点より${D(d10)}点高く、全体の平均点は${D(X1)}点でした。2回目のテストは、1回目より男子の平均点が${D(u10)}点、女子の平均点が${D(v10)}点高かったので、全体の平均点は${D(X2)}点になりました。`,
+      subs: [ { q: '1回目のテストの女子の平均点は何点ですか。', a: `${decS(gl)}点`, v: val(gl) } ],
+      steps: [
+        `2回目は全体の平均が ${D(X2)}−${D(X1)}＝${decS(inc)}点上がった → 上がった点の合計は ${N}×${decS(inc)}＝${decS(mul(N, inc))}点`,
+        `全員が女子だとすると ${N}×${D(v10)}＝${decS(mul(N, allv))}点。女子1人が男子にかわるごとに ${D(u10)}−${D(v10)}＝${decS(Q(u10 - v10, 10))}点ふえる`,
+        `男子は (${decS(mul(N, inc))}−${decS(mul(N, allv))})÷${decS(Q(u10 - v10, 10))}＝${b}人、女子は ${N}−${b}＝${g}人`,
+        `1回目：てんびんで、全体の平均は男子の平均から ${D(d10)}×${frH(Q(g, N).n, Q(g, N).d)}＝${decS(h)}点のところ`,
+        `男子の平均 ${D(X1)}−${decS(h)}＝${decS(m)}点 → 女子の平均は ${decS(m)}＋${D(d10)}＝<b>${decS(gl)}点</b>`,
+      ],
+    };
+  },
+};
+// 多角形の角の大きさの平均
+const POLY = [['正三角形', 3, 60], ['正方形', 4, 90], ['正五角形', 5, 108], ['正六角形', 6, 120]];
+TPL.hi6 = {
+  sec: 'hk', src: '平均に関する問題 確認問題4', name: '多角形の角の大きさの平均', skill: ['平均', 'てんびん'],
+  book: { x: 0, y: 1, z: 2, m: 2, A: 88, E: 270 },
+  pick: rnd => {
+    const [x, y, z] = shuffle(rnd, [0, 1, 2, 3]).slice(0, 3), m = ri(rnd, 2, 3), cy = ri(rnd, 3, 15), cz = ri(rnd, 3, 30);
+    const E = POLY[x][1] * m * cy + POLY[y][1] * cy + POLY[z][1] * cz, S = 180 * ((POLY[x][1] - 2) * m * cy + (POLY[y][1] - 2) * cy + (POLY[z][1] - 2) * cz), A = Q(S, E);
+    return { x, y, z, m, A: isInt(A) ? A.n : 0, E };
+  },
+  build({ x, y, z, m, A, E }){
+    if(!A || new Set([x, y, z]).size < 3) return null;
+    const X = POLY[x], Y = POLY[y], Z = POLY[z], sa = m * X[1] + Y[1], ss = m * X[1] * X[2] + Y[1] * Y[2], av = Q(ss, sa);
+    if(val(av) === Z[2] || !((val(av) - A) * (Z[2] - A) < 0)) return null;
+    const dd = sub(A, av), d1 = Q(Math.abs(dd.n), dd.d), d2 = Math.abs(Z[2] - A), [r1, r2] = ratio([d2, d1]);
+    const zA = div(mul(E, r2), r1 + r2); if(!isInt(zA) || zA.n % Z[1]) return null;
+    const cz = zA.n / Z[1], sA = E - zA.n; if(sA % sa) return null;
+    const cy = sA / sa; if(cy < 1 || cz < 1) return null;
+    return {
+      lead: `${X[0]}、${Y[0]}、${Z[0]}の紙が何枚かあります。${X[0]}の紙の枚数は${Y[0]}の紙の枚数の${m}倍で、これらの紙のすべての角の大きさの平均は${A}度、辺の数は全部で${E}本です。`,
+      subs: [ { q: `${Z[0]}の紙は何枚ありますか。`, a: `${cz}枚`, v: cz } ],
+      steps: [
+        `角の数は辺の数と同じで、全部で${E}個。1つの角は ${X[0]}${X[2]}度、${Y[0]}${Y[2]}度、${Z[0]}${Z[2]}度`,
+        `${X[0]}${m}枚と${Y[0]}1枚を1組にすると、角は${sa}個で合計 ${X[2]}×${m * X[1]}＋${Y[2]}×${Y[1]}＝${ss}度 → 1つの角の平均は ${qH(av)}度`,
+        `てんびん：${qH(av)}度の角と${Z[2]}度の角を混ぜて平均${A}度 → うでの長さは 組の側${qH(d1)}度、${Z[0]}の側${d2}度 → 角の数の比はその逆で 組：${Z[0]}＝${r1}：${r2}`,
+        `${Z[0]}の角は ${E}×${frH(r2, r1 + r2)}＝${zA.n}個 → ${zA.n}÷${Z[1]}＝<b>${cz}枚</b>`,
+      ],
+    };
+  },
+};
+
+/* ── 集合 ── */
+TPL.sx1 = {
+  sec: 'sy', src: '集合に関する問題 必修例題1・確認問題1', name: '2つの集まり（両方とどちらでもない）', skill: ['集合', '比'],
+  book: { f: 0, N: 49, A: 26, B: 32, r1: 5, r2: 2, pt: 70 }, book2: { f: 1, N: 340, A: 158, B: 216, r1: 3, r2: 1, pt: 0 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1), r2 = f ? 1 : ri(rnd, 1, 4), r1 = r2 + ri(rnd, 1, 4), k = ri(rnd, 2, 20), both = r1 * k, none = r2 * k, oa = ri(rnd, 3, 80), ob = ri(rnd, 3, 80);
+    return { f, N: both + none + oa + ob, A: both + oa, B: both + ob, r1, r2, pt: f ? 0 : 10 * ri(rnd, 6, 8) };
+  },
+  build({ f, N, A, B, r1, r2, pt }){
+    if(r1 <= r2 || gcd(r1, r2) !== 1 || (f && r2 !== 1)) return null;
+    const d = A + B - N; if(d <= 0 || d % (r1 - r2)) return null;
+    const k = d / (r1 - r2), both = r1 * k, none = r2 * k, only = N - both - none; if(A - both < 1 || B - both < 1) return null;
+    return {
+      lead: f ? `6年生${N}人にクイズAとBの2問を出しました。Aができた人は${A}人、Bができた人は${B}人で、両方ともできた人は、両方ともできなかった人の${r1}倍いました。`
+              : `${N}人の生徒が算数と国語のテストを受けました。合格点はどちらも${pt}点で、2科目とも合格した人と2科目とも不合格だった人の人数の比は${r1}：${r2}でした。また、算数に合格した人は${A}人、国語に合格した人は${B}人でした。`,
+      subs: [ f ? { q: '両方ともできた人は何人ですか。', a: `${both}人`, v: both } : { q: '1科目だけ合格した人は何人ですか。', a: `${only}人`, v: only } ],
+      steps: [
+        `${A}＋${B}＝${A + B}人は、両方の人を2回数えている。全体${N}人は「どちらでもない人」もふくむ → 両方−どちらでもない＝${A + B}−${N}＝${d}人`,
+        `両方：どちらでもない＝${r1}：${r2} → 比の差${r1 - r2}が${d}人 → 1あたり${k}人`,
+        `両方 ${both}人、どちらでもない ${none}人`,
+        f ? `両方ともできた人は <b>${both}人</b>` : `1科目だけは ${N}−${both}−${none}＝<b>${only}人</b>`,
+      ],
+    };
+  },
+};
+// 3つの集まり（ベン図）
+TPL.sx2 = {
+  sec: 'sy', src: '集合に関する問題 必修例題2・確認問題2', name: '3つの集まり（ベン図）', skill: ['集合'],
+  book: { f: 0, N: 40, n1: 28, n2: 24, n3: 11, e1: 4, e2: 7, t: 2, z: 1 }, book2: { f: 1, N: 100, n1: 54, n2: 48, n3: 50, e1: 25, e2: 33, t: 22, z: 16 },
+  pick: rnd => {
+    const f = ri(rnd, 0, 1), o = [ri(rnd, 1, 15), ri(rnd, 1, 15), ri(rnd, 1, 15)], x12 = ri(rnd, 1, 15), x13 = ri(rnd, 1, 15), x23 = ri(rnd, 1, 15), t = ri(rnd, 1, 12), z = ri(rnd, 1, 12);
+    const N = o[0] + o[1] + o[2] + x12 + x13 + x23 + t + z, n1 = o[0] + x12 + x13 + t, n2 = o[1] + x12 + x23 + t, n3 = o[2] + x13 + x23 + t;
+    return f ? { f, N, n1, n2, n3, e1: z + o[1], e2: z + o[0], t, z } : { f, N, n1, n2, n3, e1: z + o[2], e2: z + o[1], t, z };
+  },
+  build({ f, N, n1, n2, n3, e1, e2, t, z }){
+    const U = N - z;
+    let I12, I13, I23;
+    if(f){ I13 = n1 + n3 - (N - e1); I23 = n2 + n3 - (N - e2); I12 = n1 + n2 + n3 - I13 - I23 + t - U; }
+    else { I12 = n1 + n2 - (N - e1); I13 = n1 + n3 - (N - e2); I23 = n1 + n2 + n3 - I12 - I13 + t - U; }
+    const x12 = I12 - t, x13 = I13 - t, x23 = I23 - t, o1 = n1 - x12 - x13 - t, o2 = n2 - x12 - x23 - t, o3 = n3 - x13 - x23 - t;
+    if([x12, x13, x23, o1, o2, o3].some(v => v < 1)) return null;
+    if(f) return {
+      lead: `6年生${N}人に、カレー、ハンバーグ、からあげが好きかきらいかを聞きました（全員が3つとも、好きかきらいかのどちらかを答えます）。カレーが好きな人は${n1}人、ハンバーグが好きな人は${n2}人、からあげが好きな人は${n3}人でした。また、カレーとからあげの両方がきらいな人は${e1}人、ハンバーグとからあげの両方がきらいな人は${e2}人、3つとも好きな人は${t}人、3つともきらいな人は${z}人でした。`,
+      subs: [ { q: 'カレーとハンバーグの両方が好きな人は何人ですか。', a: `${I12}人`, v: I12 }, { q: 'カレーとからあげは好きだが、ハンバーグはきらいな人は何人ですか。', a: `${x13}人`, v: x13 } ],
+      steps: [
+        `カレーかからあげの少なくとも一方が好きな人は ${N}−${e1}＝${N - e1}人 → 両方好きは ${n1}＋${n3}−${N - e1}＝${I13}人`,
+        `ハンバーグかからあげの少なくとも一方が好きな人は ${N}−${e2}＝${N - e2}人 → 両方好きは ${n2}＋${n3}−${N - e2}＝${I23}人`,
+        `少なくとも1つ好きな人は ${N}−${z}＝${U}人。${U}＝${n1}＋${n2}＋${n3}−(カレーとハンバーグ)−${I13}−${I23}＋${t}`,
+        `カレーとハンバーグの両方が好きな人 ＝ ${n1 + n2 + n3}−${I13}−${I23}＋${t}−${U}＝<b>${I12}人</b>`,
+        `カレーとからあげが好きな${I13}人から、3つとも好きな${t}人を除く → <b>${x13}人</b>`,
+      ],
+    };
+    return {
+      lead: `${N}人の生徒が、3つのクイズ1番、2番、3番を解きました。1番ができた人は${n1}人、2番ができた人は${n2}人、3番ができた人は${n3}人でした。また、1番と2番の両方ともできなかった人は${e1}人、1番と3番の両方ともできなかった人は${e2}人、3問全部できた人は${t}人、全部できなかった人は${z}人でした。`,
+      subs: [ { q: '1番と2番の両方ともできた人は何人ですか。', a: `${I12}人`, v: I12 }, { q: '2番と3番の両方ともできた人は何人ですか。', a: `${I23}人`, v: I23 } ],
+      steps: [
+        `1番か2番の少なくとも一方ができた人は ${N}−${e1}＝${N - e1}人 → 両方できたのは ${n1}＋${n2}−${N - e1}＝<b>${I12}人</b>`,
+        `1番か3番の少なくとも一方ができた人は ${N}−${e2}＝${N - e2}人 → 1番と3番の両方は ${n1}＋${n3}−${N - e2}＝${I13}人`,
+        `少なくとも1問できた人は ${N}−${z}＝${U}人。${U}＝${n1}＋${n2}＋${n3}−${I12}−${I13}−(2番と3番)＋${t}`,
+        `2番と3番の両方 ＝ ${n1 + n2 + n3}−${I12}−${I13}＋${t}−${U}＝<b>${I23}人</b>`,
+      ],
+    };
+  },
+};
+// 係の人数（だけの人がわかる）
+TPL.sx3 = {
+  sec: 'sy', src: '集合に関する問題 必修例題3', name: '3つの係（ちょうど2つ・最も少ない人数）', skill: ['集合'],
+  book: { n1: 18, n2: 15, n3: 13, o1: 9, o2: 8, o3: 5, C: 32 },
+  pick: rnd => {
+    const o = [ri(rnd, 2, 12), ri(rnd, 2, 12), ri(rnd, 2, 12)], x = ri(rnd, 0, 6), y = ri(rnd, 0, 6), z = ri(rnd, 0, 6), w = ri(rnd, 0, 5);
+    return { n1: o[0] + x + z + w, n2: o[1] + x + y + w, n3: o[2] + y + z + w, o1: o[0], o2: o[1], o3: o[2], C: o[0] + o[1] + o[2] + x + y + z + w };
+  },
+  build({ n1, n2, n3, o1, o2, o3, C }){
+    const s1 = n1 - o1, s2 = n2 - o2, s3 = n3 - o3, Sg = s1 + s2 + s3, So = o1 + o2 + o3, T = C - So, mx = Math.max(s1, s2, s3);
+    if(Sg % 2 || [s1, s2, s3].some(v => v < 2)) return null;
+    const w = Sg - 2 * T, z = T - s2; if(w < 1 || T < mx || T - s1 < 0 || T - s3 < 0 || z < 1) return null;
+    const c2 = Sg / 2 + So, cmin = mx + So; if(cmin === C || c2 === C) return null;
+    return {
+      lead: `ある学校では、クラス全員が図書係、美化係、保健係のどれかに入ります。ただし、2つ以上の係に入ってもかまいません。各クラスから図書係を${n1}人、美化係を${n2}人、保健係を${n3}人選び、そのうち図書係だけの人が${o1}人、美化係だけの人が${o2}人、保健係だけの人が${o3}人になるようにします。`,
+      subs: [
+        { q: `クラスの人数が${C}人のとき、図書係と保健係のちょうど2つに入っている人は何人ですか。`, a: `${z}人`, v: z },
+        { q: '3つの係すべてに入っている人がいないとき、クラスの人数は何人ですか。', a: `${c2}人`, v: c2 },
+        { q: 'クラスの人数として考えられる、いちばん少ない人数は何人ですか。', a: `${cmin}人`, v: cmin },
+      ],
+      steps: [
+        `2つ以上の係に入っている人を係ごとに数えると、図書${n1}−${o1}＝${s1}人、美化${n2}−${o2}＝${s2}人、保健${n3}−${o3}＝${s3}人、合計${Sg}人（ちょうど2つの人は2回、3つの人は3回数えている）`,
+        `(1) 2つ以上の人は ${C}−${So}＝${T}人。${T}人を2回ずつ数えると${2 * T}人で、${Sg}との差 ${Sg - 2 * T}人が3つ全部の人`,
+        `図書と保健のちょうど2つ ＝ ${T}−(美化の2つ以上 ${s2}人)＝<b>${z}人</b>`,
+        `(2) 3つの人がいなければ、2つ以上の人は ${Sg}÷2＝${Sg / 2}人 → クラスは ${Sg / 2}＋${So}＝<b>${c2}人</b>`,
+        `(3) 2つ以上の人は、どの係の「2つ以上の人」（いちばん多いのは${mx}人）より少なくできない → いちばん少なくて${mx}人（3つの人 ${Sg - 2 * mx}人） → <b>${cmin}人</b>`,
+      ],
+    };
+  },
+};
+// いちばん少ない・いちばん多い
+TPL.sx4 = {
+  sec: 'sy', src: '集合に関する問題 確認問題3', name: '重なりのいちばん少ない・多い場合', skill: ['集合'],
+  book: { N: 80, n1: 64, n2: 49, n3: 24 },
+  pick: rnd => { const N = 10 * ri(rnd, 3, 12); return { N, n1: ri(rnd, N / 2, N - 2), n2: ri(rnd, Math.ceil(N / 3), N - 2), n3: ri(rnd, 3, N - 2) }; },
+  build({ N, n1, n2, n3 }){
+    if(![n1, n2, n3].every(Number.isInteger)) return null;
+    const a1 = n1 + n2 - N, a2 = N - Math.max(n2, n3); if(a1 < 1 || a2 < 1 || n2 === n3) return null;
+    const [hi, hn] = n2 > n3 ? [n2, '2番'] : [n3, '3番'];
+    return {
+      lead: `${N}人の生徒が3題の算数の問題を解きました。1番ができた生徒は${n1}人、2番ができた生徒は${n2}人、3番ができた生徒は${n3}人でした。`,
+      subs: [ { q: '1番も2番もできた生徒は、いちばん少ない場合で何人ですか。', a: `${a1}人`, v: a1 }, { q: '2番も3番もできなかった生徒は、いちばん多い場合で何人ですか。', a: `${a2}人`, v: a2 } ],
+      steps: [
+        `(1) 1番か2番ができた人は多くても${N}人。重なりがいちばん少ないのは、どちらかができた人が${N}人のとき → ${n1}＋${n2}−${N}＝<b>${a1}人</b>`,
+        `(2) 2番も3番もできなかった人を多くするには、2番か3番ができた人を少なくする → ${n2 > n3 ? '3番ができた人が全員2番もできた' : '2番ができた人が全員3番もできた'}とき、どちらかができた人は${hi}人（${hn}の人数）`,
+        `${N}−${hi}＝<b>${a2}人</b>`,
+      ],
+    };
+  },
+};
+
 // 出題の順（原本の順）。sec ごとに例題→確認
 const ORDER = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
   'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
   'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
   // 割合と比は、弱点の食塩水（濃度）を先に出す（模試の診断で正答率1/8）。そのあとは原本の順
   'ns1', 'ns2', 'ns3', 'ns4', 'ns5',
-  'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4', 'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4'];
-const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター', ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算' };
+  'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4', 'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4',
+  // 和と差（原本の順）
+  'wa1', 'wa2', 'wa3', 'ta1', 'ta4', 'ta2', 'ta3', 'tb1', 'tb2', 'tb3', 'tc1', 'tc2', 'tc3', 'tc4',
+  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4'];
+const SECS = { tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター', ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算',
+  wa: '和差算・分配算', t1: 'つるかめ算①', t2: 'つるかめ算②（3種類）', t3: 'つるかめ算③（決まらない個数）', sk: '消去算', sa: '差集め算', hk: '平均', sy: '集合' };
 // 単元（テキストの「数量編」の章）。sec をまとめたもの
 const UNITS = [
   { key: 'hayasa', name: '速さ', secs: ['tr', 'sh', 'ou', 'hr', 'ck', 'tu', 'ry', 'ug'] },
   { key: 'wariai', name: '割合と比', secs: ['ns', 'bs', 'st', 'mi', 'pr', 'bb', 'sg', 'nt'] },
+  { key: 'wasa', name: '和と差', secs: ['wa', 't1', 't2', 't3', 'sk', 'sa', 'hk', 'sy'] },
 ];
 
 /* ── 問題を作る ──
@@ -2061,7 +3100,10 @@ const CODEKEYS = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2',
   'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
   'ns1', 'ns2', 'ns3', 'ns4', 'ns5',
   'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4',
-  'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4'];
+  'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4',
+  // 和と差（2026-12-02 追加）
+  'wa1', 'wa2', 'wa3', 'ta1', 'ta4', 'ta2', 'ta3', 'tb1', 'tb2', 'tb3', 'tc1', 'tc2', 'tc3', 'tc4',
+  'sd1', 'sd2', 'sd3', 'sd4', 'sd5', 'se1', 'se2', 'se3', 'se4', 'se5', 'hi1', 'hi2', 'hi4', 'hi3', 'hi5', 'hi6', 'sx1', 'sx2', 'sx3', 'sx4'];
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
 function encodeCode(seed, ts){

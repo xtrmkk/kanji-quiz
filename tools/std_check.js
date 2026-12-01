@@ -1,4 +1,4 @@
-/* ── 算数スタンダード（速さ）の検算 ──
+/* ── 算数スタンダード（速さ・割合と比・和と差）の検算 ──
    node tools/std_check.js [たねの数]
 
    std_gen.js が作った問題を、問題に書いてある数（g）だけから別のやり方で解き直して、答えを確かめる。
@@ -661,14 +661,268 @@ Object.assign(SOLVE, {
   },
 });
 
+/* ── 和と差：答えの候補を1つずつ全部ためす・実際に配ったり払ったりしてみる ── */
+const one = (hits, msg) => { must(hits.length === 1, msg + '（' + hits.length + '通り）'); return hits[0]; };
+const dist = (x, ys) => ys.every(y => y !== x);
+// 3×3 の連立を分数で（クラメル）
+function solve3(A, M){
+  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det(A); must(D !== 0, '式が足りない');
+  return [0, 1, 2].map(j => { const B = A.map((r, i) => r.map((x, k) => k === j ? M[i] : x)); return F(det(B), D); });
+}
+Object.assign(SOLVE, {
+  wa1({ o, S }){
+    const ops = o.split(',').map(s => [s[0], +s.slice(1)]), hits = [];
+    for(let X = 1; X <= 20000; X++){
+      const vs = ops.map(([op, k]) => op === '+' ? X - k : op === '-' ? X + k : op === '*' ? (X % k ? NaN : X / k) : X * k);
+      if(vs.every(v => v > 0 && Number.isInteger(v)) && vs.reduce((a, b) => a + b, 0) === S) hits.push(vs);
+    }
+    return [one(hits, '数が1つに決まらない')];
+  },
+  wa2({ p, q, d, m }){
+    const hits = [];
+    for(let u = 10; u <= 3000; u += 10) for(let b = 10; b <= 3000; b += 10){
+      const t = u + d, e = m * b, A = 3 * t + 3 * b - p, B = 3 * u + p + q, C = 3 * e - q;   // わたしたあとの負担
+      if(A === B && B === C && A === t + u + b + e) hits.push([b, t]);
+    }
+    return one(hits, '値段が1つに決まらない');
+  },
+  wa3({ e1, e2, df, bus }){
+    const hits = [];
+    for(let t = 10; t <= 2000; t += 10) for(let f = 10; f <= 2000; f += 10){
+      const S0 = e1 + e2;                       // Eの負担
+      const s = S0 - t - bus - f; if(s <= 0) continue;
+      const S = t + bus + s + f, gB = S - 5 * bus, gC = S - 5 * s;
+      if(gB > 0 && gC > 0 && gB - gC === df && 5 * f - e1 === S && 5 * t - e2 - gB - gC === S && e1 + e2 === S) hits.push([t, s, f]);
+    }
+    return [one(hits, '値段が1つに決まらない')];
+  },
+  ta1({ c, s0, w, l, t, N: Nn, A, B }){
+    const tv = c ? -t : t, hits = [];
+    for(let a = 0; a <= Nn; a++) for(let b = 0; a + b <= Nn; b++){
+      const x = Nn - a - b; let pa = s0, pb = s0;
+      for(let i = 0; i < a; i++){ pa += w; pb -= l; }
+      for(let i = 0; i < b; i++){ pb += w; pa -= l; }
+      for(let i = 0; i < x; i++){ pa += tv; pb += tv; }
+      if(pa === A && pb === B) hits.push([a, b, x]);
+    }
+    const [a, b, x] = one(hits, '回数が1つに決まらない');
+    return c ? [[a, b, x]] : [x, a];
+  },
+  ta2({ w, l, t, P, Q: Qq, k }){
+    const hits = [];
+    for(let b = 1; b <= 100; b++) for(let x = 0; x <= 200; x++){ const a = k * b; if(w * a + l * b + t * x === P && l * a + w * b + t * x === Qq) hits.push([a + b + x, a - b, x]); }
+    return one(hits, '回数が1つに決まらない');
+  },
+  ta3({ pa, pb, pm, n, h, sh, J, dB }){
+    const hits = [];
+    for(let aI = 0; aI <= h; aI++){
+      const bI = h - aI; if(pa * aI + pb * bI !== sh) continue;
+      const bJ = bI + dB;
+      for(let aJ = 0; aJ + bJ <= n; aJ++){ const mJ = n - aJ - bJ; if(pa * aJ + pb * bJ - pm * mJ === J) hits.push([aI, pa * aI + pb * bI - pm * (n - h), mJ]); }
+    }
+    return one(hits, '本数が1つに決まらない');
+  },
+  ta4({ pa, pc, N: Nn, D }){
+    const hits = []; for(let a = 0; a <= Nn; a++) if(pa * a - pc * (Nn - a) === D) hits.push([[a, Nn - a]]);
+    return one(hits, '人数が1つに決まらない');
+  },
+  tb1({ sp, pr, rx, ry, T, L }){
+    const legs = [[2, 4, 6], [2, 4, 6], [2, 4, 8], [2, 6, 8]][sp], hits = [];
+    for(let x = 0; x <= T; x++) for(let y = 0; x + y <= T; y++){
+      const z = T - x - y, c = [x, y, z], [i, j, q] = pr ? [1, 2, 0] : [0, 1, 2];
+      if(c[i] > 0 && c[i] * ry === c[j] * rx && x * legs[0] + y * legs[1] + z * legs[2] === L) hits.push(c[q]);
+    }
+    return [one(hits, '数が1つに決まらない')];
+  },
+  tb2({ p0, p1, p2, q, ra, rb, T, M }){
+    const P = [p0, p1, p2], [i, j] = [0, 1, 2].filter(x => x !== q), hits = [];
+    for(let x = 0; x <= T; x++) for(let y = 0; x + y <= T; y++){
+      const c = [x, y, T - x - y];
+      if(c[i] > 0 && c[i] * P[i] * rb === c[j] * P[j] * ra && c[0] * p0 + c[1] * p1 + c[2] * p2 === M) hits.push(c[q]);
+    }
+    return [one(hits, '枚数が1つに決まらない')];
+  },
+  tb3({ st, p0, p1, p2, T, M, m, k }){
+    const [X, Y, q] = [[0, 1, 2], [0, 2, 1], [2, 1, 0]][st], P = [p0, p1, p2], hits = [];
+    for(let x = 0; x <= T; x++) for(let y = 0; x + y <= T; y++){
+      const c = [x, y, T - x - y];
+      if(c[X] === m * c[Y] + k && c[Y] > 0 && c[0] * P[0] + c[1] * P[1] + c[2] * P[2] === M) hits.push(c[q]);
+    }
+    return [one(hits, '個数が1つに決まらない')];
+  },
+  tc1({ f, a, b, M }){
+    const hits = []; for(let x = 1; x <= M; x++) for(let y = 1; a * x + b * y <= M; y++) if(a * x + b * y === M) hits.push([x, y]);
+    return [f ? hits.map(h => h[0]) : hits];
+  },
+  tc2({ f, a, b, M }){
+    const hits = []; for(let x = 1; x <= M; x++) for(let y = 1; a * x + b * y <= M; y++) if(a * x + b * y === M) hits.push([x, y]);
+    if(f) return [Math.max(...hits.map(h => h[0]))];
+    const mn = Math.min(...hits.map(h => Math.abs(h[0] - h[1])));
+    return [one(hits.filter(h => Math.abs(h[0] - h[1]) === mn), '差の小さい組が1つでない')];
+  },
+  tc3({ f, p0, p1, p2, T, M }){
+    const hits = [];
+    for(let x = 1; x <= T; x++) for(let y = 1; y <= T; y++) for(let z = 1; z <= T; z++) if(x + y + z === T && p0 * x + p1 * y + p2 * z === M && (!f || (x !== y && y !== z && x !== z))) hits.push(x);
+    return [f ? hits : hits.length];
+  },
+  tc4({ f, p0, p1, p2, M }){
+    const hits = [];
+    for(let x = 1; p0 * x <= M; x++) for(let y = 1; p0 * x + p1 * y <= M; y++) for(let z = 1; p0 * x + p1 * y + p2 * z <= M; z++) if(p0 * x + p1 * y + p2 * z === M) hits.push([x, y, z]);
+    hits.sort((s, t) => t[0] - s[0] || t[1] - s[1]);
+    return [f ? hits.length : hits];
+  },
+  sd1({ a1, b1, M1, a2, b2, M2 }){
+    const hits = []; for(let A = 1; A <= 5000; A++){ const r = M1 - a1 * A; if(r > 0 && r % b1 === 0 && a2 * A + b2 * (r / b1) === M2) hits.push(A); }
+    return [one(hits, '値段が1つに決まらない')];
+  },
+  sd2({ pb, pg, M, d, mo }){
+    const hits = []; for(let g = 1; g <= 2000; g++){ const b = mo ? g + d : g - d; if(b > 0 && pb * b + pg * g === M) hits.push([b, g]); }
+    return [one(hits, '人数が1つに決まらない')];
+  },
+  sd3({ f, T1, T2, a1, b1, a2, b2 }){
+    const hits = []; for(let x = 0; a1 * x <= T1; x++) for(let y = 0; a1 * x + a2 * y <= T1; y++) if(a1 * x + a2 * y === T1 && b1 * x + b2 * y === T2) hits.push(f ? x : y);
+    return [one(hits, '数が1つに決まらない')];
+  },
+  sd4({ f, T, a, b, T2 }){
+    const hits = [];
+    for(let x = 1; x < T; x++){
+      const y = T - x;   // f=0：x が男子、f=1：x が弟
+      const now = f ? fa(fm(N(T - x), F(a - 1, a)), fm(N(x), F(100 + b, 100))) : fa(fm(N(x), F(100 + a, 100)), fm(N(y), F(100 - b, 100)));
+      if(feq(now, N(T2))) hits.push(fnum(fm(N(x), f ? F(100 + b, 100) : F(100 + a, 100))));
+    }
+    return [one(hits, '人数・金額が1つに決まらない')];
+  },
+  sd5({ v, c1, c2, c3, M1, M2, M3 }){
+    const A = [c1, c2, c3].map(s => s.split(',').map(Number)), X = solve3(A, [M1, M2, M3]);
+    X.forEach(x => must(fint(x) && x.n > 0n, '値段が整数にならない'));
+    return v ? [X.map(fnum)] : [fnum(X[2])];
+  },
+  se1({ p1, r, p2, e, c, m }){
+    const hits = [];
+    for(let S = 1; S <= 5000; S++){
+      if((S - r) % p1 || S <= r) continue;
+      const n = (S - r) / p1, used = Math.ceil(S / p2);   // p2人ずつ前からつめて座る
+      if(n - used === e && (c === 0 ? S % m === 0 : c === 1 ? S % 2 === 1 : S % 2 === 0)) hits.push(S);
+    }
+    return [one(hits, '人数が1つに決まらない')];
+  },
+  se2({ pa, pb, pc, M, M1, M2 }){
+    const hits = [];
+    for(let a = 0; a <= 200; a++) for(let b = 0; b <= 200; b++){ const r = M - pa * a - pb * b; if(r < 0 || r % pc) continue; const c = r / pc; if(pa * b + pb * a + pc * c === M1 && pa * c + pb * b + pc * a === M2) hits.push([[a, b, c]]); }
+    return one(hits, '個数が1つに決まらない');
+  },
+  se3({ d, b1, g1, r1, b2, g2, r2 }){
+    const hits = []; for(let g = 1; g <= 200; g++){ const b = g + d, n1 = b1 * b + g1 * g + r1, n2 = b2 * b + g2 * g + r2; if(n1 === n2) hits.push([b + g, n1]); }
+    return one(hits, '人数が1つに決まらない');
+  },
+  se4({ a, s, n1, q1, n2, q2, q3, r }){
+    const hits = []; for(let n = n1 + n2 + 1; n <= 500; n++) if(a * n - s === n1 * q1 + n2 * q2 + q3 * (n - n1 - n2) + r) hits.push(n);
+    return [one(hits, '人数が1つに決まらない')];
+  },
+  se5({ p, q, t, r1, r2, r3 }){
+    const hits = []; for(let b = 1; b <= 200; b++) for(let g = 1; g <= 200; g++){ const n = p * b + q * g + r1; if(q * b + p * g + r2 === n && (p + t) * b + (q + t) * g + r3 === n) hits.push(n); }
+    return [one(hits, '冊数が1つに決まらない')];
+  },
+  hi1({ f, c1, x2, x3, n1, n2, A1, A2 }){
+    const c2 = f ? c1 * (10 - x2) / 10 : x2, c3 = f ? c1 * (10 - x3) / 10 : x3, out = [];
+    for(const A of [A1, A2]){
+      const hits = []; let sum = 0;
+      for(let k = 1; k <= 50000; k++){ sum += k <= n1 ? c1 : k <= n2 ? c2 : c3; if(sum === A * k) hits.push(k); }
+      out.push(one(hits, '個数が1つに決まらない'));
+    }
+    return out;
+  },
+  hi2({ N: Nn, a10, b10, c10 }){
+    // 合格最低点を50点として、合格者の人数を1人ずつためす（10倍した点で）
+    const mn = 500, pass = mn + a10, fail = mn - c10, all = pass - b10, hits = [];
+    for(let P = 1; P < Nn; P++) if(P * pass + (Nn - P) * fail === Nn * all) hits.push(P);
+    return [one(hits, '人数が1つに決まらない')];
+  },
+  hi3({ P, a, c, X10 }){
+    const hits = []; for(let m = 0; m <= 1000; m++){ const pass = m + 10 * a, fail = m - 10 * c; if(P * pass + (100 - P) * fail === 100 * X10) hits.push(m / 10); }
+    return [one(hits, '点が1つに決まらない')];
+  },
+  hi4({ A, B10, C10, D }){
+    const hits = [];
+    for(let n = 2; n <= 300; n++){
+      const mx = F(10 * n * A - (n - 1) * B10, 10), mn = F(10 * n * A - (n - 1) * C10, 10);
+      if(feq(fs(mx, mn), N(D)) && fnum(mn) >= 0 && fnum(mx) <= 100) hits.push([n, fnum(mx)]);
+    }
+    return one(hits, '人数が1つに決まらない');
+  },
+  hi5({ N: Nn, d10, X1, u10, v10, X2 }){
+    const hits = [];
+    for(let b = 1; b < Nn; b++) for(let m = 0; m <= 1000; m++){
+      const g = Nn - b, s1 = b * m + g * (m + d10), s2 = b * (m + u10) + g * (m + d10 + v10);
+      if(s1 === Nn * X1 && s2 === Nn * X2) hits.push((m + d10) / 10);
+    }
+    return [one(hits, '平均点が1つに決まらない')];
+  },
+  hi6({ x, y, z, m, A, E }){
+    const P = [[3, 60], [4, 90], [5, 108], [6, 120]], hits = [];
+    for(let cy = 1; cy <= 200; cy++) for(let cz = 1; cz <= 300; cz++){
+      const cx = m * cy, sides = cx * P[x][0] + cy * P[y][0] + cz * P[z][0];
+      const ang = cx * P[x][0] * P[x][1] + cy * P[y][0] * P[y][1] + cz * P[z][0] * P[z][1];
+      if(sides === E && ang === A * E) hits.push(cz);
+    }
+    return [one(hits, '枚数が1つに決まらない')];
+  },
+  sx1({ f, N: Nn, A, B, r1, r2 }){
+    const hits = []; for(let both = 0; both <= Math.min(A, B); both++){ const none = Nn - (A + B - both); if(none >= 0 && both * r2 === none * r1) hits.push(f ? both : Nn - both - none); }
+    return [one(hits, '人数が1つに決まらない')];
+  },
+  sx2({ f, N: Nn, n1, n2, n3, e1, e2, t, z }){
+    // x12・x13（ちょうど2つ）を全部ためし、残りの部分の人数を決めて条件を確かめる
+    const hits = [];
+    for(let x12 = 0; x12 <= Nn; x12++) for(let x13 = 0; x13 <= Nn; x13++) for(let x23 = 0; x23 <= Nn; x23++){
+      const o1 = n1 - x12 - x13 - t, o2 = n2 - x12 - x23 - t, o3 = n3 - x13 - x23 - t;
+      if(o1 < 0 || o2 < 0 || o3 < 0) { if(o3 < 0) break; continue; }
+      if(o1 + o2 + o3 + x12 + x13 + x23 + t + z !== Nn) continue;
+      const ok = f ? (z + o2 === e1 && z + o1 === e2) : (z + o3 === e1 && z + o2 === e2);
+      if(ok) hits.push(f ? [x12 + t, x13] : [x12 + t, x23 + t]);
+    }
+    return one(hits, '人数が1つに決まらない');
+  },
+  sx3({ n1, n2, n3, o1, o2, o3, C }){
+    const all = [];
+    for(let w = 0; w <= n1; w++) for(let x = 0; x <= n1; x++) for(let y = 0; y <= n2; y++){
+      const z = n1 - o1 - x - w; if(z < 0) continue;
+      if(o2 + x + y + w !== n2 || o3 + y + z + w !== n3) continue;
+      all.push({ w, z, cls: o1 + o2 + o3 + x + y + z + w });
+    }
+    const a1 = [...new Set(all.filter(s => s.cls === C).map(s => s.z))], a2 = [...new Set(all.filter(s => s.w === 0).map(s => s.cls))];
+    return [one(a1, '2つの人数が1つに決まらない'), one(a2, '人数が1つに決まらない'), Math.min(...all.map(s => s.cls))];
+  },
+  sx4({ N: Nn, n1, n2, n3 }){
+    // (1) 1番と2番の重なりをためす（1番か2番の人が全体をこえない）
+    let a1 = null; for(let x = 0; x <= Math.min(n1, n2); x++) if(n1 + n2 - x <= Nn){ a1 = x; break; }
+    // (2) 2番と3番の重なりをためす
+    let a2 = -1; for(let x = 0; x <= Math.min(n2, n3); x++) if(n2 + n3 - x <= Nn) a2 = Math.max(a2, Nn - (n2 + n3 - x));
+    return [a1, a2];
+  },
+});
+
 // 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4・ou2 の(2)・ug3 は秒、時計は0時からの分）
 // ＊印は、冊子の問題では聞いていないので解説の数から出したもの
 const BOOK2 = {
+  // 和と差
+  wa1: [[18, 540, 83, 98, 10]], ta1: [[9, 13, 8]], tb1: [20], tb2: [26], tb3: [16], tc1: [[6, 13, 20]], tc2: [35], tc3: [[12, 13, 15]], tc4: [7],
+  sd1: [500], sd3: [6], sd4: [2880], sd5: [[110, 130, 170]], se1: [221], se2: [[27, 25, 6]], hi1: [80, 300], sx1: [51], sx2: [30, 7],
   ns2: [5.4], ns3: [8 /*＊解説の数*/, 120],
   mi1: [[2400, 4000 /*＊*/]], mi2: [17, 215], pr3: [378], bb2: [75 /*＊*/, 40], bb3: [77600], sg3: [[12, 13, 14, 15]],
   ck1: [560, 605 + 5 / 11], ck3: [54], ck4: [166 + 2 / 13], tu2: [64], tu3: [90, 320 /*＊*/], ry1: [72], ry2: [20], ry3: [12], ug2: [84], ug3: [36],
 };
 const BOOK = {
+  // 和と差
+  wa1: [[66, 78, 12, 432]], wa2: [750, 260], wa3: [[510, 210, 440]],
+  ta1: [8, 13], ta4: [[27, 23]], ta2: [25, 5, 10], ta3: [13, 71, 6],
+  tb1: [6], tb2: [18], tb3: [6],
+  tc1: [[[5, 18], [10, 10], [15, 2]]], tc2: [[17, 14]], tc3: [3], tc4: [[[2, 2, 1], [1, 4, 1], [1, 2, 4]]],
+  sd1: [480], sd2: [[175, 183]], sd3: [15], sd4: [260], sd5: [190],
+  se1: [427], se2: [[20, 18, 15]], se3: [30, 256], se4: [18], se5: [199],
+  hi1: [340, 1320], hi2: [210], hi4: [27, 89], hi3: [70], hi5: [74.5], hi6: [24],
+  sx1: [28], sx2: [16, 4], sx3: [3, 34, 31], sx4: [33, 31],
   ou1: [[40, 24], 80], ou2: [[21, 28], 168], ou3: [56], hr1: [3.6, 10.8], hr2: [21, 80, 1680], hr3: [90], hr4: [435],
   ck1: [220, 278 + 2 / 11], ck2: [144], ck3: [342], ck4: [553 + 11 / 13],
   tu1: [220, 80], tu2: [54], tu3: [216, 1440], tu4: [200], ry1: [16], ry2: [12], ry3: [16],
@@ -683,6 +937,11 @@ const BOOK = {
   tr1: [[4, 6, 7], 30], tr3: [[4, 3], 21], tr5: [7.5], tr2: [8], tr4: [24, 1.5], tr6: [120],
   sh1: [10.5], sh5: [[10, 6, 5], 16.5, 41.25], sh2: [[5, 3], 9.6, [48, 5]], sh3: [216, [5, 4], 12], sh4: [15, 18, 90],
 };
+
+// 3つ目の原本（book・book2 のほかに、同じひな形にまとめた確認問題）
+const BOOK3 = [
+  { t: 'tb3', src: 'つるかめ算② 確認問題2', g: { st: 2, p0: 50, p1: 80, p2: 110, T: 45, M: 3300, m: 2, k: 0 }, ans: [24] },
+];
 
 function same(a, b){
   if(Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i]));
@@ -729,5 +988,12 @@ for(const t of G.ORDER){
   }
   console.log(`${t}　${G.TPL[t].name}：${n}問 OK（ちがう数 ${seen.size}通り）`);
 }
+for(const x of BOOK3){
+  try {
+    const q = G.TPL[x.t].build(x.g); must(q, '作れない');
+    must(same(SOLVE[x.t](x.g, q), x.ans), `冊子と合わない ${JSON.stringify(SOLVE[x.t](x.g, q))}`);
+    must(same(q.subs.map(s => s.v), x.ans), 'std_gen の答えが冊子と合わない');
+  } catch(e){ console.log(`✗ ${x.t} ${x.src}: ${e.message}`); bad++; }
+}
 if(bad){ console.log(`検算で ${bad} 件まちがい`); process.exit(1); }
-console.log(`検算OK：原本${G.ORDER.length + G.ORDER.filter(t => G.TPL[t].book2).length}問が解答冊子と一致・数値替え${cnt}問`);
+console.log(`検算OK：原本${G.ORDER.length + G.ORDER.filter(t => G.TPL[t].book2).length + BOOK3.length}問が解答冊子と一致・数値替え${cnt}問`);
