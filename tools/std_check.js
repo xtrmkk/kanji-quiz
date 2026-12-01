@@ -154,8 +154,222 @@ const SOLVE = {
   },
 };
 
-// 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4 は秒）
+/* ── 往復・速さと比・時計・通過・流水・動く歩道 ── */
+// 往復する人の位置（小数で。検算用に別に書く）
+const zz = (v, L, t) => { const d = v * t, k = Math.floor(d / L + 1e-12), r = d - k * L; return k % 2 === 0 ? r : L - r; };
+// f(t) = 0 になる時刻を、細かく調べてから二分法で（はじめの n 個）
+function roots(f, t0, t1, dt, n){
+  const out = []; let a = t0, fa = f(a);
+  for(let b = t0 + dt; b <= t1 + 1e-12 && out.length < n; b += dt){
+    const fb = f(b);
+    if(Math.abs(fb) < 1e-12){ out.push(b); a = b + dt / 2; fa = f(a); b = a; continue; }
+    if(fa * fb < 0){ let lo = a, hi = b; for(let i = 0; i < 60; i++){ const m = (lo + hi) / 2; if(f(lo) * f(m) <= 0) hi = m; else lo = m; } out.push((lo + hi) / 2); }
+    a = b; fa = fb;
+  }
+  return out;
+}
+const near = (a, b, e) => Math.abs(a - b) < (e || 1e-6);
+// 分数のまま、ある数 x（分数）が整数か
+const ang = (x, M) => ((x % M) + M) % M;
+
+Object.assign(SOLVE, {
+  // 道のり D を1kmずつためし、2人を動かして「2回目に出会う地点」が合うものを探す
+  ou1({ x, y, h }){
+    const hits = [];
+    for(let D = x + 1; D <= 400; D++){
+      const vf = D - x, vs = x;                       // 1回目に出会うまでの時間を1とした速さ
+      const f = t => zz(vf, D, t) - (D - zz(vs, D, t));
+      const opp = tm => { const e = 1e-7; return Math.sign(zz(vf, D, tm + e) - zz(vf, D, tm - e)) !== Math.sign((D - zz(vs, D, tm + e)) - (D - zz(vs, D, tm - e))); };
+      const ms = roots(f, 0, 3.2, 0.001, 2);
+      if(ms.length < 2 || !near(ms[0], 1, 1e-6) || !opp(ms[1])) continue;
+      if(near(zz(vf, D, ms[1]), y, 1e-6)) hits.push({ D, t2: ms[1] });
+    }
+    must(hits.length === 1, '道のりが1つに決まらない: ' + hits.length);
+    const { D, t2 } = hits[0], unit = h / (t2 - 1) / 60;   // 1回目までの時間（時間）
+    return [[(D - x) / unit, x / unit], D];
+  },
+  ou3({ a, b, cd }){
+    const hits = [];
+    for(let D = 2; D <= 400; D++){
+      const f = t => zz(a, D, t) - (D - zz(b, D, t));
+      const opp = tm => { const e = 1e-7; return Math.sign(zz(a, D, tm + e) - zz(a, D, tm - e)) !== Math.sign((D - zz(b, D, tm + e)) - (D - zz(b, D, tm - e))); };
+      const ms = roots(f, 0, 3 * D / (a + b) + 0.01, D / (a + b) / 2000, 2);
+      if(ms.length < 2 || !opp(ms[1])) continue;
+      if(near(Math.abs(zz(a, D, ms[0]) - zz(a, D, ms[1])), cd, 1e-6)) hits.push(D);
+    }
+    must(hits.length === 1, '道のりが1つに決まらない: ' + hits.join(','));
+    return [hits[0]];
+  },
+  // 1秒きざみ（分数で正確に）。①②＝それぞれがBに着く秒、追いこし＝同じ向きで位置が同じになる最初の秒
+  ou2({ t, h, L }){
+    const P = (v, s) => { const d = fm(N(v), s), k = d.n / (d.d * BigInt(L)); const r = fs(d, N(Number(k) * L)); return k % 2n === 0n ? r : fs(N(L), r); };
+    const one = scan(s => feq(P(t, N(s)), N(L)), 0, 3600), two = scan(s => feq(P(h, N(s)), N(L)), 0, 3600);
+    const dir = (v, s) => fnum(fs(P(v, N(s)), P(v, F(2 * s - 1, 2)))) > 0 ? 1 : -1;
+    const ov = scan(s => feq(P(t, N(s)), P(h, N(s))) && dir(t, s) === dir(h, s), 0, 3600);
+    // グラフに書いた数（太郎君がAにもどる秒・その次に出会う秒）からも①②が決まるか
+    const T = scan(s => feq(P(t, N(s)), N(0)), 0, 3600), M = scan(s => feq(P(t, N(s)), P(h, N(s))), T, 3600);
+    must(one * 2 === T, '①がグラフと合わない');
+    must(two === T * M / (2 * (2 * T - M)), '②がグラフの数から決まらない');
+    return [[one, two], ov];
+  },
+  // 道のりを0.1kmずつためす
+  hr1({ u, w, W, E }){
+    const T1 = F(60 * (W * w + E * u), u * w), T2 = F(60 * (E * w + W * u), u * w);   // 問題に書く時間（分）
+    const hits = [];
+    for(let a = 1; a <= 400; a++) for(let b = 1; b < a; b++)
+      if(feq(F(60 * (a * w + b * u), u * w), T1) && feq(F(60 * (b * w + a * u), u * w), T2)) hits.push([a, b]);
+    must(hits.length === 1, '道のりが1つに決まらない');
+    return [(hits[0][0] - hits[0][1]) / 10, hits[0][0] / 10];
+  },
+  hr3({ u, w, x, y }){
+    const T1 = F(60 * (x * w + y * u), u * w), T2 = F(60 * (y * w + x * u), u * w);
+    const hits = [];
+    for(let a = 1; a <= 400; a++) for(let b = 1; b <= 400; b++)
+      if(feq(F(60 * (a * w + b * u), u * w), T1) && feq(F(60 * (b * w + a * u), u * w), T2)) hits.push([a, b]);
+    must(hits.length === 1, '道のりが1つに決まらない');
+    return [fnum(F(60 * hits[0][0], u))];
+  },
+  // 兄の1分の歩数を1歩ずつためす → 歩幅を1cmずつためす
+  hr2({ m, n, k, dpm, ds }){
+    const bs = [];
+    for(let b = 1; b <= 500; b++){
+      const t1 = F(m, b), vy = fd(N(n), t1);              // 弟の速さ（兄の歩数で1分に）
+      const ty = fd(N(m), vy), tb = F(n, b);
+      if(feq(fs(ty, tb), N(k))) bs.push(b);
+    }
+    must(bs.length === 1, '兄の歩数が決まらない');
+    const b = bs[0], y = b - dpm, ss = [];
+    for(let sY = 1; sY <= 200; sY++) if(b * (sY + ds) * n === y * sY * m) ss.push(sY);
+    must(ss.length === 1, '歩幅が決まらない');
+    return [(m + n) / b, y, (m + n) * (ss[0] + ds) / 100];
+  },
+  hr4({ m, n, ds, p, q }){
+    const hits = [];
+    for(let sA = 1; sA <= 200; sA++) for(const sH of [sA + ds, sA - ds]) if(sH > 0 && p * sH * n === q * sA * m) hits.push(sH);
+    must(hits.length === 1, '歩幅が決まらない');
+    return [(m + n) * hits[0] / 100];
+  },
+  // 時計：0時からの時刻を細かい単位で全部ためす
+  ck1({ h, m, rot }){
+    const Hr = ang(30 * h + m / 2 + rot, 360), Mr = ang(6 * m + rot, 360);
+    const hits = new Set();
+    for(let r = 0; r < 360; r += 30) for(let T = 0; T < 720; T++){
+      const H2 = ang(T / 2 + r, 360), M2 = ang(6 * T + r, 360);
+      if(near(H2, Hr, 1e-9) && near(M2, Mr, 1e-9) && (T % 60) % 5 === 0) hits.add(T);
+    }
+    must(hits.size === 1, '図から時刻が1つに決まらない: ' + [...hits].join(','));
+    const T0 = [...hits][0];
+    // 1/11分きざみ：角度×22 で、長針 12K・短針 K（K は 1/11分の数）
+    let K = 11 * T0, c = 0;
+    while(c < 2){ K++; const d = ang(11 * K, 7920); if(d === 1980 || d === 5940) c++; }
+    return [T0, K / 11];
+  },
+  ck2(g){ return SOLVE.ck3(g); },
+  ck3({ h, R }){
+    const U = 1430, C = 360 * 2 * U, hits = [];
+    for(let K = 1; K < 60 * U; K++){
+      const H = 60 * h * U + K, M = 12 * K, RR = R * 2 * U;          // 角度×2860
+      const dHM = Math.min(ang(H - M, C), C - ang(H - M, C)), dHR = Math.min(ang(H - RR, C), C - ang(H - RR, C));
+      if(dHM === dHR && dHM > 0 && dHM < 90 * 2 * U && ang(2 * H - M - RR, C) === 0) hits.push(K);
+    }
+    must(hits.length === 1, '時刻が1つに決まらない: ' + hits.length);
+    return [60 * h + hits[0] / U];
+  },
+  ck4({ h, D }){
+    const U = 1430, C = 360 * 2 * U, hits = [];
+    const dd = (p, q) => Math.min(ang(p - q, C), C - ang(p - q, C));
+    for(let K = 1; K < 60 * U; K++){
+      const H = 60 * h * U + K, M = 12 * K, DD = D * 2 * U;
+      if(ang(H + M - 2 * DD, C) === 0 && dd(H, DD) < 90 * 2 * U && dd(M, DD) < 90 * 2 * U && dd(H, M) > 0) hits.push(K);
+    }
+    must(hits.length === 1, '時刻が1つに決まらない: ' + hits.length);
+    return [60 * h + hits[0] / U];
+  },
+  tu1({ a, LA, b, t1 }){
+    const LB = scan(x => LA + x === (a + b) * t1, 0, 3000);
+    const t2 = scan(s => (a - b) * s >= LA + LB, 0, 3000);
+    must(LB !== null && (a - b) * t2 === LA + LB, '追いこしの秒が整数でない');
+    return [LB, t2];
+  },
+  tu2({ v1, L1, L2, K }){
+    const v = scan(x => (L1 + K) * x === (L2 - K) * v1, 0, 400);   // 同じ時間に進む道のり
+    must(v !== null, '速さが見つからない');
+    return [v];
+  },
+  tu3({ L, t1, n, t2 }){
+    const hits = [];
+    for(let v = 1; v <= 500; v++){
+      const ms = F(v * 5, 18), K = fs(fm(ms, F(t1, 10)), N(L));
+      if(fnum(K) > 0 && feq(fd(fs(fm(N(n), K), N(L)), ms), F(t2, 10))) hits.push([v, K]);
+    }
+    must(hits.length === 1 && fint(hits[0][1]), '速さが1つに決まらない');
+    return [hits[0][0], fnum(hits[0][1])];
+  },
+  tu4({ D1, t1, D2, t2 }){
+    const L = scan(x => (D1 + x) * t2 === (D2 + x) * t1, 0, 2000);
+    must(L !== null, '長さが見つからない');
+    return [L];
+  },
+  // 流水：1分きざみ（分数で正確に）
+  ry1({ pu, pd, qu }){
+    const c2 = fs(F(1, pd), F(1, pu));
+    const qd = scan(x => feq(fs(F(1, x), F(1, qu)), c2), 0, 2000);
+    must(qd !== null, '時間が見つからない');
+    return [qd];
+  },
+  ry2({ s, c, f, D, dn }){
+    const Fq = F(f, 10);
+    const sp1 = dn ? N(s + c) : N(s - c), sp2 = dn ? fs(N(s), fm(N(c), Fq)) : fa(N(s), fm(N(c), Fq));
+    const T1 = fd(N(D * 60), sp1), T2 = fd(N(D * 60), sp2);       // 問題に書く時間
+    const hits = [];
+    for(let S = 1; S <= 80; S++) for(let C = 1; C < S; C++){
+      const a1 = dn ? N(S + C) : N(S - C), a2 = dn ? fs(N(S), fm(N(C), Fq)) : fa(N(S), fm(N(C), Fq));
+      if(fnum(a2) > 0 && feq(fd(N(D * 60), a1), T1) && feq(fd(N(D * 60), a2), T2)) hits.push(S);
+    }
+    must(hits.length === 1, '静水時の速さが1つに決まらない');
+    return [hits[0]];
+  },
+  ry3({ D, T, p, q, Tx }){
+    // 速さを p・q の k 倍として、ふだんの往復が T 分になる k
+    const k = fd(fa(F(D, p), F(D, q)), F(T, 60));
+    const up = fm(N(p), k), dw = fm(N(q), k), c = fd(fs(dw, up), N(2));
+    const x = scan(mn => { const X = F(mn, 60); return feq(fa(fa(fd(N(D), up), X), fa(fd(fm(c, X), up), fd(N(D), dw))), F(Tx, 60)); }, 0, 600);
+    must(x !== null, '止まっていた時間が見つからない');
+    return [x];
+  },
+  ug1({ a, b, w }){
+    const Nn = scan(x => feq(fa(F(x, a), N(w)), F(x, b)), 0, 1000);
+    must(Nn !== null, '段数が見つからない');
+    return [Nn];
+  },
+  ug2({ s1, s2, k }, p){
+    const K = F(k, 10), t1 = N(s1), t2 = fd(N(s2), K);
+    const Nn = scan(x => feq(fd(N(x - s1), t1), fd(N(x - s2), t2)), s2, 1000);   // エスカレーターの速さが同じ
+    must(Nn !== null, '段数が見つからない');
+    return p.subs.length === 2 ? [fnum(fd(t2, t1)), Nn] : [Nn];
+  },
+  ug3({ m, n, D }, p){
+    const TA = scan(x => x * (m - n) === D * n, 0, 5000);
+    must(TA !== null, '時間が見つからない');
+    // 歩道を e、歩く速さを w とすると (w+e)：e ＝ m：n
+    const W = fd(fm(N(TA), N(m)), N(m - n));
+    return p.subs.length === 2 ? [TA, fnum(W)] : [TA];
+  },
+  ug4({ N: Nn, s, v }){
+    return [fnum(fd(fm(F(v, 10), N(Nn - s)), N(s)))];
+  },
+});
+
+// 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4・ou2 の(2)・ug3 は秒、時計は0時からの分）
+// ＊印は、冊子の問題では聞いていないので解説の数から出したもの
+const BOOK2 = {
+  ck1: [560, 605 + 5 / 11], ck3: [54], ck4: [166 + 2 / 13], tu2: [64], tu3: [90, 320 /*＊*/], ry1: [72], ry2: [20], ry3: [12], ug2: [84], ug3: [36],
+};
 const BOOK = {
+  ou1: [[40, 24], 80], ou2: [[21, 28], 168], ou3: [56], hr1: [3.6, 10.8], hr2: [21, 80, 1680], hr3: [90], hr4: [435],
+  ck1: [220, 278 + 2 / 11], ck2: [144], ck3: [342], ck4: [553 + 11 / 13],
+  tu1: [220, 80], tu2: [54], tu3: [216, 1440], tu4: [200], ry1: [16], ry2: [12], ry3: [16],
+  ug1: [48], ug2: [0.6, 75], ug3: [60 /*＊*/, 96], ug4: [1],
   tr1: [[4, 6, 7], 30], tr3: [[4, 3], 21], tr5: [7.5], tr2: [8], tr4: [24, 1.5], tr6: [120],
   sh1: [10.5], sh5: [[10, 6, 5], 16.5, 41.25], sh2: [[5, 3], 9.6, [48, 5]], sh3: [216, [5, 4], 12], sh4: [15, 18, 90],
 };
@@ -166,7 +380,7 @@ function same(a, b){
 }
 function checkOne(t, seed){
   const p = G.make(t, seed);
-  const mine = SOLVE[t](p.g);
+  const mine = SOLVE[t](p.g, p);
   const theirs = p.subs.map(s => s.v);
   must(same(mine, theirs), `答えが合わない ${JSON.stringify(theirs)} ／ 検算 ${JSON.stringify(mine)}`);
   const all = p.lead + p.subs.map(s => s.q + s.a).join('') + p.steps.join('');
@@ -174,8 +388,10 @@ function checkOne(t, seed){
   // 「何分後」と聞いて答えが何分何秒、またはその逆になっていないか
   p.subs.forEach(s => {
     if(typeof s.v !== 'number') return;
+    // 答えを「分」で持つひな形だけ
+    if(!['tr1', 'tr2', 'tr3', 'tr4', 'tr5', 'sh1', 'sh2', 'sh5', 'ry1'].includes(t)) return;
     if(/何分/.test(s.q) && !/何分何秒/.test(s.q) && !/何秒/.test(s.q)) must(Number.isInteger(s.v), '何分と聞いて答えが整数の分でない');
-    if(/何分何秒/.test(s.q) && t !== 'sh3') must(!Number.isInteger(s.v), '何分何秒と聞いて答えが整数の分');
+    if(/何分何秒/.test(s.q)) must(!Number.isInteger(s.v), '何分何秒と聞いて答えが整数の分');
   });
   return p;
 }
@@ -186,8 +402,15 @@ for(const t of G.ORDER){
   must(SOLVE[t] && BOOK[t], 'ひな形の検算がない: ' + t);
   try {
     const p = checkOne(t, 0);
-    must(same(SOLVE[t](p.g), BOOK[t]), `原本の数で解答冊子と合わない ${JSON.stringify(SOLVE[t](p.g))}`);
+    must(same(SOLVE[t](p.g, p), BOOK[t]), `原本の数で解答冊子と合わない ${JSON.stringify(SOLVE[t](p.g, p))}`);
     must(same(p.subs.map(s => s.v), BOOK[t]), '原本の数で std_gen の答えが冊子と合わない');
+    if(G.TPL[t].book2){
+      must(BOOK2[t], '2つ目の原本の答えがない: ' + t);
+      const q = G.TPL[t].build(G.TPL[t].book2);
+      must(q, '2つ目の原本の数で作れない');
+      must(same(SOLVE[t](G.TPL[t].book2, q), BOOK2[t]), `2つ目の原本の数で冊子と合わない ${JSON.stringify(SOLVE[t](G.TPL[t].book2, q))}`);
+      must(same(q.subs.map(s => s.v), BOOK2[t]), '2つ目の原本の数で std_gen の答えが冊子と合わない');
+    }
   } catch(e){ console.log(`✗ ${t} 原本: ${e.message}`); bad++; }
   const seen = new Set();
   for(let s = 1; s <= n; s++){
@@ -197,4 +420,4 @@ for(const t of G.ORDER){
   console.log(`${t}　${G.TPL[t].name}：${n}問 OK（ちがう数 ${seen.size}通り）`);
 }
 if(bad){ console.log(`検算で ${bad} 件まちがい`); process.exit(1); }
-console.log(`検算OK：原本${G.ORDER.length}問が解答冊子と一致・数値替え${cnt}問`);
+console.log(`検算OK：原本${G.ORDER.length + G.ORDER.filter(t => G.TPL[t].book2).length}問が解答冊子と一致・数値替え${cnt}問`);

@@ -88,6 +88,8 @@ table.st td.src{color:var(--sub);font-size:11px}
 .fr .nu{border-bottom:.25mm solid currentColor;padding:0 .15em}
 .fr .de{padding:0 .15em}
 .alt{font-size:.85em}
+.fig{float:right;margin:0 0 1mm 3mm}
+.fig svg{display:block}
 .empty{border:none}
 
 @page{size:A4;margin:10mm}
@@ -110,7 +112,7 @@ table.st td.src{color:var(--sub);font-size:11px}
   </p>
 
   <table class="st" id="status"></table>
-  <p class="note">●＝つづけて○だった回数（3つで完成）。原本の重い問題（旅人算と比の確認2・周回の確認3(4)）は、ここの問題が完成してから足します。</p>
+  <p class="note">●＝つづけて○だった回数（3つで完成）。原本の重い問題（旅人算と比の確認2・周回の確認3(4)・往復の確認2と3・速さと比の確認2・通過算の確認4と5・流水算の確認2と4・動く歩道の確認3と4(2)）は、ここの問題が完成してから足します。</p>
 
   <div class="row" style="margin-top:10px"><span class="lbl">新しい問題</span>
     <button class="chip" data-nw="0">0問（解き直しだけ）</button>
@@ -232,7 +234,7 @@ function cellHtml(p, i, it){
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
   return `<div class="cell${p.subs.length > 2 ? ' big' : ''}">
     <div class="top"><span class="qn">問${i + 1}</span>${tag}<span class="tg">${SG.SECS[def.sec]}</span></div>
-    <div class="lq">${p.lead}</div>
+    <div class="lq">${p.fig ? `<div class="fig">${p.fig}</div>` : ''}${p.lead}</div>
     <div class="subs">${p.subs.map((s, j) => `<div class="sq">${p.subs.length > 1 ? `<span class="sn">(${j + 1})</span>` : ''}<span class="st">${s.q}</span><span class="mk"></span></div>`).join('')}</div>
     <div class="work">${steps}</div>
     <div class="abar">${ab}</div>
