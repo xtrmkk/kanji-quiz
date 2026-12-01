@@ -4774,7 +4774,7 @@ TPL.fg2 = {
   book: { n: 5, tiles: 181 }, pick: r => { const m = ri(r, 7, 20); return { n: ri(r, 4, 12), tiles: m * m + (m - 1) ** 2 }; },
   build({ n, tiles }){
     let m = 1; while(m * m + (m - 1) ** 2 < tiles) m++; if(m * m + (m - 1) ** 2 !== tiles) return null;
-    return { lead: '1辺1マス、3マス、5マス、…の正方形を順に作り、左上から1マスおきにタイルを置きます。1番目は1枚、2番目は5枚、3番目は13枚です。図は1〜3番目を表します。', fig: [1, 2, 3].map(checkerFig).join(''), subs: [nsub(`${n}番目にはタイルを何枚使いますか。`, n * n + (n - 1) ** 2, '枚'), nsub(`${tiles}枚使うのは何番目ですか。`, m, '番目')], steps: [`奇数の行・列に並ぶ${n}×${n}枚と、間の偶数の行・列に並ぶ${n - 1}×${n - 1}枚に分ける → <b>${n * n + (n - 1) ** 2}枚</b>`, `${tiles}＝${m}×${m}＋${m - 1}×${m - 1} → <b>${m}番目</b>`] };
+    return { lead: '1辺1マス、3マス、5マス、…の正方形を順に作り、左上から1マスおきにタイルを置きます。1番目は1枚、2番目は5枚、3番目は13枚です。図は1〜3番目を表します。', fig: '<div style="display:flex;gap:2mm;align-items:flex-end">' + [1, 2, 3].map(checkerFig).join('') + '</div>', subs: [nsub(`${n}番目にはタイルを何枚使いますか。`, n * n + (n - 1) ** 2, '枚'), nsub(`${tiles}枚使うのは何番目ですか。`, m, '番目')], steps: [`奇数の行・列に並ぶ${n}×${n}枚と、間の偶数の行・列に並ぶ${n - 1}×${n - 1}枚に分ける → <b>${n * n + (n - 1) ** 2}枚</b>`, `${tiles}＝${m}×${m}＋${m - 1}×${m - 1} → <b>${m}番目</b>`] };
   },
 };
 TPL.fg3 = {
