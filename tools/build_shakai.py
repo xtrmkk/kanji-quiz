@@ -124,7 +124,7 @@ FIGS = {
   # 近代
   'q488':30,'q504':24,'q505':24,'q508':22,'q509':24,'q515':38,'q524':24,'q530':20,
   # 公民
-  'q601_sanken':30,'q616_gyosei':52,'q643_heritage':52,
+  'q601_sanken':30,'q616_gyosei':52,'q643_heritage':88,
   # 発展知識
   'q661_symbols':18,'q662_map':58,'q663_world_japan':70,'q667_japan':58,
   'q672_aigamo':30,'q677_tokyo23':44,'q680_world':30,
