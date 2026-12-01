@@ -2052,7 +2052,38 @@ function make(t, seed){
   throw new Error('問題を作れなかった: ' + t + ' ' + seed);
 }
 
-const API = { TPL, ORDER, SECS, UNITS, make, mulberry32, Q, val };
+/* ── 用紙の番号 ──
+   SD-（たね5文字）-（問題ごとに2文字：CODEKEYS の何番目か）。例 SD-K3F9Q-0A1C
+   番号だけで、どの端末でも・tools/std_seed.js でも、同じ問題と数値を復元できる。
+   CODEKEYS は「後ろに足すだけ」。並べかえ・削除をすると、前に刷った番号の意味が変わる。 */
+const CODEKEYS = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
+  'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
+  'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
+  'ns1', 'ns2', 'ns3', 'ns4', 'ns5',
+  'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4',
+  'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4'];
+const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
+function encodeCode(seed, ts){
+  let s = ''; for(let i = 0, x = seed; i < 5; i++){ s = C32[x & 31] + s; x >>>= 5; }
+  const body = ts.map(t => { const k = CODEKEYS.indexOf(t); if(k < 0) throw new Error('番号にできない: ' + t); return C32[k >> 5] + C32[k & 31]; }).join('');
+  return `SD-${s}-${body}`;
+}
+// 番号 → { seed, items:[{t, s}] }（読めなければ null）
+function decodeCode(code){
+  const m = /^SD-([0-9A-Z]{5})-([0-9A-Z]{2,})$/.exec(String(code).trim().toUpperCase().replace(/[IL]/g, '1').replace(/O/g, '0').replace(/U/g, 'V'));
+  if(!m || m[2].length % 2) return null;
+  let seed = 0; for(const ch of m[1]){ const v = C32.indexOf(ch); if(v < 0) return null; seed = seed * 32 + v; }
+  const items = [];
+  for(let i = 0; i < m[2].length; i += 2){
+    const a = C32.indexOf(m[2][i]), b = C32.indexOf(m[2][i + 1]), t = CODEKEYS[a * 32 + b];
+    if(a < 0 || b < 0 || !t || !TPL[t]) return null;
+    items.push({ t, s: itemSeed(seed, i / 2) });
+  }
+  return { seed, items, code: `SD-${m[1]}-${m[2]}` };
+}
+
+const API = { TPL, ORDER, SECS, UNITS, CODEKEYS, itemSeed, encodeCode, decodeCode, make, mulberry32, Q, val };
 if(typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.SG = API;
 })(this);

@@ -39,6 +39,13 @@ table.st td.src{color:var(--sub);font-size:11px}
 .htag.pend{color:#b45309;background:#fef3c7}
 .htag.no{color:#6b7280;background:#f3f4f6}
 .dots{letter-spacing:2px;font-size:13px;color:#c2410c}
+.card2{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0}
+.flabel{font-size:12px;font-weight:700;color:#444;min-width:5em}
+.ftag{border:1px solid var(--line);background:#f7f7fb;border-radius:99px;padding:5px 11px;font-size:12px;cursor:pointer}
+.ftag.on{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.ftag.grp{font-weight:700}
+.tg.ex{color:#9a3412;border-color:#fdba74;background:#fff7ed}
 .hlist{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:260px;overflow:auto}
 .hrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:7px 10px;font-size:12.5px;cursor:pointer;text-align:left}
 .hrow.on{border-color:var(--main);background:#fff7ed}
@@ -60,7 +67,7 @@ table.st td.src{color:var(--sub);font-size:11px}
 .ph .tt{font-size:16px;font-weight:800;white-space:nowrap}
 .ph .dt{font-size:17px;font-weight:800;margin-left:6px;white-space:nowrap}
 .ph .rt{margin-left:auto;text-align:right;font-size:11px;line-height:1.7;white-space:nowrap}
-.ph .cd{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;letter-spacing:.06em}
+.ph .cd{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
 .ph .nmf{display:inline-block;width:28mm;border-bottom:.3mm solid #333;margin-left:2mm}
 .ph .sc{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
 .cells{flex:1;min-height:0;display:flex;flex-direction:column;gap:3mm;margin-top:3mm}
@@ -108,22 +115,29 @@ table.st td.src{color:var(--sub);font-size:11px}
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
     「上位校への算数STANDARD」の速さと割合と比から、<b>必ず解けるようにしたい問題</b>（必修例題と、例題と同じ型の確認問題）を、<b>数値を毎回かえて</b>出します。
-    量より質：新しい問題は1日1問。最初に解いたあと、<b>翌日・3日後・1週間後</b>の3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。毎回数値が変わります）。
+    最初に解いたあと、<b>翌日・3日後・1週間後</b>の3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。毎回数値が変わります）。
+    用紙は「今日の解き直し → 新しい問題 → 予定前の練習」の順に、選んだ範囲から選んだ数だけ出します。
   </p>
 
-  <table class="st" id="status"></table>
-  <p class="note">●＝つづけて○だった回数（3つで完成）。原本の重い問題（旅人算と比の確認2・周回の確認3(4)・往復の確認2と3・速さと比の確認2・通過算の確認4と5・流水算の確認2と4・動く歩道の確認3と4(2)、倍数算の確認2、相当算の確認3、マルイチ算の例3と確認3（年令）、正比例・反比例の確認1と3）は、ここの問題が完成してから足します。</p>
 
-  <div class="row" style="margin-top:10px"><span class="lbl">新しい問題の単元</span>
-    <button class="chip" data-unit="mix">交互に</button>
-    <button class="chip" data-unit="hayasa">速さだけ</button>
-    <button class="chip" data-unit="wariai">割合と比だけ</button>
+
+  <div class="card2"><div class="lbl" style="margin-bottom:6px">出題範囲</div><div id="tags"></div>
+    <p class="note" id="pool"></p></div>
+  <div class="row"><span class="lbl">問題数</span>
+    <button class="chip" data-n="2">2問（1枚）</button>
+    <button class="chip" data-n="4">4問（2枚）</button>
+    <button class="chip" data-n="6">6問</button>
+    <button class="chip" data-n="8">8問</button>
+    <button class="chip" data-n="10">10問</button>
   </div>
-  <div class="row"><span class="lbl">新しい問題</span>
-    <button class="chip" data-nw="0">0問（解き直しだけ）</button>
+  <div class="row"><span class="lbl">新しい問題の上限</span>
+    <button class="chip" data-nw="0">入れない</button>
     <button class="chip" data-nw="1">1問</button>
     <button class="chip" data-nw="2">2問</button>
+    <button class="chip" data-nw="3">3問</button>
+    <button class="chip" data-nw="99">制限なし</button>
   </div>
+  <p class="note">選んだ範囲に「今日の解き直し」が問題数より多くあるときは、予定日の早いものから出します（残りは次の日に）。新しい問題は上限まで。それでも問題数に足りない分は、予定前の練習で埋めます（それもなければ、用紙の問題数が少なくなります）。予定前の練習は、○なら予定は変わらず、✗・△なら翌日から解き直しになります。新しい問題は、速さと割合と比が交互になるように（割合と比は弱点の食塩水から）出します。</p>
   <div class="row" style="margin-top:12px">
     <button class="btn main" id="bMake">今日の用紙を作る</button>
     <button class="btn" id="bAns">解答を表示</button>
@@ -137,6 +151,12 @@ table.st td.src{color:var(--sub);font-size:11px}
     <input type="text" id="code" placeholder="SD-XXXXX">
     <button class="btn" id="bCode">このテストを出す</button>
   </div>
+
+  <details id="prog">
+    <summary id="progSum">進みぐあい</summary>
+  <table class="st" id="status"></table>
+    <p class="note">●＝つづけて○だった回数（3つで完成）。原本の重い問題（旅人算と比の確認2・周回の確認3(4)・往復の確認2と3・速さと比の確認2・通過算の確認4と5・流水算の確認2と4・動く歩道の確認3と4(2)、倍数算の確認2、相当算の確認3、マルイチ算の例3と確認3（年令）、正比例・反比例の確認1と3）は、ここの問題が完成してから足します。</p>
+  </details>
 
   <details id="grade" open>
     <summary>採点する（小問ごとに ○→✗→△ とタップ。タップするたびに保存）</summary>
@@ -2212,7 +2232,38 @@ function make(t, seed){
   throw new Error('問題を作れなかった: ' + t + ' ' + seed);
 }
 
-const API = { TPL, ORDER, SECS, UNITS, make, mulberry32, Q, val };
+/* ── 用紙の番号 ──
+   SD-（たね5文字）-（問題ごとに2文字：CODEKEYS の何番目か）。例 SD-K3F9Q-0A1C
+   番号だけで、どの端末でも・tools/std_seed.js でも、同じ問題と数値を復元できる。
+   CODEKEYS は「後ろに足すだけ」。並べかえ・削除をすると、前に刷った番号の意味が変わる。 */
+const CODEKEYS = ['tr1', 'tr3', 'tr5', 'tr2', 'tr4', 'tr6', 'sh1', 'sh5', 'sh2', 'sh3', 'sh4',
+  'ou1', 'ou2', 'ou3', 'hr1', 'hr2', 'hr3', 'hr4', 'ck1', 'ck2', 'ck4', 'ck3',
+  'tu1', 'tu2', 'tu3', 'tu4', 'ry1', 'ry2', 'ry3', 'ug1', 'ug2', 'ug3', 'ug4',
+  'ns1', 'ns2', 'ns3', 'ns4', 'ns5',
+  'bs1', 'bs3', 'bs4', 'bs2', 'bs5', 'st1', 'st2', 'st3', 'st4', 'mi1', 'mi2', 'pr1', 'pr2', 'pr3', 'pr4',
+  'bb1', 'bb2', 'bb3', 'bb4', 'sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6', 'nt1', 'nt2', 'nt3', 'nt4'];
+const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
+function encodeCode(seed, ts){
+  let s = ''; for(let i = 0, x = seed; i < 5; i++){ s = C32[x & 31] + s; x >>>= 5; }
+  const body = ts.map(t => { const k = CODEKEYS.indexOf(t); if(k < 0) throw new Error('番号にできない: ' + t); return C32[k >> 5] + C32[k & 31]; }).join('');
+  return `SD-${s}-${body}`;
+}
+// 番号 → { seed, items:[{t, s}] }（読めなければ null）
+function decodeCode(code){
+  const m = /^SD-([0-9A-Z]{5})-([0-9A-Z]{2,})$/.exec(String(code).trim().toUpperCase().replace(/[IL]/g, '1').replace(/O/g, '0').replace(/U/g, 'V'));
+  if(!m || m[2].length % 2) return null;
+  let seed = 0; for(const ch of m[1]){ const v = C32.indexOf(ch); if(v < 0) return null; seed = seed * 32 + v; }
+  const items = [];
+  for(let i = 0; i < m[2].length; i += 2){
+    const a = C32.indexOf(m[2][i]), b = C32.indexOf(m[2][i + 1]), t = CODEKEYS[a * 32 + b];
+    if(a < 0 || b < 0 || !t || !TPL[t]) return null;
+    items.push({ t, s: itemSeed(seed, i / 2) });
+  }
+  return { seed, items, code: `SD-${m[1]}-${m[2]}` };
+}
+
+const API = { TPL, ORDER, SECS, UNITS, CODEKEYS, itemSeed, encodeCode, decodeCode, make, mulberry32, Q, val };
 if(typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.SG = API;
 })(this);
@@ -2225,7 +2276,7 @@ const STEPS = [1, 3, 7];          // 最初に解いてから：翌日 → 3日�
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const MARK = { o: '○', x: '✗', t: '△' };
 
-let opt = { nw: 1, unit: 'mix' };
+let opt = { nw: 2, n: 4, sel: ['all'] };
 const UNIT_OF = {}; for(const u of SG.UNITS) for(const sc of u.secs) UNIT_OF[sc] = u.key;
 const unitOf = t => UNIT_OF[SG.TPL[t].sec];
 let CUR = null, ansShown = false, gradeSel = null;
@@ -2233,7 +2284,7 @@ let CUR = null, ansShown = false, gradeSel = null;
 /* ── 保存 ── */
 function load(){ try { const h = JSON.parse(localStorage.getItem(KEY) || 'null'); if(h && Array.isArray(h.tests)) return h; } catch(e){} return { tests: [] }; }
 function save(h){ try { localStorage.setItem(KEY, JSON.stringify(h)); } catch(e){ say('この端末に保存できませんでした（プライベートモードなど）。'); } }
-function loadOpt(){ try { const o = JSON.parse(localStorage.getItem(OKEY) || 'null'); if(o && o.nw !== undefined) opt = Object.assign(opt, o); } catch(e){} }
+function loadOpt(){ try { const o = JSON.parse(localStorage.getItem(OKEY) || 'null'); if(o && o.nw !== undefined) opt = Object.assign(opt, { nw: o.nw }, o.n ? { n: o.n } : {}, Array.isArray(o.sel) && o.sel.length ? { sel: o.sel } : {}); } catch(e){} }
 function saveOpt(){ try { localStorage.setItem(OKEY, JSON.stringify(opt)); } catch(e){} }
 
 function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -2256,6 +2307,8 @@ function states(){
       s.last = ok ? 'o' : 'x';
       if(!s.started){ s.started = true; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); return; }
       if(s.done) return;
+      // 予定前の練習：○なら予定は変えない、✗・△なら翌日から
+      if(it.k === 'ex'){ if(!ok){ s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
       if(ok){ s.streak++; if(s.streak >= STEPS.length){ s.done = true; s.due = null; } else s.due = addDays(T.gd, STEPS[s.streak]); }
       else { s.streak = 0; s.due = addDays(T.gd, STEPS[0]); }
     });
@@ -2266,29 +2319,41 @@ function states(){
 
 /* ── 今日の用紙 ── */
 function rnd32(){ try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch(e){ return Math.floor(Math.random() * 4294967296); } }
-function codeOf(seed){ let s = ''; for(let i = 0; i < 5; i++){ s = C32[seed & 31] + s; seed >>>= 5; } return 'SD-' + s; }
-function itemSeed(seed, i){ return ((Math.imul(seed ^ 0x5bd1e995, 31) + Math.imul(i + 1, 0x9E3779B1)) >>> 0) || 1; }
-function buildTest(){
-  const S = states(), t0 = today();
-  const rev = SG.ORDER.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; })
-    .sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);
-  // 新しい問題：選んだ単元から原本の順に。「交互に」は、出した数の少ない単元から
-  const left = SG.ORDER.filter(t => !S[t].started && !S[t].pend && (opt.unit === 'mix' || unitOf(t) === opt.unit));
-  const fresh = [], used = {};
+// 選んだ範囲の節
+function activeSecs(){
+  const out = new Set(), sel = new Set(opt.sel);
+  for(const u of SG.UNITS) for(const sc of u.secs) if(sel.has('all') || sel.has(u.key) || sel.has(sc)) out.add(sc);
+  return out;
+}
+function poolInfo(){
+  const S = states(), t0 = today(), secs = activeSecs(), ts = SG.ORDER.filter(t => secs.has(SG.TPL[t].sec));
+  const byDue = (a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0;
+  return { S, t0, ts,
+    rev: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; }).sort(byDue),
+    fresh: ts.filter(t => !S[t].started && !S[t].pend),
+    early: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due > t0; }).sort(byDue) };
+}
+// 新しい問題を、単元が交互になるように（出した数の少ない単元から、原本の順に）
+function pickFresh(left, n, S){
+  const out = [], used = {};
   for(const u of SG.UNITS) used[u.key] = SG.ORDER.filter(t => unitOf(t) === u.key && (S[t].started || S[t].pend)).length;
-  while(fresh.length < opt.nw && left.length){
-    let i = 0;
-    if(opt.unit === 'mix'){
-      const units = SG.UNITS.map(u => u.key).filter(k => left.some(t => unitOf(t) === k));
-      const k = units.sort((a, b) => used[a] - used[b])[0];
-      i = left.findIndex(t => unitOf(t) === k);
-    }
-    const t = left.splice(i, 1)[0]; fresh.push(t); used[unitOf(t)]++;
+  left = left.slice();
+  while(out.length < n && left.length){
+    const units = SG.UNITS.map(u => u.key).filter(k => left.some(t => unitOf(t) === k));
+    const k = units.sort((a, b) => used[a] - used[b])[0], i = left.findIndex(t => unitOf(t) === k);
+    const t = left.splice(i, 1)[0]; out.push(t); used[unitOf(t)]++;
   }
+  return out;
+}
+function buildTest(){
+  const P = poolInfo(), N = opt.n, S = P.S;
+  const items = P.rev.slice(0, N).map(t => ({ t, k: 'rv', n: S[t].streak + 1 }));
+  const fr = pickFresh(P.fresh, Math.min(opt.nw, N - items.length), S);
+  items.push(...fr.map(t => ({ t, k: 'nw' })));
+  for(const t of P.early){ if(items.length >= N) break; items.push({ t, k: 'ex' }); }
   const seed = rnd32() & 0x1FFFFFF;
-  const items = [...rev.map(t => ({ t, k: 'rv', n: S[t].streak + 1 })), ...fresh.map(t => ({ t, k: 'nw' }))];
-  items.forEach((it, i) => it.s = itemSeed(seed, i));
-  return { code: codeOf(seed), d: t0, items };
+  items.forEach((it, i) => it.s = SG.itemSeed(seed, i));
+  return { code: items.length ? SG.encodeCode(seed, items.map(x => x.t)) : '', d: P.t0, items };
 }
 
 /* ── 用紙 ── */
@@ -2306,7 +2371,7 @@ function sheetHtml(T){
 }
 function cellHtml(p, i, it){
   const def = SG.TPL[p.t];
-  const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${it.n}回目</span>` : '';
+  const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${it.n}回目</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : '';
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
   return `<div class="cell${p.subs.length > 2 ? ' big' : ''}">
@@ -2344,9 +2409,28 @@ function drawStatus(){
   }
   const done = SG.ORDER.filter(t => S[t].done).length;
   h = `<tr><td colspan="3"><b>完成 ${done}/${SG.ORDER.length}</b></td></tr>` + h;
+  document.getElementById('progSum').textContent = `進みぐあい（完成 ${done}/${SG.ORDER.length}・今日の解き直し ${SG.ORDER.filter(t => S[t].started && !S[t].done && !S[t].pend && S[t].due <= t0).length}）`;
   document.getElementById('status').innerHTML = h;
   document.querySelectorAll('[data-nw]').forEach(b => b.classList.toggle('on', +b.dataset.nw === opt.nw));
-  document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('on', b.dataset.unit === opt.unit));
+  document.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('on', +b.dataset.n === opt.n));
+  drawTags();
+}
+function drawTags(){
+  const sel = new Set(opt.sel), box = document.getElementById('tags');
+  let h = `<div class="frow"><span class="flabel"></span><button class="ftag grp${sel.has('all') ? ' on' : ''}" data-tag="all">全範囲</button></div>`;
+  for(const u of SG.UNITS){
+    h += `<div class="frow"><span class="flabel">${u.name}</span><button class="ftag grp${sel.has(u.key) ? ' on' : ''}" data-tag="${u.key}">${u.name}すべて</button>`
+      + u.secs.map(sc => `<button class="ftag${sel.has(sc) ? ' on' : ''}" data-tag="${sc}">${SG.SECS[sc]}</button>`).join('') + '</div>';
+  }
+  box.innerHTML = h;
+  const P = poolInfo();
+  document.getElementById('pool').innerHTML = `選んだ範囲：${P.ts.length}種類（今日の解き直し <b>${P.rev.length}</b>・まだ出ていない <b>${P.fresh.length}</b>・予定前の練習ができる ${P.early.length}）`;
+}
+function toggleTag(k){
+  const sel = new Set(opt.sel);
+  if(k === 'all'){ sel.clear(); sel.add('all'); }
+  else { sel.delete('all'); if(sel.has(k)) sel.delete(k); else sel.add(k); if(!sel.size) sel.add('all'); }
+  opt.sel = [...sel]; saveOpt(); drawStatus();
 }
 function syncAns(){ document.getElementById('bAns').textContent = ansShown ? '解答をかくす' : '解答を表示'; }
 function make(){
@@ -2354,10 +2438,11 @@ function make(){
   const nr = CUR.items.filter(x => x.k === 'rv').length, nn = CUR.items.length - nr;
   if(!CUR.items.length){
     const S = states(), pend = SG.ORDER.some(t => S[t].pend);
-    say(pend ? '採点待ちの用紙があります。先に採点してください（解かなかった用紙は「この用紙は解かなかった」で外せます）。' : '今日の解き直しはありません。新しい問題もすべて出しました。');
+    say(pend ? '選んだ範囲には、採点待ちの問題しか残っていません。先に採点してください（解かなかった用紙は「この用紙は解かなかった」で外せます）。' : '選んだ範囲の問題は、すべて完成しています。範囲を広げてください。');
     return;
   }
-  say(`今日の用紙：解き直し ${nr}問・新しい問題 ${nn}問。`);
+  const ne = CUR.items.filter(x => x.k === 'ex').length;
+  say(`今日の用紙：解き直し ${nr}問・新しい問題 ${nn - ne}問${ne ? `・予定前の練習 ${ne}問` : ''}。` + (CUR.items.length < opt.n ? `（${opt.n}問にとどきませんでした。今日の解き直しと予定前の練習が少ないためです。もっと出したいときは「新しい問題の上限」を上げるか、範囲を広げてください）` : ''));
 }
 function printNow(){
   if(!CUR) make();
@@ -2378,8 +2463,13 @@ function showTest(t, ans){
 function useCode(){
   const c = document.getElementById('code').value.trim().toUpperCase().replace(/\s/g, '').replace(/^(SD)?-?/, 'SD-');
   const t = load().tests.find(x => x.code === c);
-  if(!t){ say(`${c} の記録はこの端末にありません（印刷した端末で開くか、「記録を読みこむ」で入れてください）。`); return; }
-  showTest(t, false);
+  if(t){ showTest(t, false); return; }
+  // 記録がなくても、番号から同じ問題・同じ数値を出せる（記録には残さない）
+  const dc = SG.decodeCode(c);
+  if(!dc){ say(`${c} はこの端末に記録がなく、番号からも読めませんでした（古い形の番号は、印刷した端末でしか出せません）。`); return; }
+  CUR = { code: dc.code, d: today(), items: dc.items.map(x => ({ ...x, k: '' })), old: true };
+  ansShown = false; syncAns(); renderPaper();
+  say(`${dc.code} を番号から出しました（この端末には記録がないので、印刷しても記録に残りません）。`);
 }
 
 /* ── 採点 ── */
@@ -2456,7 +2546,8 @@ function imp(f){
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.nw !== undefined){ opt.nw = +b.dataset.nw; saveOpt(); drawStatus(); }
-  else if(b.dataset.unit){ opt.unit = b.dataset.unit; saveOpt(); drawStatus(); }
+  else if(b.dataset.n){ opt.n = +b.dataset.n; saveOpt(); drawStatus(); }
+  else if(b.dataset.tag){ toggleTag(b.dataset.tag); }
   else if(b.dataset.gi !== undefined) tap(+b.dataset.gi, +b.dataset.gj);
 });
 document.getElementById('bMake').onclick = make;
