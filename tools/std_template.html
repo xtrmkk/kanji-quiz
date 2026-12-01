@@ -72,7 +72,7 @@ table.st td.src{color:var(--sub);font-size:11px}
 .ph .sc{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
 .cells{flex:1;min-height:0;display:flex;flex-direction:column;gap:3mm;margin-top:3mm}
 .cell{flex:1;min-height:0;border:.3mm solid #999;padding:3mm 3.5mm;display:flex;flex-direction:column;overflow:hidden;position:relative}
-.cell.big{flex:1.25}
+.cell.big{flex:1}
 .top{display:flex;align-items:center;gap:6px;margin-bottom:1.5mm}
 .qn{font-size:15px;font-weight:800}
 .tg{font-size:9.5px;color:#555;border:.2mm solid #999;border-radius:2mm;padding:0 1.5mm;white-space:nowrap}
@@ -98,6 +98,13 @@ table.st td.src{color:var(--sub);font-size:11px}
 .alt{font-size:.85em}
 .fig{float:right;margin:0 0 1mm 3mm}
 .fig svg{display:block}
+.at-figs{display:flex;align-items:flex-end;justify-content:center;gap:2mm;max-width:100%}
+.fig:has(.at-figs){float:none;margin:0 0 1mm}
+.cell.added .lq{font-size:12px;line-height:1.55;display:flow-root}
+.cell.added .sq{font-size:12px;line-height:1.5}
+.cell.added .work{font-size:10.5px;line-height:1.45}
+.cell.basefig .abar .ai:last-child .abox{height:26mm;min-width:65mm;font-size:11px}
+.cell.basefig .abox svg{flex:none;margin-right:2mm}
 .empty{border:none}
 .tb{border-collapse:collapse;margin:.4mm 0 .4mm 4mm;font-size:10px;line-height:1.3}
 .tb td,.tb th{border:.2mm solid #d99;padding:0 1.2mm;text-align:center;font-weight:400;white-space:nowrap}
@@ -117,8 +124,8 @@ table.st td.src{color:var(--sub);font-size:11px}
 <div class="panel noprint">
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
-    「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題と、例題と同じ型の確認問題）を、<b>数値を毎回かえて</b>出します。
-    最初に解いたあと、<b>翌日・3日後・1週間後</b>の3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。毎回数値が変わります）。
+    「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題・確認問題）を出します。<b>216種類は数値替え、図の構成が条件の6種類は原本の数</b>です。
+    最初に解いたあと、<b>翌日・3日後・1週間後</b>の3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。
     用紙は「今日の解き直し → 新しい問題 → 予定前の練習」の順に、選んだ範囲から選んだ数だけ出します。
   </p>
 
@@ -158,7 +165,7 @@ table.st td.src{color:var(--sub);font-size:11px}
   <details id="prog">
     <summary id="progSum">進みぐあい</summary>
   <table class="st" id="status"></table>
-    <p class="note">●＝つづけて○だった回数（3つで完成）。原本の重い問題（約数の確認1（数値替えの変化が少ない）、N進数の確認1（図の塗り分け）、図形と規則の確認2（正八角形の並び）と確認3（三角形内のタイル）、旅人算と比の確認2・周回の確認3(4)・往復の確認2と3・速さと比の確認2・通過算の確認4と5・流水算の確認2と4・動く歩道の確認3と4(2)、倍数算の確認2、相当算の確認3、マルイチ算の例3と確認3（年令）、正比例・反比例の確認1と3、和差算・分配算の確認3（清算の条件が4つ）、つるかめ算③の確認3（4種類の硬貨）、消去算の確認2（図の面積）、順列①の例2と確認2・3（図のぬり分け）、和分解の確認4（果物を皿に分ける）、道順の例2と確認2（立体の最短の道順）、図形と場合の数の例2（正方形と辺の真ん中の点）と確認2（でこぼこの形の長方形））は、ここの問題が完成してから足します。</p>
+    <p class="note">●＝つづけて○だった回数（3つで完成）。必修例題・確認問題の保留分も収録しています。「原本の数」の印がある種類は図や条件が決まっているため、解き直しでも同じ数で出ます。それ以外は数値を替えます。</p>
   </details>
 
   <details id="grade" open>
@@ -288,7 +295,7 @@ function cellHtml(p, i, it){
   const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${it.n}回目</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : '';
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
-  return `<div class="cell${p.subs.length > 2 ? ' big' : ''}">
+  return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}">
     <div class="top"><span class="qn">問${i + 1}</span>${tag}<span class="tg">${SG.SECS[def.sec]}</span></div>
     <div class="lq">${p.fig ? `<div class="fig">${p.fig}</div>` : ''}${p.lead}</div>
     <div class="subs">${p.subs.map((s, j) => `<div class="sq">${p.subs.length > 1 ? `<span class="sn">(${j + 1})</span>` : ''}<span class="st">${s.q}</span><span class="mk"></span></div>`).join('')}</div>
@@ -296,10 +303,25 @@ function cellHtml(p, i, it){
     <div class="abar">${ab}</div>
   </div>`;
 }
+// 追加した長い問題は、上下半分の枠内で問題・解説・図の大きさを調整する。
+function fitAddedCells(box){
+  box.querySelectorAll('.cell.added').forEach(cell => {
+    const work = cell.querySelector('.work'), lead = cell.querySelector('.lq'), subs = cell.querySelectorAll('.sq');
+    const figs = [...cell.querySelectorAll('.fig svg')].map(svg => ({ svg, w: svg.getBoundingClientRect().width, h: svg.getBoundingClientRect().height }));
+    for(let i = 0; i < 12 && (work.scrollHeight > work.clientHeight + 1 || cell.scrollHeight > cell.clientHeight + 1); i++){
+      const scale = 1 - .025 * (i + 1);
+      lead.style.fontSize = Math.max(10.5, 12 * scale) + 'px';
+      subs.forEach(sub => sub.style.fontSize = Math.max(10.5, 12 * scale) + 'px');
+      work.style.fontSize = Math.max(9.5, 10.5 * scale) + 'px';
+      figs.forEach(({svg,w,h}) => { svg.style.width = w * scale + 'px'; svg.style.height = h * scale + 'px'; });
+    }
+    cell.dataset.fits = work.scrollHeight <= work.clientHeight + 1 && cell.scrollHeight <= cell.clientHeight + 1 ? 'yes' : 'no';
+  });
+}
 function renderPaper(){
   const box = document.getElementById('paper');
   if(!CUR){ box.innerHTML = ''; return; }
-  try { box.innerHTML = sheetHtml(CUR); } catch(e){ box.innerHTML = ''; say('問題を作れませんでした：' + e.message); }
+  try { box.innerHTML = sheetHtml(CUR); fitAddedCells(box); if(document.fonts) document.fonts.ready.then(() => fitAddedCells(box)); } catch(e){ box.innerHTML = ''; say('問題を作れませんでした：' + e.message); }
 }
 
 /* ── 操作 ── */
@@ -318,7 +340,7 @@ function drawStatus(){
         : !s.started ? '<span class="htag no">まだ</span>'
         : s.due <= t0 ? '<span class="htag due">今日の解き直し</span>'
         : `<span class="htag go">次は ${md(s.due)}</span>`;
-      h += `<tr><td>${d.name}<div class="src">${d.src}</div></td><td>${s.started && !s.done ? `<span class="dots">${dots}</span>` : ''}</td><td style="text-align:right">${tag}</td></tr>`;
+      h += `<tr><td>${d.name}${d.fixed ? ' <span class="htag no">原本の数</span>' : ''}<div class="src">${d.src}</div></td><td>${s.started && !s.done ? `<span class="dots">${dots}</span>` : ''}</td><td style="text-align:right">${tag}</td></tr>`;
     }
   }
   const done = SG.ORDER.filter(t => S[t].done).length;
