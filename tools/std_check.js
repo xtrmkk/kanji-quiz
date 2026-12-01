@@ -996,11 +996,115 @@ Object.assign(SOLVE, {
   },
 });
 
+// 人を組に割りあてる方法を全部（n人を k 組へ）
+function* assigns(n, k){ for(const w of words([...Array(k).keys()], n)) yield w; }
+// 割りあてを「組の区別なし」の形にする
+const canon = w => { const g = {}; w.forEach((x, i) => { (g[x] = g[x] || []).push(i); }); return Object.values(g).map(a => a.join('.')).sort().join('|'); };
+Object.assign(SOLVE, {
+  ka1({ a, b }){
+    const N = a + b; let a1 = 0, a2 = 0, a3 = 0, a4 = 0;
+    for(const w of assigns(N, 2)){            // 0＝a人部屋、1＝b人部屋
+      const na = w.filter(x => x === 0).length; if(na !== a) continue;
+      a1++; if(w[0] === w[1] && w[1] === w[2]) a2++; if(w[0] !== w[1]) a3++;
+    }
+    for(const w of assigns(N - 2, 2)){ const na = w.filter(x => x === 0).length; if(na <= a && N - 2 - na <= b && na >= 1 && N - 2 - na >= 1) a4++; }
+    return [a1, a2, a3, a4];
+  },
+  ka2({ n, m }){
+    const N = 2 * n; let a1 = 0, a2 = 0;
+    for(const w of assigns(N, 2)){
+      if(w.filter(x => x === 0).length !== n) continue;
+      const ad = w.slice(0, m); if(!ad.includes(0) || !ad.includes(1)) continue;
+      a2++; if(w[0] === 0 && w[1] === 1) a1++;
+    }
+    return [a1, a2];
+  },
+  ka3({ n, N, p, q }){
+    let a1 = 0, a2 = 0; const s3 = new Set(), s4 = new Set();
+    for(const w of assigns(n, 2)){ const c0 = w.filter(x => x === 0).length; if(c0 === n / 2) a1++; if(c0 && c0 < n){ a2++; s3.add(canon(w)); } }
+    for(const w of assigns(N, 3)){ const c = [0, 1, 2].map(k => w.filter(x => x === k).length).sort((x, y) => x - y); const want = [p, p, q].sort((x, y) => x - y); if(c.join() === want.join()) s4.add(canon(w)); }
+    return [a1, a2, s3.size, s4.size];
+  },
+  ka4({ n, s }){
+    const s1 = new Set(); let a2 = 0; const s3 = new Set();
+    for(const w of assigns(n, 2)) if(w.includes(0) && w.includes(1)) s1.add(canon(w));
+    for(const w of assigns(n, 3)) if(w.includes(0) && w.includes(1) && w.includes(2)) a2++;
+    for(const w of assigns(3 * s, 3)) if([0, 1, 2].every(k => w.filter(x => x === k).length === s)) s3.add(canon(w));
+    return [s1.size, a2, s3.size];
+  },
+  ka5({ T, S }){
+    const N = T + S, c = N / 2; let a1 = 0, a2 = 0, a3 = 0;
+    for(const w of assigns(T, 2)) if(w.includes(0) && w.includes(1) && w.filter(x => x === 0).length <= c && w.filter(x => x === 1).length <= c) a1++;
+    // 人 0..T-1 が先生
+    const okBoat = (w, k) => { const on = w.map((x, i) => x === k ? i : -1).filter(i => i >= 0); return on.length === 0 || on.some(i => i < T); };
+    for(const w of assigns(N, 2)){
+      const n0 = w.filter(x => x === 0).length, n1 = N - n0;
+      if(n0 <= c && n1 <= c && okBoat(w, 0) && okBoat(w, 1)) a2++;
+      if(n0 >= 1 && n1 >= 1 && n0 <= c && n1 <= c + 1 && okBoat(w, 0) && okBoat(w, 1)) a3++;
+    }
+    return [a1, a2, a3];
+  },
+  kb1({ A, B, C }){ const s = new Set(); for(let a = 1; a <= A; a++) for(let b = 1; b <= B; b++) for(let c = 1; c <= C; c++) s.add(100 * a + 50 * b + 10 * c); return [s.size]; },
+  kb2({ o, x, y, z, w }){
+    const s = new Set();
+    for(let i = 0; i <= o; i++) for(let j = 0; j <= x; j++) for(let k = 0; k <= y; k++) for(let l = 0; l <= z; l++) for(let m = 0; m <= w; m++){ const t = i + 5 * j + 10 * k + 50 * l + 100 * m; if(t) s.add(t); }
+    return [s.size];
+  },
+  kb3({ T, N }){
+    const hits = []; for(let a = 1; a <= N; a++) for(let b = 1; a + b < N; b++){ const c = N - a - b; if(5 * a + 10 * b + 50 * c === T) hits.push([a, b, c]); }
+    const [a, b, c] = one(hits, '枚数が1つに決まらない'), s = new Set();
+    for(let i = 0; i <= a; i++) for(let j = 0; j <= b; j++) for(let k = 0; k <= c; k++){ const t = 5 * i + 10 * j + 50 * k; if(t) s.add(t); }
+    return [[a, b, c], s.size];
+  },
+  kb4({ n, k }){
+    // 0グー 1チョキ 2パー。x が y に勝つ：(x+1)%3===y
+    let ai = 0, kw = 0, w2 = 0;
+    for(const h of words([0, 1, 2], n)){
+      const kinds = new Set(h);
+      if(kinds.size !== 2){ ai++; continue; }
+      const [x, y] = [...kinds], win = (x + 1) % 3 === y ? x : y, nw = h.filter(v => v === win).length;
+      if(nw === k) kw++; if(nw === 2) w2++;
+    }
+    let d2 = 0; for(const h of words([0, 1, 2], 2)) if(h[0] !== h[1]) d2++;
+    return [ai, kw, w2 * d2];
+  },
+  wd1({ f, N, p, M, q }){
+    let pl = 0; for(let x = 1; x <= N; x++) for(let y = x; x + y < N; y++) if(N - x - y >= y) pl++;
+    const a1 = countIf(words([...Array(N).keys()].map(v => v + 1), p), t => t.reduce((s, v) => s + v, 0) === N);
+    const a2 = countIf(words([...Array(M + 1).keys()], q), t => t.reduce((s, v) => s + v, 0) === M);
+    return f ? [a1, a2] : [pl, a1, a2];
+  },
+  wd3({ B, s }){
+    const A = 3 * s - B; let n = 0;
+    for(let x = 0; x <= s; x++) for(let y = 0; y <= s; y++){ const z = B - x - y; if(z < 0 || z > s) continue; if((s - x) + (s - y) + (s - z) === A) n++; }
+    return [n];
+  },
+  wd5({ m, x, S }){
+    // 状態＝それぞれの数字が何枚表になったか（どれも2枚まで）。そこまでの順番の数を数える
+    const memo = new Map();
+    const f = c => { const key = c.join(); if(memo.has(key)) return memo.get(key); let v = c.every(y => !y) ? 1 : 0; c.forEach((y, i) => { if(y) { const d = c.slice(); d[i]--; v += f(d); } }); memo.set(key, v); return v; };
+    let best = 0, cnt = 0;
+    for(const c of words([0, 1, 2], m)){
+      const base = c.reduce((s, y, i) => s + y * (i + 1), 0);
+      c.forEach((y, i) => { if(y === 2) best = Math.max(best, base + i + 1); });
+      if(c[x - 1] === 2 && base + x === S) cnt += f(c);
+    }
+    return [best, cnt];
+  },
+  wd6({ r, S }){
+    let mx = 0, a2 = 0, a3 = 0;
+    const go = seq => { for(let d = 1; d <= 6; d++){ const s = [...seq, d]; if(seq.includes(d)){ mx = Math.max(mx, s.length); const t = s.reduce((a, b) => a + b, 0); if(t === S){ a3++; if(s.length === r) a2++; } } else go(s); } };
+    go([]);
+    return [mx, a2, a3];
+  },
+});
+
 // 解答冊子の答え（原本の数のとき）。時間は分（sh3 の(1)・sh4・ou2 の(2)・ug3 は秒、時計は0時からの分）
 // ＊印は、冊子の問題では聞いていないので解説の数から出したもの
 const BOOK2 = {
   // 場合の数
   jb1: [21, 2520], jb4: [42], jb6: [10, 86], cr3: [27, 12, 11],
+  kb1: [24], kb2: [63], kb4: [39, 12, 108], wd1: [10, 286], wd3: [15],
   // 和と差
   wa1: [[18, 540, 83, 98, 10]], ta1: [[9, 13, 8]], tb1: [20], tb2: [26], tb3: [16], tc1: [[6, 13, 20]], tc2: [35], tc3: [[12, 13, 15]], tc4: [7],
   sd1: [500], sd3: [6], sd4: [2880], sd5: [[110, 130, 170]], se1: [221], se2: [[27, 25, 6]], hi1: [80, 300], sx1: [51], sx2: [30, 7],
@@ -1012,6 +1116,8 @@ const BOOK = {
   // 場合の数
   ja1: [120, 24, 48, 12], ja2: [48, 120, 24], jb1: [210, 60060], jb3: [69300, 10], jb4: [15, 9], jb5: [6, 21, 9], jb6: [11, 85],
   cr2: [48, 12990, 30, 13, 15], cr1: [100, 231, 36, 26, 16], cr3: [59, 22, 304],
+  ka1: [126, 21, 70, 91], ka3: [6, 14, 7, 70], ka2: [6, 18], ka4: [31, 540, 15], ka5: [14, 68, 120],
+  kb1: [15], kb2: [41], kb4: [9, 9, 54], kb3: [[6, 1, 3], 35], wd1: [8, 36, 45], wd3: [10], wd5: [35, 1860], wd6: [7, 18, 25],
   // 和と差
   wa1: [[66, 78, 12, 432]], wa2: [750, 260], wa3: [[510, 210, 440]],
   ta1: [8, 13], ta4: [[27, 23]], ta2: [25, 5, 10], ta3: [13, 71, 6],
