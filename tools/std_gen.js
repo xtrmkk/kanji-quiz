@@ -3801,8 +3801,9 @@ TPL.rd1 = {
       ],
       steps: [
         `(1) 右へ${W}回、下へ${H}回の合わせて${W + H}回のうち、下へ進む${H}回を選ぶ → ${cT(W + H, H)}＝<b>${a1}通り</b>`,
-        `(2) それぞれの点に、そこまでの道順の数を書きこむ（左の数＋上の数＋左上の数）${ptTbl(w2, W, H)}→ <b>${a2}通り</b>`,
-        `(3) PとQには0を書いて同じように書きこむ${ptTbl(w3, W, H, bad)}→ <b>${a3}通り</b>`,
+        `(2) それぞれの点に、そこまでの道順の数を書きこむ（左の数＋上の数＋左上の数）。(3) はPとQに0を書いて（×）同じように書きこむ`,
+        `<span style="display:inline-flex;gap:5mm;align-items:center">(2)${ptTbl(w2, W, H)}(3)${ptTbl(w3, W, H, bad)}</span>`,
+        `Bの数を読む → (2) <b>${a2}通り</b>　(3) <b>${a3}通り</b>`,
       ],
     };
   },
@@ -3827,7 +3828,7 @@ function net2Ways(W, H, T){
   }
   return out;
 }
-const mvH = o => [o.a && `→${o.a}`, o.b && `↓${o.b}`, o.c && `↘${o.c}`, o.d && `⇘${o.d}`].filter(Boolean).join(' ');
+const mvH = o => [o.a && `右${o.a}`, o.b && `下${o.b}`, o.c && `短${o.c}`, o.d && `長${o.d}`].filter(Boolean).join(' ');
 TPL.rd2 = {
   sec: 'mc', src: '道順 確認問題1', name: 'ななめ2種類の道（かかる秒数）', skill: ['場合分け', '組み合わせ'],
   book: { W: 4, H: 2 },
@@ -3836,14 +3837,14 @@ TPL.rd2 = {
     const Ts = [W + H, W + H - 1, W + H - 2], R = Ts.map(T => net2Ways(W, H, T)), A = R.map(r => r.reduce((s, o) => s + o.n, 0));
     if(A.some(x => !x) || R.flat().length > 9) return null;
     return {
-      lead: `右の図のように、○を道で結びました。AからBまで、次の決まりで進みます。進めるのは右、下、右ななめ下（短いななめ↘と、2つ右へ1つ下の長いななめ⇘の2種類）だけで、向きを変えられるのは○のところだけです。となりあう○の間は、どの道を通っても1秒かかります。`,
+      lead: `右の図のように、○を道で結びました。AからBまで、次の決まりで進みます。進めるのは右、下、右ななめ下（1つ右へ1つ下の短いななめと、2つ右へ1つ下の長いななめの2種類）だけで、向きを変えられるのは○のところだけです。となりあう○の間は、どの道を通っても1秒かかります。`,
       fig: net2Svg(W, H),
       subs: Ts.map((T, i) => ({ q: `AからBまで${T}秒かかる道の選び方は何通りありますか。`, a: tsu(A[i]), v: A[i] })),
       steps: [
-        `右へ${W}つ、下へ${H}つ進む。→は右1、↓は下1、↘は右1と下1、⇘は右2と下1。使う道の数が秒数`,
+        `右へ${W}つ、下へ${H}つ進む。右・下の道、短いななめ（右1と下1）、長いななめ（右2と下1）を何本ずつ使うかで分ける。使う道の数が秒数`,
       ].concat(Ts.map((T, i) => `(${i + 1}) ${T}秒：${R[i].map(o => `(${mvH(o)})→${o.n}`).join('、')} → <b>${A[i]}通り</b>`), [
         (() => { const o = R[1].find(o => [o.a, o.b, o.c, o.d].filter(x => x).length >= 2) || R[1][0], T = Ts[1], ks = [o.b, o.c, o.d].filter(x => x); let rest = T; const fs = ks.map(k => { const v = nCr(rest, k); rest -= k; return v; });
-          return `並べ方は同じ記号をふくむ並べ方で数える。例：(${mvH(o)})は、${T}本の道のうち${[o.b && '↓', o.c && '↘', o.d && '⇘'].filter(Boolean).join('・')}の場所を順に選ぶ → ${fs.join('×')}＝${o.n}通り`; })(),
+          return `並べ方は同じ記号をふくむ並べ方で数える。例：(${mvH(o)})は、${T}本の道のうち${[o.b && '下', o.c && '短', o.d && '長'].filter(Boolean).join('・')}の場所を順に選ぶ → ${fs.join('×')}＝${o.n}通り`; })(),
       ]),
     };
   },
