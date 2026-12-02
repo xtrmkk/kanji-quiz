@@ -18,6 +18,7 @@
        3. 復習日が来た問題の残り
        4. まだ復習日の来ていない問題（予定日の近い順）・採点待ちの問題 … 画面に注意を出す
      できたテストの並びはランダム（番号順の指定ならテンプレート側が並べ直す）。
+   ・採点の欄で選んだ用紙を「この用紙の解答を見る」で解答つきのまま出せる（答え合わせ用）。
    ・採点した用紙から、✗・△ の問題だけの「解き直し用紙」を作れる。
    ・番号を選べば、その回とまったく同じ問題・同じ順番でもう一度出せる（この端末だけ）。
    ・別の端末へは「書き出す」「読みこむ」で記録ごと持っていける。
@@ -325,10 +326,11 @@ function makeHist(o){
         + (r.w ? `<div class="hinfo gsaved">✓ 採点は自動で保存されています（タップするたびに保存）</div>`
                : `<div class="hinfo">✗・△ をタップすると、その場で採点が保存されます。</div>`)
         + `<div class="gbtns">`
+        + `<button class="hbtn main" onclick="HIST.redo('${r.code}',true)">この用紙の解答を見る</button>`
         + (!r.w ? `<button class="hbtn main" onclick="HIST.saveGrade()">全問○で採点する</button>` : '')
         + (r.w && (r.w.length || (r.t || []).length)
             ? `<button class="hbtn" onclick="HIST.redoWrong('${r.code}')">✗・△ の解き直し用紙を作る</button>` : '')
-        + `<button class="hbtn" onclick="HIST.redo('${r.code}')">このテストをもう一度出す</button></div>`
+        + `<button class="hbtn" onclick="HIST.redo('${r.code}')">この用紙を問題だけで出す</button></div>`
         + `<div class="gbtns">`
         + (r.w ? `<button class="lnk" onclick="HIST.unGrade()">採点を取り消す</button>` : '')
         + (!r.w ? `<button class="lnk" onclick="HIST.drop()">この用紙は解かなかった（記録から外す）</button>` : '')
@@ -386,11 +388,15 @@ function makeHist(o){
     if(!confirm(`番号 ${h[i].code} の用紙を、解かなかったものとして記録から外します。よろしいですか？`)) return;
     h.splice(i, 1); save(h); gradeSel = null; draw();
   }
-  function redo(code){
+  function redo(code, ans){
     const r = load().find(x => x.code === code);
     if(!r) return;
     const list = r.ids.map(k => BYKEY.get(k)).filter(Boolean);
-    if(list.length) o.replay(list, r.title, r.code, false);
+    if(!list.length) return;
+    // ans：答え合わせ用に、同じ用紙を解答つきで出す（解答つきの印刷は記録に残らない）
+    const cb = document.getElementById('withans'), was = cb ? cb.checked : false;
+    if(cb) cb.checked = !!ans;
+    try { o.replay(list, r.title, r.code, false); } finally { if(cb) cb.checked = was; }
   }
   function redoWrong(code){
     const r = load().find(x => x.code === code);

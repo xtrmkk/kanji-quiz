@@ -103,7 +103,7 @@ FIGS = {
   'q118_plains1':64,'q122_plains2':66,'q126_plains3':64,
   # 地理（第4節 重要地名：半島・湾・ほか）
   'q130_hantou1':60,'q133_hantou2':62,'q136_hantou3':60,'q139_bay1':60,'q143_bay2':60,
-  'q145_bay3':58,'q148_islands':52,'q153_islands2':58,'q157_lakes':56,'q162_park':50,
+  'q145_bay3':70,'q148_islands':52,'q153_islands2':58,'q157_lakes':56,'q162_park':50,
   # 地理（第5節 第一次産業）
   'q174_map1':58,'q177_map2':70,'q186_map3':62,'q189_map4':60,'q191_map5':54,
   'q208_forest':60,'q213_gyoho':36,'q217_gyoko':56,'q219_fish':30,'q222_map6':56,
