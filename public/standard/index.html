@@ -130,7 +130,7 @@ table.st td.src{color:var(--sub);font-size:11px}
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
     「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題・確認問題）を出します。<b>216種類は数値替え、図の構成が条件の6種類は原本の数</b>です。
-    はじめて解いて○なら、<b>1週間後</b>にもう一度だけ出し、○なら「完成」です。✗・△だった問題は、前の採点の<b>翌日 → その3日後 → その1週間後</b>に解き直し、3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
+    はじめて解いて○なら、<b>1週間後</b>にもう一度出し、○なら「完成」です。そのあと、範囲の問題がぜんぶ一度ずつ出たら、もう1回だけ出します。✗・△だった問題は、前の採点の<b>翌日 → その3日後 → その1週間後</b>に解き直し、3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
     用紙は「今日の解き直し → 抜き打ち（週1回）→ 診断 → 新しい問題」の順に、選んだ範囲から出します。
   </p>
   <p class="lead" style="margin-top:6px">
@@ -6350,7 +6350,7 @@ const md = s => { const [, m, d] = s.split('-'); return `${+m}/${+d}`; };
 function say(s){ document.getElementById('msg').innerHTML = s || ''; }
 
 /* ── ひな形ごとの状態 ──
-   最初に解く → ○なら1週間後の1回で完成（2026-12-04 ユーザーの指示）／✗・△なら翌日に解き直し → ○なら3日後 → ○なら1週間後 → ○で完成。✗・△なら翌日からやり直し
+   最初に解く → ○なら1週間後の1回で完成、範囲の問題がぜんぶ出たあとにもう1回（s.late。2026-12-04 ユーザーの指示）／✗・△なら翌日に解き直し → ○なら3日後 → ○なら1週間後 → ○で完成。✗・△なら翌日からやり直し
    診断（k:'dg'）で○なら、1週間後の1回だけで完成。抜き打ち（k:'ck'）で✗・△なら完成を取り消して翌日から
    DG：節ごとの診断の結果（'o'＝○・'x'＝✗か△・'p'＝採点待ち。無ければまだ） */
 let DG = {};
@@ -6358,7 +6358,7 @@ const itemOk = (T, i) => { const it = T.items[i], r = (T.r || {})[i] || []; retu
 function states(){
   const H = load(), S = {};
   DG = {};
-  for(const t of SG.ORDER) S[t] = { started: false, streak: 0, due: null, done: false, pend: false, last: null };
+  for(const t of SG.ORDER) S[t] = { started: false, streak: 0, due: null, done: false, pend: false, last: null, quick: false, late: false };
   const graded = H.tests.filter(t => t.gd).sort((a, b) => (a.gd + a.d) < (b.gd + b.d) ? -1 : 1);
   for(const T of graded){
     T.items.forEach((it, i) => {
@@ -6368,16 +6368,17 @@ function states(){
       if(it.k === 'dg'){ const sc = SG.TPL[it.t].sec; if(!DG[sc] || DG[sc] === 'p') DG[sc] = ok ? 'o' : 'x'; }
       if(!s.started){
         s.started = true;
-        if(ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); }
+        if(ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); s.quick = it.k !== 'dg'; }
         else { s.streak = 0; s.due = addDays(T.gd, STEPS[0]); }
         return;
       }
-      if(it.k === 'ck'){ s.ck = T.gd; if(s.done && !ok){ s.done = false; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
-      if(s.done) return;
+      if(it.k === 'ck'){ s.ck = T.gd; if(s.done && ok) s.late = false; if(s.done && !ok){ s.done = false; s.late = false; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
+      // 全部出たあとの1回（s.late）：○ならおしまい、✗・△なら翌日からやり直し
+      if(s.done){ if(s.late && it.k === 'rv'){ s.late = false; if(!ok){ s.done = false; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } } return; }
       // 予定前の練習：○なら予定は変えない、✗・△なら翌日から
       if(it.k === 'ex'){ if(!ok){ s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
-      if(ok){ s.streak++; if(s.streak >= STEPS.length){ s.done = true; s.due = null; } else s.due = addDays(T.gd, STEPS[s.streak]); }
-      else { s.streak = 0; s.due = addDays(T.gd, STEPS[0]); }
+      if(ok){ s.streak++; if(s.streak >= STEPS.length){ s.done = true; s.late = !!s.quick; s.due = s.late ? T.gd : null; } else s.due = addDays(T.gd, STEPS[s.streak]); }
+      else { s.streak = 0; s.quick = false; s.due = addDays(T.gd, STEPS[0]); }
     });
   }
   for(const T of H.tests) if(!T.gd) for(const it of T.items) if(S[it.t]){
@@ -6413,7 +6414,9 @@ function poolInfo(){
   const dsecs = [...secs].filter(sc => !DG[sc] && diagTpl(sc, S));
   const diagging = opt.dg > 0 && dsecs.length > 0;
   return { S, t0, ts, dsecs,
-    rev: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; }).sort(byDue),
+    // はじめて解いて○→1週間後も○の問題は、範囲の問題がぜんぶ一度出たあと、もう1回だけ解き直しに出す（2026-12-04 ユーザーの指示）
+    rev: [...ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; }).sort(byDue),
+          ...(ts.every(t => S[t].started || S[t].pend) ? ts.filter(t => { const s = S[t]; return s.done && s.late && !s.pend; }).sort(byDue) : [])],
     fresh: fr.filter(t => { const g = DG[SG.TPL[t].sec]; return diagging ? g === 'x' : g !== 'o'; }),
     freshOk: diagging ? [] : fr.filter(t => DG[SG.TPL[t].sec] === 'o'),
     done: ts.filter(t => S[t].done && !S[t].pend),
@@ -6554,7 +6557,7 @@ function drawStatus(){
     for(const t of SG.ORDER.filter(x => SG.TPL[x].sec === sec)){
       const d = SG.TPL[t], s = S[t];
       const dots = '●'.repeat(s.streak) + '○'.repeat(STEPS.length - s.streak);
-      const tag = s.done ? '<span class="htag ok">完成</span>'
+      const tag = s.done ? `<span class="htag ok">完成${s.late ? '（全部出たあとにもう1回）' : ''}</span>`
         : s.pend ? '<span class="htag pend">採点待ち</span>'
         : !s.started ? '<span class="htag no">まだ</span>'
         : s.due <= t0 ? '<span class="htag due">今日の解き直し</span>'
