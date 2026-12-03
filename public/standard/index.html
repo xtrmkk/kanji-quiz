@@ -130,7 +130,7 @@ table.st td.src{color:var(--sub);font-size:11px}
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
     「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題・確認問題）を出します。<b>216種類は数値替え、図の構成が条件の6種類は原本の数</b>です。
-    解き直しは、前の採点の<b>翌日 → その3日後 → その1週間後</b>（順調なら、最初に解いた日から1日後・4日後・11日後）。3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。
+    はじめて解いて○なら、<b>1週間後</b>にもう一度だけ出し、○なら「完成」です。✗・△だった問題は、前の採点の<b>翌日 → その3日後 → その1週間後</b>に解き直し、3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
     用紙は「今日の解き直し → 抜き打ち（週1回）→ 診断 → 新しい問題」の順に、選んだ範囲から出します。
   </p>
   <p class="lead" style="margin-top:6px">
@@ -6327,9 +6327,10 @@ else root.SG = API;
 <script>
 'use strict';
 const KEY = 'std.tests', OKEY = 'std.opt';
-const STEPS = [1, 3, 7];          // 前の採点から：翌日 → 3日後 → 1週間後（順調なら最初から1・4・11日後）
+const STEPS = [1, 3, 7];          // 前の採点から：翌日 → 3日後 → 1週間後（✗のあと順調なら1・4・11日後）。はじめて解いて○なら1週間後の1回だけ
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const MARK = { o: '○', x: '✗', t: '△' };
+const rvLabel = it => it.c ? `出題${it.c}回目` : `${it.n}回目`;
 
 let opt = { nw: 2, n: 4, sel: ['all'], dg: 4, fill: false };
 const UNIT_OF = {}; for(const u of SG.UNITS) for(const sc of u.secs) UNIT_OF[sc] = u.key;
@@ -6349,7 +6350,7 @@ const md = s => { const [, m, d] = s.split('-'); return `${+m}/${+d}`; };
 function say(s){ document.getElementById('msg').innerHTML = s || ''; }
 
 /* ── ひな形ごとの状態 ──
-   最初に解く → 翌日に解き直し → ○なら3日後 → ○なら1週間後 → ○で完成。✗・△なら翌日からやり直し
+   最初に解く → ○なら1週間後の1回で完成（2026-12-04 ユーザーの指示）／✗・△なら翌日に解き直し → ○なら3日後 → ○なら1週間後 → ○で完成。✗・△なら翌日からやり直し
    診断（k:'dg'）で○なら、1週間後の1回だけで完成。抜き打ち（k:'ck'）で✗・△なら完成を取り消して翌日から
    DG：節ごとの診断の結果（'o'＝○・'x'＝✗か△・'p'＝採点待ち。無ければまだ） */
 let DG = {};
@@ -6367,7 +6368,7 @@ function states(){
       if(it.k === 'dg'){ const sc = SG.TPL[it.t].sec; if(!DG[sc] || DG[sc] === 'p') DG[sc] = ok ? 'o' : 'x'; }
       if(!s.started){
         s.started = true;
-        if(it.k === 'dg' && ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); }
+        if(ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); }
         else { s.streak = 0; s.due = addDays(T.gd, STEPS[0]); }
         return;
       }
@@ -6478,7 +6479,9 @@ function pickCheck(P){
 }
 function buildTest(){
   const P = poolInfo(), N = opt.n, S = P.S;
-  const items = P.rev.slice(0, N).map(t => ({ t, k: 'rv', n: S[t].streak + 1 }));
+  // c＝この問題が出るのは何回目か（印刷した用紙の数＋1）。n は完成までの段階（古い用紙の表示用に残す）
+  const seen = t => load().tests.filter(T => T.items.some(x => x.t === t)).length + 1;
+  const items = P.rev.slice(0, N).map(t => ({ t, k: 'rv', n: S[t].streak + 1, c: seen(t) }));
   const room = () => N - items.length;
   const ck = room() > 0 ? pickCheck(P) : null;
   if(ck) items.push({ t: ck, k: 'ck' });
@@ -6508,7 +6511,7 @@ function sheetHtml(T){
 }
 function cellHtml(p, i, it){
   const def = SG.TPL[p.t];
-  const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${it.n}回目</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : it.k === 'dg' ? '<span class="tg dg">診断</span>' : it.k === 'ck' ? '<span class="tg ck">抜き打ち</span>' : '';
+  const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${rvLabel(it)}</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : it.k === 'dg' ? '<span class="tg dg">診断</span>' : it.k === 'ck' ? '<span class="tg ck">抜き打ち</span>' : '';
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
   return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}">
@@ -6684,7 +6687,7 @@ function drawGItems(){
   if(!t){ box.innerHTML = ''; return; }
   box.innerHTML = t.items.map((it, i) => {
     const p = SG.make(it.t, it.s), r = (t.r || {})[i] || [];
-    const kl = { rv: `（解き直し ${it.n}回目）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）' }[it.k] || '';
+    const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）' }[it.k] || '';
     return `<div class="gitem"><div class="gh">問${i + 1}　${SG.TPL[it.t].name}${kl}</div><div class="gbtns">${
       p.subs.map((_, j) => { const v = r[j] && r[j] !== 'o' ? r[j] : t.gd ? 'o' : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="mk">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
     }</div></div>`;
