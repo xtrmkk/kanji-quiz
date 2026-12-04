@@ -220,14 +220,17 @@ const RANGES=[{"key": "chiri", "label": "地理", "name": "地理すべて", "ra
        △ は「正解だけど自信がない・小問の一部がちがう」。予定の上では ✗ と同じあつかい。
    ・問題ごとに「次に出す日」を決める（ライトナー方式。日付は印刷日＝解いた日で数える）
        ✗・△ ……… 箱0にもどし、翌日に出す
-       ○ ………… 箱を1つ上げ、箱1→3日後、箱2→7日後、箱3→14日後、箱4→28日後、箱5→56日後
-       箱3以上（日を空けて2回以上つづけて正解）を「定着」とよぶ
+       ○ ………… 箱を1つ上げる。箱1→10〜14日後に復習（日数は問題ごとに決まる。復習が1日に固まらないように）
+                    箱2（日を空けて2回つづけて正解）を「定着」とよび、予定日は持たない
+       定着した問題は、出題範囲の問題がぜんぶ一度出たら（まだの問題が無くなったら）、
+       前に解いた日の古い順にもう一度出す（2周目）。○なら定着のまま、✗・△なら箱0から（2026-12-05 ユーザーの指示）
        採点待ち …… 採点するまで出さない。ただし印刷から7日たっても採点がなければ無視する
    ・新しいテストは次の順で埋める（参照先といっしょに出す問題は、まとまりごと）
        1. 復習日が来た問題（✗・△ が先、次に予定日の古い順）… 問題数の25%まで
        2. まだ一度も出ていない問題（ランダム）
        3. 復習日が来た問題の残り
-       4. まだ復習日の来ていない問題（予定日の近い順）・採点待ちの問題 … 画面に注意を出す
+       4. まだの問題が範囲に無ければ、定着した問題（前に解いた日の古い順）
+       5. まだ復習日の来ていない問題（予定日の近い順）・採点待ちの問題 … 画面に注意を出す
      できたテストの並びはランダム（番号順の指定ならテンプレート側が並べ直す）。
    ・採点の欄で選んだ用紙を「この用紙の解答を見る」で解答つきのまま出せる（答え合わせ用）。
      その用紙の上では、各問の右上の四角をタップして ○→✗→△ と採点できる（タップごとに保存）。
@@ -261,8 +264,13 @@ function makeHist(o){
   const TKEY = o.subj + '.tests', OKEY = o.subj + '.opt';
   const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   const BYKEY = new Map(Q.map(q => [o.keyOf(q), q]));
-  const IV = [1, 3, 7, 14, 28, 56];   // 箱ごとの次の出題までの日数
-  const SOLID = 3;                    // この箱から「定着」
+  const SOLID = 2;                    // この箱で「定着」（予定日なし。一周したらまた出る）
+  /** 箱ごとの次の出題までの日数。箱1は問題ごとに10〜14日（キーから決める） */
+  function gap(box, k){
+    if(box === 0) return 1;
+    let h = 0; for(const c of String(k)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return 10 + h % 5;
+  }
   const PEND_DAYS = 7;                // 採点待ちを待つ日数
   const DUE_SHARE = 0.25;             // 復習の問題でうめる割合の上限
   let opt = { mode: 'plan' };         // plan=復習の予定どおり／random=ランダム
@@ -321,22 +329,22 @@ function makeHist(o){
 
   /* ── 問題ごとの状態 ──
      古い記録から順に見て、箱と次に出す日を更新していく。
-     s = {box, due, seen（採点ずみで解いた回数）, last('o'|'x'|'t'), pend（採点待ち）} */
+     s = {box, due（定着ならnull）, seen（採点ずみで解いた回数）, last('o'|'x'|'t'), ld（最後に解いた日）, pend（採点待ち）} */
   function status(){
     const td = today(), st = new Map();
     load().slice().reverse().forEach(r => {
       if(!r.w && daysBetween(r.d, td) > PEND_DAYS) return;   // 採点されないまま古くなった用紙
       const ws = new Set(r.w || []), ts = new Set(r.t || []);
       r.ids.forEach(k => {
-        const s = st.get(k) || { box: 0, due: null, seen: 0, last: null, pend: false };
+        const s = st.get(k) || { box: 0, due: null, seen: 0, last: null, ld: null, pend: false };
         if(!r.w){ s.pend = true; st.set(k, s); return; }
-        s.pend = false; s.seen++;
+        s.pend = false; s.seen++; s.ld = r.d;
         if(ws.has(k) || ts.has(k)){
           s.box = 0; s.last = ws.has(k) ? 'x' : 't';
         }else{
-          s.box = Math.min(s.box + 1, IV.length - 1); s.last = 'o';
+          s.box = Math.min(s.box + 1, SOLID); s.last = 'o';
         }
-        s.due = addDays(r.d, IV[s.box]);
+        s.due = s.box >= SOLID ? null : addDays(r.d, gap(s.box, k));
         st.set(k, s);
       });
     });
@@ -346,8 +354,8 @@ function makeHist(o){
   function kind(s, td){
     if(!s || (!s.seen && !s.pend)) return 'new';
     if(s.pend) return 'pend';
-    if(s.due <= td) return 'due';
-    return s.box >= SOLID ? 'solid' : 'learn';
+    if(s.box >= SOLID) return 'solid';
+    return s.due <= td ? 'due' : 'learn';
   }
 
   /* ── 抽選 ──
@@ -376,12 +384,13 @@ function makeHist(o){
       take(shuffle(P.slice()), cnt);
       return shuffle(list);
     }
-    const due = [], neu = [], later = [], pend = [];
+    const due = [], neu = [], later = [], pend = [], solid = [];
     P.forEach(q => {
       const s = st.get(o.keyOf(q)), k = kind(s, td);
       if(k === 'new') neu.push(q);
       else if(k === 'pend') pend.push(q);
       else if(k === 'due') due.push({ q, s, r: Math.random() });
+      else if(k === 'solid') solid.push({ q, s, r: Math.random() });
       else later.push({ q, s, r: Math.random() });
     });
     const bad = s => (s.last === 'o' ? 1 : 0);
@@ -391,9 +400,15 @@ function makeHist(o){
     take(dueQ, Math.ceil(cnt * DUE_SHARE));
     take(shuffle(neu), cnt);
     take(dueQ, cnt);
+    let m = 0;
+    if(!neu.length){   // 範囲の問題がぜんぶ一度出たら、定着した問題を前に解いた日の古い順にもう一度
+      solid.sort((a, b) => a.s.ld.localeCompare(b.s.ld) || a.r - b.r);
+      m = take(solid.map(x => x.q), cnt);
+    }
     const n = take(later.map(x => x.q), cnt) + take(shuffle(pend), cnt);
     if(n) lastWarn = `この範囲で今日出すべき問題が足りないため、まだ復習日の来ていない問題を${n}問まぜています。`
                    + '範囲をひろげると、新しい問題が入ります。';
+    else if(m) lastWarn = `この範囲の問題はぜんぶ一度出たので、定着した問題を${m}問、もう一度出しています（前に解いた日の古い順）。`;
     return shuffle(list);
   }
 
@@ -466,8 +481,9 @@ function makeHist(o){
       + seg([['plan', '復習の予定どおり'], ['random', 'ランダム']], opt.mode, 'setMode') + `</div>`
       + `<div class="hinfo">`
       + (opt.mode === 'plan'
-          ? '✗・△ の問題は翌日、○ の問題は 3日→7日→14日→28日後 と間をのばして出します。'
+          ? '✗・△ の問題は翌日、○ の問題は10〜14日後にもう一度出し、それも○なら「定着」です。'
             + '今日の復習（最大25%）のあと、まだ出ていない問題で埋めます。'
+            + '範囲の問題がぜんぶ一度出たら、定着した問題も古い順にまた出します。'
           : '記録を使わず、範囲からランダムに出します（記録は残ります）。')
       + `</div>`;
     if(h.length){
