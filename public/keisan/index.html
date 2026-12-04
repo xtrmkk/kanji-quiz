@@ -90,6 +90,9 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
 .kd{font-size:9.5px;color:#555;border:.2mm solid #999;border-radius:2mm;padding:0 1.5mm}
 .rv{font-size:9.5px;color:#fff;background:#444;border-radius:2mm;padding:0 1.5mm}
 .mkbox{margin-left:auto;width:7mm;height:7mm;border:.3mm solid #666}
+.mkbox.g{cursor:pointer;border:.6mm solid #3182ce;background:#fff;display:flex;align-items:center;justify-content:center;font-size:5mm;font-weight:700;line-height:1}
+.mkbox.g:hover{background:#ebf4ff}
+.mkbox.g.x{color:#e53e3e;border-color:#e53e3e;background:#fde8e8}
 .qx{font-size:16px;margin:3mm 0 1mm;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;row-gap:1mm}
 .hint{font-size:11.5px;color:#333;background:#f4f4f4;border-radius:1.5mm;padding:1mm 2mm;display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;margin-top:1mm}
 .work{flex:1;min-height:0;overflow:hidden;font-size:11.5px;color:var(--red);padding-top:2mm;line-height:1.5}
@@ -902,7 +905,7 @@ function cellHtml(p, i, it, hintOn, ken){
   const hint = (hintOn && p.hint && !ansShown && !ken) ? `<div class="hint">${p.hint}</div>` : '';
   return `<div class="cell">
     <div class="top"><div class="lab"><span class="qn">問${i + 1}</span><div class="tags"><span class="kd">${KNAME[p.kind]}</span>${it.rv ? '<span class="rv">復習</span>' : ''}${ken ? '<span class="kc">検算する</span>' : ''}</div></div>
-      <div class="qx">${p.q}</div><span class="mkbox"></span></div>${hint}
+      <div class="qx">${p.q}</div>${CUR.grade ? `<span class="mkbox g${gradeW.has(i) ? ' x' : ''}" data-gi="${i}">${gradeW.has(i) ? '✗' : ''}</span>` : '<span class="mkbox"></span>'}</div>${hint}
     <div class="work${ansShown ? ' ans' : ''}">${steps}</div>
     <div class="ab"><span>${isInv ? '□＝' : '答え'}</span><span class="abox">${ansShown ? p.aH : ''}</span></div>
     ${ken && !ansShown ? `<div class="ken"><b>検算</b> □に答えを入れて計算すると <span class="hbox"></span> ＝ ${p.rhsH} になった？</div>` : ''}
@@ -951,8 +954,10 @@ function useCode(){
 function showTest(t, ans){
   if(!t) return;
   CUR = { sheets: [{ code: t.code, d: t.d, day: +((/-(\d)$/.exec(t.code) || [])[1] || 0), items: t.items, hint: t.hint, chk: t.chk }] };
+  // 解答つきのときは、用紙の右上の四角をタップして✗を付けられる（タップごとに保存）
+  if(ans){ CUR.grade = t.code; pickGrade(t); drawGrade(); }
   ansShown = !!ans; syncAns(); renderPaper();
-  say(`${t.code}（${jdate(t.d)}印刷）を${ans ? '解答つきで' : ''}出しました。` + (ans ? '答え合わせが終わったら、下の採点で✗をタップして保存してください。' : ''));
+  say(`${t.code}（${jdate(t.d)}印刷）を${ans ? '解答つきで' : ''}出しました。` + (ans ? '答え合わせ：まちがえた問題の右上の四角をタップすると✗が付き、その場で保存されます（もう一度タップで外せます）。全問○なら、採点の欄の「採点を保存」を押してください。かかった時間と✗の原因は、あとで採点の欄で入れられます。' : ''));
   window.scrollTo({ top: document.getElementById('paper').offsetTop, behavior: 'smooth' });
 }
 
@@ -1077,6 +1082,15 @@ document.addEventListener('click', e => {
   else if(b.dataset.i !== undefined){ const i = +b.dataset.i; if(gradeW.has(i)){ gradeW.delete(i); delete gradeC[i]; } else gradeW.add(i); drawGB(); }
   else if(b.dataset.ci !== undefined){ const i = +b.dataset.ci; gradeC[i] = gradeC[i] === b.dataset.c ? undefined : b.dataset.c; if(!gradeC[i]) delete gradeC[i]; drawGB(); }
   else if(b.dataset.chk !== undefined){ opt.chk = +b.dataset.chk; saveOpt(); drawKinds(); }
+});
+document.getElementById('paper').addEventListener('click', e => {
+  const b = e.target.closest('.mkbox[data-gi]');
+  if(!b || !CUR || !CUR.grade) return;
+  if(gradeSel !== CUR.grade) pickGrade(load().tests.find(x => x.code === CUR.grade));
+  const i = +b.dataset.gi;
+  if(gradeW.has(i)){ gradeW.delete(i); delete gradeC[i]; } else gradeW.add(i);
+  saveGrade();
+  b.classList.toggle('x', gradeW.has(i)); b.textContent = gradeW.has(i) ? '✗' : '';
 });
 document.getElementById('bMake').onclick = make;
 document.getElementById('bAns').onclick = () => { if(!CUR) return; ansShown = !ansShown; syncAns(); renderPaper(); };

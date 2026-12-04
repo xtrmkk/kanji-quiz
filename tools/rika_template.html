@@ -428,7 +428,7 @@ function qEl(q,i){
   const d=document.createElement('div');
   d.className='q';
   d.innerHTML=`<div class="q-head">${badge}<span class="q-num">問${i+1}</span>`
-            + `<span class="q-src">No.${q.id}</span><span class="mk"></span></div>`
+            + `<span class="q-src">No.${q.id}</span><span class="mk" data-k="${q.id}"></span></div>`
             + `<div class="q-body">${figR}${depText(q,q.q)}</div>`
             + ctx + figB + table + subs;
   return d;

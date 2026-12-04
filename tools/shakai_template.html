@@ -412,7 +412,7 @@ function qEl(q,showAns){
   const num=q.n+(q.sub||'');
   const era=q.era?`<span class="era">［${q.era}］</span>`:'';
   const head=`<div class="q-head"><span class="q-no">問${++QNO}</span>`
-            +`<span class="q-src">No.${num}</span>${era}<span class="mk"></span></div>`;
+            +`<span class="q-src">No.${num}</span>${era}<span class="mk" data-k="${esc(num)}"></span></div>`;
 
   const d=document.createElement('div');
   d.className='q';

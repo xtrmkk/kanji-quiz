@@ -230,6 +230,7 @@ const RANGES=[{"key": "chiri", "label": "地理", "name": "地理すべて", "ra
        4. まだ復習日の来ていない問題（予定日の近い順）・採点待ちの問題 … 画面に注意を出す
      できたテストの並びはランダム（番号順の指定ならテンプレート側が並べ直す）。
    ・採点の欄で選んだ用紙を「この用紙の解答を見る」で解答つきのまま出せる（答え合わせ用）。
+     その用紙の上では、各問の右上の四角をタップして ○→✗→△ と採点できる（タップごとに保存）。
    ・採点した用紙から、✗・△ の問題だけの「解き直し用紙」を作れる。
    ・番号を選べば、その回とまったく同じ問題・同じ順番でもう一度出せる（この端末だけ）。
    ・別の端末へは「書き出す」「読みこむ」で記録ごと持っていける。
@@ -268,6 +269,7 @@ function makeHist(o){
   let CUR = null;          // 画面に出ているテスト {code, title, ids, redo}
   let gradeSel = null;     // 採点中の記録の番号
   let gradeMark = new Map();   // 問題キー -> 'x' | 't'
+  let sheetGrade = null;   // 解答つきの用紙の上で採点している記録の番号（右上の四角をタップ）
 
   /* ── 保存 ── */
   function load(){
@@ -398,6 +400,7 @@ function makeHist(o){
   /* ── 用紙に番号と日付を刷る ── */
   function begin(list, title, code, redo){
     CUR = { code: code || newCode(), title, ids: list.map(o.keyOf), redo: !!redo };
+    sheetGrade = null; document.body.classList.remove('sgrade');
     stamp();
     const wb = document.getElementById('histWarn');
     wb.textContent = redo ? `番号 ${code} の解き直し用紙です。印刷しても記録には入りません。`
@@ -577,6 +580,7 @@ function makeHist(o){
     const m = gradeMark.get(k);
     if(!m) gradeMark.set(k, 'x'); else if(m === 'x') gradeMark.set(k, 't'); else gradeMark.delete(k);
     saveGrade();   // 保存ボタンを押し忘れても採点が残るよう、タップのたびに保存する
+    paintSheet();
   }
   function saveGrade(){
     const h = load(), r = h.find(x => x.code === gradeSel);
@@ -608,7 +612,44 @@ function makeHist(o){
     const cb = document.getElementById('withans'), was = cb ? cb.checked : false;
     if(cb) cb.checked = !!ans;
     try { o.replay(list, r.title, r.code, false); } finally { if(cb) cb.checked = was; }
+    if(ans) startSheetGrade(r.code);
   }
+
+  /* ── 解答つきの用紙の上で採点する（右上の四角を ○→✗→△ とタップ。タップごとに保存）── */
+  function startSheetGrade(code){
+    const r = load().find(x => x.code === code);
+    if(!r) return;
+    gradeSel = code; sheetGrade = code;
+    gradeMark = new Map();
+    (r.w || []).forEach(k => gradeMark.set(k, 'x'));
+    (r.t || []).forEach(k => gradeMark.set(k, 't'));
+    document.body.classList.add('sgrade');
+    paintSheet();
+  }
+  function paintSheet(){
+    const sh = document.getElementById('sheet');
+    if(!sh) return;
+    sh.querySelectorAll('.mk[data-k]').forEach(el => {
+      const m = sheetGrade ? (gradeMark.get(el.dataset.k) || '') : '';
+      el.classList.toggle('x', m === 'x'); el.classList.toggle('t', m === 't');
+      el.textContent = m === 'x' ? '✗' : m === 't' ? '△' : '';
+    });
+    const wb = document.getElementById('histWarn');
+    if(!sheetGrade){ document.body.classList.remove('sgrade'); return; }
+    const r = load().find(x => x.code === sheetGrade);
+    if(!r) return;
+    let nx = 0, nt = 0;
+    gradeMark.forEach(v => { if(v === 'x') nx++; else nt++; });
+    wb.innerHTML = `番号 ${esc(sheetGrade)} の答え合わせ：各問の右上の四角をタップすると ○→✗→△ と変わり、その場で採点が保存されます。`
+      + (r.w ? `<b class="sgsum">○ ${r.ids.length - nx - nt}　✗ ${nx}　△ ${nt}　（保存ずみ）</b>`
+             : `<button class="hbtn main sgall" onclick="HIST.saveGrade();HIST.paintSheet()">全問○で採点する</button>`);
+    wb.style.display = 'block';
+  }
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('#sheet .mk[data-k]');
+    if(!el || !sheetGrade) return;
+    flip(el.dataset.k);
+  });
   function redoWrong(code){
     const r = load().find(x => x.code === code);
     if(!r || !r.w) return;
@@ -723,13 +764,20 @@ i.b.pend{background:#f6c26b}i.b.new{background:#e9ecf1}
   border-bottom:1.5px solid #111;padding-bottom:4px;margin-bottom:8px}
 .sh-pg{font-size:10px;color:#333}
 .sh-pgdate{font-size:14px;font-weight:800;color:#000;margin-left:4px}
+body.sgrade #sheet .mk[data-k]{cursor:pointer;border:2px solid ${o.color};background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:5mm;font-weight:700;line-height:1}
+body.sgrade #sheet .mk[data-k]:hover{background:#f0f4ff}
+body.sgrade #sheet .mk.x{color:#e53e3e;border-color:#e53e3e;background:#fde8e8}
+body.sgrade #sheet .mk.t{color:#dd8a1e;border-color:#dd8a1e;background:#fff4e5}
+#histWarn .sgsum{margin-left:8px;white-space:nowrap}
+#histWarn .sgall{margin-left:8px}
 @media print{#histWarn{display:none!important}}
 `;
   const stEl = document.createElement('style'); stEl.textContent = css;
   document.head.appendChild(stEl);
 
   loadOpt();
-  return { pick, begin, head2, print, draw, choose, find, flip, saveGrade, unGrade, drop,
+  return { pick, begin, head2, print, draw, choose, find, flip, saveGrade, unGrade, drop, paintSheet,
            redo, redoWrong, setMode, pickSection, clearAll, exportJson, importJson,
            status, code: () => CUR && CUR.code };
 }
@@ -938,7 +986,7 @@ function qEl(q,showAns){
   const num=q.n+(q.sub||'');
   const era=q.era?`<span class="era">［${q.era}］</span>`:'';
   const head=`<div class="q-head"><span class="q-no">問${++QNO}</span>`
-            +`<span class="q-src">No.${num}</span>${era}<span class="mk"></span></div>`;
+            +`<span class="q-src">No.${num}</span>${era}<span class="mk" data-k="${esc(num)}"></span></div>`;
 
   const d=document.createElement('div');
   d.className='q';
