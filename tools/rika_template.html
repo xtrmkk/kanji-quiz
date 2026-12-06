@@ -115,6 +115,7 @@ input[type=number]:focus{outline:none;border-color:#7fc7cd}
 .one-l{display:block;border-bottom:1px solid #333;height:8mm;margin-top:2mm;clear:both;
        text-align:center;font-size:13px;line-height:8mm}
 /* 短い小問（図1〜図5、A〜Fなど）は2列に並べる。読む順は 左→右→次の行 */
+.hole{display:inline-block;white-space:nowrap;margin-left:2mm}.hole-k{font-weight:bold;margin-right:1mm}
 .subs.grid2{display:grid;grid-template-columns:1fr 1fr;column-gap:5mm}
 .subs.grid2 .sub{white-space:nowrap}
 .sub-l.show,.one-l.show{color:#c00}
@@ -406,8 +407,28 @@ function qEl(q,i){
   // 解答が小問ごとに1つずつ揃っているときだけ各行に対応させる。
   // それ以外（表形式などをまとめて1本の解答文にした場合）は先頭行にだけ全文を出す。
   const perLine = a.length===((q.sub||[]).length||1);
+  // 答えが「ア＝…／イ＝…」の1本で、小問の文に（ア）（イ）の穴があるときは、
+  // 穴のある行にだけ「ア＿＿ イ＿＿」と欄を付ける（穴の無い行には欄を出さない）
+  let holes=null;
+  if(q.sub && q.sub.length>1 && a.length===1){
+    const parts=a[0].replace(/[①-⑳]/g,'').split(/[／　]/).filter(Boolean);
+    const m=parts.map(x=>x.match(/^([ア-ン])＝(.+)$/));
+    const inSub=q.sub.map(x=>[...x.matchAll(/（([ア-ン])）/g)].map(y=>y[1]));
+    if(m.every(Boolean)){
+      const val=new Map(m.map(x=>[x[1],x[2]]));
+      const all=inSub.flat();
+      if(all.length===val.size && all.every(k=>val.has(k))) holes={val,inSub};
+    }
+  }
   let subs='';
-  if(q.sub && q.sub.length){
+  if(holes){
+    subs='<div class="subs">'
+       + q.sub.map((s,i)=>`<div class="sub">${depText(q,s)}`
+           + holes.inSub[i].map(k=>{const v=holes.val.get(k);
+               return `<span class="hole"><span class="hole-k">${k}</span><span class="sub-l" style="width:${blankMM(v,30,20,60)}mm" data-a="${esc(v)}"></span></span>`;}).join('')
+           + '</div>').join('')
+       + '</div>';
+  }else if(q.sub && q.sub.length){
     // 小問の文も答えも短いときだけ2列にする
     const plain=x=>String(x||'').replace(/<[^>]*>/g,'');
     const grid = q.sub.length>=3 && perLine
