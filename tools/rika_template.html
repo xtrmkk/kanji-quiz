@@ -235,6 +235,16 @@ function buildTags(){
     });
     host.appendChild(row);
   });
+  if(SPECIALS.length){
+    const row=document.createElement('div'); row.className='frow';
+    row.innerHTML='<span class="flabel">特集</span>';
+    SPECIALS.forEach(sp=>{
+      const b=document.createElement('button');
+      b.className='ftag'; b.textContent=sp.label+'（'+sp.ids.length+'問）'; b.dataset.k=sp.key;
+      b.onclick=()=>toggle(sp.key); row.appendChild(b);
+    });
+    host.appendChild(row);
+  }
   sel.add('all'); render();
 }
 
@@ -257,8 +267,9 @@ function activeSecs(){
 
 function pool(){
   if(sel.has('all')) return Q.slice();
-  const secs=activeSecs();
-  return Q.filter(q=>secs.has(q.s));
+  const secs=activeSecs(), ids=new Set();
+  SPECIALS.forEach(sp=>{ if(sel.has(sp.key)) sp.ids.forEach(i=>ids.add(i)); });
+  return Q.filter(q=>secs.has(q.s)||ids.has(q.id));
 }
 
 function render(){
@@ -280,6 +291,7 @@ function titleOf(){
     if(sel.has(g.key)){ names.push(g.label); return; }
     g.secs.forEach(s=>{ if(sel.has(s)) names.push(SEC[s][0]); });
   });
+  SPECIALS.forEach(sp=>{ if(sel.has(sp.key)) names.push(sp.label); });
   return '理科テスト　'+names.join('・');
 }
 

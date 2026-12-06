@@ -56,6 +56,13 @@ GROUPS = [
   {'key':'misc', 'label':'その他','secs':['s13','s14']},
 ]
 
+# ── 特集（節をまたいで問題を選ぶ範囲。画面の「特集」の行） ─────────────
+# 電流・滑車の計算：計算や数字で答える問題だけ（2026-12-06 ユーザーの指示）
+SPECIALS = [
+  {'key':'sp_calc', 'label':'電流・滑車の計算',
+   'ids':[277,278,279, 301,302,305,306,307,308,309,310,311,312,313,316]},
+]
+
 # 図の表示最大高さ(mm)。幅広指定は本文の下に全幅、それ以外は右に回り込ませる。
 MH_WIDE, MH_DEFAULT, MH_NARROW = 44, 32, 24
 
@@ -133,6 +140,7 @@ def build():
             'const FIGS='   + json.dumps(figs, ensure_ascii=False) + ';\n'
             'const SEC='    + json.dumps(SEC, ensure_ascii=False) + ';\n'
             'const GROUPS=' + json.dumps(GROUPS, ensure_ascii=False) + ';\n'
+            'const SPECIALS=' + json.dumps(SPECIALS, ensure_ascii=False) + ';\n'
             'const EVAP_TABLE=' + json.dumps(evap, ensure_ascii=False) + ';')
     out = tpl.replace('/*__QDATA__*/', data)
     hist = open(os.path.join(HERE, 'test_history.js'), encoding='utf-8').read()
