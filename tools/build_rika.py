@@ -82,7 +82,7 @@ def fig_meta(key):
 # そこで q['dep'] に参照先の id を入れておき、JS側で必ず参照先を一緒に出して
 # 直前に並べ、本文の番号を用紙の「問○」に書きかえる。
 DEP_RANGE = re.compile(r'(?<![\d図/])(\d{2,3})〜(\d{2,3})(?=の)')
-DEP_ONE   = re.compile(r'(?<![\d図/〜])問?(\d{2,3})(?=の|とは)')
+DEP_ONE   = re.compile(r'(?<![\d図/〜])問?(\d{2,3})(?=の|とは|が原因)')
 
 
 def find_deps(q, ids):
