@@ -137,13 +137,13 @@ table.st td.src{color:var(--sub);font-size:11px}
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
     「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題・確認問題）を出します。<b>216種類は数値替え、図の構成が条件の6種類は原本の数</b>です。
-    はじめて解いて○なら（診断の○はその場で完成）、<b>1週間後</b>にもう一度出し、○なら「完成」です。そのあと、範囲の問題がぜんぶ一度ずつ出たら、もう1回だけ出します。✗・△だった問題は、前の採点の<b>翌日 → その3日後 → その1週間後</b>に解き直し、3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
-    用紙は「今日の解き直し → 抜き打ち（週1回）→ 診断 → 新しい問題」の順に、選んだ範囲から出します。
+    まず全部の節を一度回すため、はじめて解いて○なら、その場で「完成」です。✗・△だった問題は、<b>翌日</b>に数値を替えて解き直し、○なら、その節の<b>最後の確認問題</b>（いちばん難しい型）を数値を替えて出します。それも○なら「完成」です（どちらかで✗・△なら翌日にまた解き直し）。診断で出る問題はもともと最後の確認問題なので、解き直しで○なら完成です。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
+    用紙は「今日の解き直し → 最後の確認問題 → 抜き打ち（週1回）→ 診断 → 新しい問題」の順に、選んだ範囲から出します。
   </p>
   <p class="lead" style="margin-top:6px">
-    <b>診断</b>：<span class="sec-count"></span>の節をまず一度ずつ出して、弱い節を見つけます。まだ何も出していない節から1問ずつ、その節の確認問題のいちばん後ろ（いちばん難しい型）を出します。○ならその問題は完成、その節は<b>一旦完成</b>です。✗・△の節は、例題から順に新しい問題を出し、はじめて解く問題で○が出たら一旦完成です。
-    範囲の節がぜんぶ一旦完成するまでは、新しい問題は✗・△の節からだけ出します。ぜんぶ一旦完成したら、まだ出していない問題を出します。
-    <b>抜き打ち</b>：完成した問題から週1回、1問だけ出します。✗・△なら完成を取り消して、翌日から解き直します。
+    <b>診断</b>：<span class="sec-count"></span>の節をまず一度ずつ出して、弱い節を見つけます。まだ何も出していない節から1問ずつ、その節の確認問題のいちばん後ろ（いちばん難しい型）を出します。○ならその問題は完成、その節は<b>一旦完成</b>です。✗・△の節は、解き直し → 最後の確認問題で問題が完成したら一旦完成です。
+    範囲の節がぜんぶ一旦完成するまでは、新しい問題は出しません。ぜんぶ一旦完成したら、まだ出していない問題を出します。
+    <b>抜き打ち</b>：完成して1週間以上たった問題から週1回、1問だけ出します。✗・△なら完成を取り消して、翌日から解き直します。
   </p>
 
 
@@ -7359,7 +7359,6 @@ else root.SG = API;
 <script>
 'use strict';
 const KEY = 'std.tests', OKEY = 'std.opt';
-const STEPS = [1, 3, 7];          // 前の採点から：翌日 → 3日後 → 1週間後（✗のあと順調なら1・4・11日後）。はじめて解いて○なら1週間後の1回だけ
 const C32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const MARK = { o: '○', x: '✗', t: '△' };
 const rvLabel = it => it.c ? `出題${it.c}回目` : `${it.n}回目`;
@@ -7381,39 +7380,47 @@ function jdate(s){ const [y, m, d] = s.split('-').map(Number); return `${y}年${
 const md = s => { const [, m, d] = s.split('-'); return `${+m}/${+d}`; };
 function say(s){ document.getElementById('msg').innerHTML = s || ''; }
 
-/* ── ひな形ごとの状態 ──
-   最初に解く → ○なら1週間後の1回で完成、範囲の問題がぜんぶ出たあとにもう1回（s.late。2026-12-04 ユーザーの指示）／✗・△なら翌日に解き直し → ○なら3日後 → ○なら1週間後 → ○で完成。✗・△なら翌日からやり直し
-   診断（k:'dg'）で○なら、その問題はすぐ完成（2026-12-12 ユーザーの指示。以前は1週間後に1回）。抜き打ち（k:'ck'）で✗・△なら完成を取り消して翌日から
-   SEC：節ごとの「一旦完成」（2026-12-12 ユーザーの指示）。その節のまだ解いたことのない問題（診断・新しい問題）がはじめてで○なら 'o'＝一旦完成。
-   はじめての問題が✗・△ばかりなら 'x'、採点待ちだけなら 'p'、何も出していなければ無し。解き直しの○は答えを見たあとなので数えない */
+/* ── ひな形ごとの状態（2026-12-12 ユーザーの指示。まず全部の節を一度回す） ──
+   はじめて解いて○なら、その場で完成（1週間後・「全部出たあとにもう1回」は無くした）。
+   ✗・△なら翌日に数値替えで解き直し → ○なら、その節の「最後の確認問題」（finalTpl。確認問題の番号がいちばん大きい型）を出す（k:'fn'）
+   → ○なら完成。どちらかで✗・△なら翌日から解き直し。最後の確認問題そのもの（診断で出る問題）は、解き直しで○なら完成。
+   s.wait＝解き直しで○になり、最後の確認問題を待っている。抜き打ち（k:'ck'）・最後の確認で✗・△なら完成を取り消して翌日から
+   SEC：節ごとの「一旦完成」。その節の問題が1つでも完成すれば 'o'。はじめて解いた問題が✗・△なら 'x'、採点待ちだけなら 'p'、何も出していなければ無し */
 let SEC = {};
 const itemOk = (T, i) => { const it = T.items[i], r = (T.r || {})[i] || []; return SG.make(it.t, it.s).subs.every((_, j) => (r[j] || 'o') === 'o'); };
+const kakuNo = t => Math.max(0, ...[...SG.TPL[t].src.matchAll(/確認問題(\d+)/g)].map(m => +m[1]));
+const SECT = {}; for(const t of SG.ORDER) (SECT[SG.TPL[t].sec] = SECT[SG.TPL[t].sec] || []).push(t);
+// 節の最後の確認問題：確認問題の番号がいちばん大きいもの（同じなら後ろ）
+const FINAL = {}; for(const sc in SECT) FINAL[sc] = SECT[sc].reduce((b, t) => !b || kakuNo(t) >= kakuNo(b) ? t : b, null);
+const finalTpl = sc => FINAL[sc];
 function states(){
   const H = load(), S = {};
   SEC = {};
-  for(const t of SG.ORDER) S[t] = { started: false, streak: 0, due: null, done: false, pend: false, last: null, quick: false, late: false };
+  for(const t of SG.ORDER) S[t] = { started: false, streak: 0, due: null, done: false, wait: false, pend: false, last: null };
   const graded = H.tests.filter(t => t.gd).sort((a, b) => (a.gd + a.d) < (b.gd + b.d) ? -1 : 1);
   for(const T of graded){
     T.items.forEach((it, i) => {
       const s = S[it.t]; if(!s) return;
-      const ok = itemOk(T, i);
+      const ok = itemOk(T, i), sc = SG.TPL[it.t].sec, F = finalTpl(sc);
+      const finish = x => { x.done = true; x.wait = false; x.doneAt = T.gd; x.due = null; SEC[sc] = 'o'; };
+      const again = x => { x.done = false; x.wait = false; x.streak = 0; x.due = addDays(T.gd, 1); };
       s.last = ok ? 'o' : 'x';
+      if(it.k === 'ck') s.ck = T.gd;
       if(!s.started){
         s.started = true;
-        const sc = SG.TPL[it.t].sec;
-        if(ok) SEC[sc] = 'o'; else if(SEC[sc] !== 'o') SEC[sc] = 'x';
-        if(ok && it.k === 'dg'){ s.streak = STEPS.length; s.done = true; s.doneAt = T.gd; s.due = null; }
-        else if(ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); s.quick = true; }
-        else { s.streak = 0; s.due = addDays(T.gd, STEPS[0]); }
-        return;
+        if(ok) finish(s); else { again(s); if(SEC[sc] !== 'o') SEC[sc] = 'x'; }
+      } else if(s.done){
+        // 完成した問題がまた出た（抜き打ち・最後の確認・古い記録の1週間後の解き直しなど）：✗・△なら完成を取り消して翌日から
+        if(!ok) again(s);
+      } else if(s.wait){
+        // 最後の確認問題を待っている問題がまた出た（予定前の練習など）：○ならそのまま、✗・△なら翌日から
+        if(!ok) again(s);
+      } else {
+        // 解き直し中：○なら、最後の確認問題そのものは完成、ほかは最後の確認問題を待つ
+        if(!ok) again(s); else if(it.t === F) finish(s); else { s.wait = true; s.streak = 1; s.due = null; }
       }
-      if(it.k === 'ck'){ s.ck = T.gd; if(s.done && ok) s.late = false; if(s.done && !ok){ s.done = false; s.late = false; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
-      // 全部出たあとの1回（s.late）：○ならおしまい、✗・△なら翌日からやり直し
-      if(s.done){ if(s.late && it.k === 'rv'){ s.late = false; if(!ok){ s.done = false; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } } return; }
-      // 予定前の練習：○なら予定は変えない、✗・△なら翌日から
-      if(it.k === 'ex'){ if(!ok){ s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
-      if(ok){ s.streak++; if(s.streak >= STEPS.length){ s.done = true; s.doneAt = T.gd; s.late = !!s.quick; s.due = s.late ? T.gd : null; } else s.due = addDays(T.gd, STEPS[s.streak]); }
-      else { s.streak = 0; s.quick = false; s.due = addDays(T.gd, STEPS[0]); }
+      // 最後の確認問題の結果で、待っている問題を進める（○なら完成、✗・△なら翌日から解き直し）
+      if(it.t === F) for(const t of SECT[sc]) if(t !== F && S[t].wait){ if(ok) finish(S[t]); else again(S[t]); }
     });
   }
   for(const T of H.tests) if(!T.gd) for(const it of T.items) if(S[it.t]){
@@ -7423,7 +7430,6 @@ function states(){
   return S;
 }
 // 診断に使う問題：節の中で、確認問題の番号がいちばん大きいもの（同じなら後ろ）。もう出した問題はさける
-const kakuNo = t => Math.max(0, ...[...SG.TPL[t].src.matchAll(/確認問題(\d+)/g)].map(m => +m[1]));
 function diagTpl(sc, S){
   let best = null;
   for(const t of SG.ORDER) if(SG.TPL[t].sec === sc && !S[t].started && !S[t].pend && (!best || kakuNo(t) >= kakuNo(best))) best = t;
@@ -7446,22 +7452,22 @@ function poolInfo(){
   const byDue = (a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0;
   const fr = ts.filter(t => !S[t].started && !S[t].pend);
   // 節ごとの一旦完成（2026-12-12 ユーザーの指示）：まだ何も出していない節には診断を1問。
-  // はじめての問題が✗・△だった節は、○が出るまで新しい問題を例題から順に出す（○で一旦完成）。
-  // 範囲の節がぜんぶ一旦完成したら（新しい問題が残っていない節もふくむ）、一旦完成の節のまだ出していない問題を出す
+  // ✗・△の節は、例題から新しい問題を出さず、解き直し → 最後の確認問題で一旦完成をめざす。
+  // 範囲の節がぜんぶ一旦完成したら、一旦完成の節のまだ出していない問題を出す
   const dsecs = opt.dg > 0 ? [...secs].filter(sc => !SEC[sc] && diagTpl(sc, S)) : [];
   const hasFr = sc => fr.some(t => SG.TPL[t].sec === sc);
-  const open = [...secs].filter(sc => SEC[sc] !== 'o' && (SEC[sc] === 'p' || hasFr(sc)));
-  return { S, t0, ts, dsecs, open,
-    // はじめて解いて○→1週間後も○の問題は、範囲の問題がぜんぶ一度出たあと、もう1回だけ解き直しに出す（2026-12-04 ユーザーの指示）
-    rev: [...ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; }).sort(byDue),
-          ...(ts.every(t => S[t].started || S[t].pend) ? ts.filter(t => { const s = S[t]; return s.done && s.late && !s.pend; }).sort(byDue) : [])],
-    // 診断を出さない設定のときは、まだの節も新しい問題で始める
-    fresh: fr.filter(t => { const g = SEC[SG.TPL[t].sec]; return g === 'x' || (!g && opt.dg === 0); }),
+  const open = [...secs].filter(sc => SEC[sc] !== 'o' && (SEC[sc] === 'p' || SEC[sc] === 'x' || hasFr(sc)));
+  const rev = ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.wait && !s.pend && s.due && s.due <= t0; }).sort(byDue);
+  // 最後の確認問題：解き直しで○になった問題がある節の、最後の確認問題（その問題が採点待ち・今日の解き直しのときは出さない）
+  const fin = [...secs].filter(sc => SECT[sc].some(t => S[t].wait && !S[t].pend)).map(finalTpl).filter(t => t && !S[t].pend && !rev.includes(t));
+  return { S, t0, ts, dsecs, open, rev, fin,
+    // 診断を出さない設定のときは、まだの節を新しい問題で始める
+    fresh: fr.filter(t => !SEC[SG.TPL[t].sec] && opt.dg === 0),
     freshOk: open.length ? [] : fr.filter(t => SEC[SG.TPL[t].sec] === 'o'),
     done: ts.filter(t => S[t].done && !S[t].pend),
     // 抜き打ちは、完成してから7日以上たった問題から（診断○ですぐ完成した問題を翌日に出さないため）
     ckPool: ts.filter(t => S[t].done && !S[t].pend && S[t].doneAt <= addDays(t0, -7)),
-    early: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due > t0; }).sort(byDue) };
+    early: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.wait && !s.pend && s.due && s.due > t0; }).sort(byDue) };
 }
 // 新しい問題を、単元が交互になるように（出した数の少ない単元から、原本の順に）
 // 節の重み（2026-12-12 ユーザーの指示）：1＋6×ここ60日の✗・△の率（採点した問題のうち✗・△があった問題の割合）。
@@ -7525,6 +7531,7 @@ function buildTest(){
   const seen = t => load().tests.filter(T => T.items.some(x => x.t === t)).length + 1;
   const items = P.rev.slice(0, N).map(t => ({ t, k: 'rv', n: S[t].streak + 1, c: seen(t) }));
   const room = () => N - items.length;
+  for(const t of P.fin){ if(room() <= 0) break; items.push({ t, k: 'fn', c: seen(t) }); }
   const ck = room() > 0 ? pickCheck(P) : null;
   if(ck) items.push({ t: ck, k: 'ck' });
   if(opt.dg > 0) items.push(...pickDiag(P, Math.min(opt.dg, room())).map(t => ({ t, k: 'dg' })));
@@ -7553,7 +7560,7 @@ function sheetHtml(T){
 }
 function cellHtml(p, i, it){
   const def = SG.TPL[p.t];
-  const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${rvLabel(it)}</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : it.k === 'dg' ? '<span class="tg dg">診断</span>' : it.k === 'ck' ? '<span class="tg ck">抜き打ち</span>' : '';
+  const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${rvLabel(it)}</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : it.k === 'fn' ? '<span class="tg rv">最後の確認問題</span>' : it.k === 'dg' ? '<span class="tg dg">診断</span>' : it.k === 'ck' ? '<span class="tg ck">抜き打ち</span>' : '';
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
   return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}${def.sec.match(/^p(?:[1-9]|1[0-6])$/) ? ' heimen' : ''}${def.sec.match(/^p(?:9|1[0-6])$/) ? ' heimen-new' : ''}">
@@ -7595,13 +7602,13 @@ function drawStatus(){
     h += `<tr><td colspan="3" class="note" style="padding-top:8px"><b>${SG.SECS[sec]}</b></td></tr>`;
     for(const t of SG.ORDER.filter(x => SG.TPL[x].sec === sec)){
       const d = SG.TPL[t], s = S[t];
-      const dots = '●'.repeat(s.streak) + '○'.repeat(STEPS.length - s.streak);
-      const tag = s.done ? `<span class="htag ok">完成${s.late ? '（全部出たあとにもう1回）' : ''}</span>`
+      const tag = s.done ? '<span class="htag ok">完成</span>'
         : s.pend ? '<span class="htag pend">採点待ち</span>'
+        : s.wait ? '<span class="htag go">最後の確認問題を待つ</span>'
         : !s.started ? '<span class="htag no">まだ</span>'
         : s.due <= t0 ? '<span class="htag due">今日の解き直し</span>'
         : `<span class="htag go">次は ${md(s.due)}</span>`;
-      h += `<tr><td>${d.name}${d.fixed ? ' <span class="htag no">原本の数</span>' : ''}<div class="src">${d.src}</div></td><td>${s.started && !s.done ? `<span class="dots">${dots}</span>` : ''}</td><td style="text-align:right">${tag}</td></tr>`;
+      h += `<tr><td>${d.name}${d.fixed ? ' <span class="htag no">原本の数</span>' : ''}<div class="src">${d.src}</div></td><td></td><td style="text-align:right">${tag}</td></tr>`;
     }
   }
   const done = SG.ORDER.filter(t => S[t].done).length;
@@ -7669,7 +7676,7 @@ function make(){
     return;
   }
   const cnt = k => CUR.items.filter(x => x.k === k).length;
-  const parts = [['rv', '解き直し'], ['ck', '抜き打ち'], ['dg', '診断'], ['nw', '新しい問題'], ['ex', '予定前の練習']].filter(([k]) => cnt(k)).map(([k, s]) => `${s} ${cnt(k)}問`);
+  const parts = [['rv', '解き直し'], ['fn', '最後の確認問題'], ['ck', '抜き打ち'], ['dg', '診断'], ['nw', '新しい問題'], ['ex', '予定前の練習']].filter(([k]) => cnt(k)).map(([k, s]) => `${s} ${cnt(k)}問`);
   say(`今日の用紙：${parts.join('・')}。` + (CUR.items.length < opt.n ? `（${opt.n}問より少なくしました。今日はここまでで十分です。もっと出したいときは、診断の数・新しい問題の上限を上げるか、「予定前の練習で埋める」にしてください）` : ''));
 }
 // 印刷：押した時点で記録し、印刷の画面を閉じたあとに「印刷できたか」を聞く（キャンセルなら記録から外す）
@@ -7729,7 +7736,7 @@ function drawGItems(){
   if(!t){ box.innerHTML = ''; return; }
   box.innerHTML = t.items.map((it, i) => {
     const p = SG.make(it.t, it.s), r = (t.r || {})[i] || [];
-    const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）' }[it.k] || '';
+    const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）', fn: '（最後の確認問題）' }[it.k] || '';
     return `<div class="gitem"><div class="gh">問${i + 1}　${SG.TPL[it.t].name}${kl}</div><div class="gbtns">${
       p.subs.map((_, j) => { const v = r[j] && r[j] !== 'o' ? r[j] : t.gd ? 'o' : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="mk">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
     }</div></div>`;
