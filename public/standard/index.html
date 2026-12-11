@@ -115,6 +115,7 @@ table.st td.src{color:var(--sub);font-size:11px}
 .cell.heimen .fig svg{max-height:43mm}
 .cell.heimen .at-figs svg{width:43mm;height:auto;max-height:38mm}
 .cell.heimen .fig img{display:block;width:43mm;height:auto}
+.cell.heimen-new .at-figs svg{width:auto;height:42mm;max-width:90mm;max-height:43mm;flex-shrink:1}
 .cell.heimen .work{font-size:10px;line-height:1.4}
 .empty{border:none}
 .tb{border-collapse:collapse;margin:.4mm 0 .4mm 4mm;font-size:10px;line-height:1.3}
@@ -6251,12 +6252,15 @@ function htxt(n){
   throw new Error('答えが簡単な数でない');
 }
 const hsub = (q, v, u = 'cm²', exact) => ({ q, v: val(v), a: htxt(exact || v) + u });
-function hfig(draw, w = 210, h = 180){
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="48mm" height="${48*h/w}mm" style="max-width:100%;overflow:visible"><g stroke="#111" stroke-width="1.2" stroke-linejoin="round" fill="none">${draw}</g></svg>`;
+function hfig(draw, w = 210, h = 180, printWidth = 48){
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${printWidth}mm" height="${printWidth*h/w}mm" style="max-width:100%;overflow:visible"><g stroke="#111" stroke-width="1.2" stroke-linejoin="round" fill="none">${draw}</g></svg>`;
 }
 // 角度・寸法・等辺の印を、その回の座標に配置する。補助点には不要な点名を出さない。
 let hcontext = null;
 const hvisible = {
+ p16a:['AB'],p16b:['APQ'],p16c:[' ',' '],p16d:['AB'],p16e:['AB'],p16f:['AB'],
+ p15a:[' ',' ',' '],p15c:[' ',' '],p15d:[' ',' '],
+ p14d:[' '],p13c:[' '],p13f:[' '],
  p22:['ABCD'],p25:['ABC'],p64:['AB'],p65:['ABCD'],p68:['AB'],
  p82:['ABCDEF'],p85:['ABCDEF'],p72:['ABC'],p73:['ABC'],p76:['ABC'],p81:['ABCDEFG'],p83:['ABCDEFG'],p84:['ABCD','ACD']
 };
@@ -6265,13 +6269,16 @@ function hcanvas(points, action){
   const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
   if(!(xmax>xmin&&ymax>ymin))throw new Error('図の幅か高さがない');
   // 小さい角を含む図にも、文字用の外側の余白を確保する。
+  const adaptive=!!hcontext&&/^p(?:9|1[0-6])[a-z]/.test(hcontext.code);
+  const canvasWidth=adaptive?Math.min(380,Math.max(210,90+125*(xmax-xmin)/(ymax-ymin))):210;
   const wideMargin=!!hcontext&&!(hcontext.code.startsWith('p1')||['p63','p67','p75'].includes(hcontext.code));
-  const z=Math.min((wideMargin?120:150)/(xmax-xmin),125/(ymax-ymin));
-  const map=p=>[(wideMargin?45:30)+(p[0]-xmin)*z,150-(p[1]-ymin)*z];
+  const z=Math.min((adaptive?canvasWidth-90:wideMargin?120:150)/(xmax-xmin),125/(ymax-ymin));
+  const map=p=>[(adaptive||wideMargin?45:30)+(p[0]-xmin)*z,150-(p[1]-ymin)*z];
   const P=Object.fromEntries(Object.entries(points).map(([k,p])=>[k,map(p)]));
   const index=hcontext?hcontext.figures.length:0,code=hcontext?.code;
   const names=(hvisible[code]?.[index]||Object.keys(P).filter(k=>/^[A-T]$/.test(k)).join('')).split('');
   const audit={points:P,names,scale:z,edges:[],labels:[],angles:[],lengths:[],equalSides:[]};
+  if(adaptive){audit.width=canvasWidth;audit.height=180;}
   const line=(a,b,more='')=>{audit.edges.push([a,b]);return `<path d="M${P[a]} L${P[b]}" ${more}/>`;};
   const poly=(ns,fill='#ddd')=>`<polygon points="${Array.from(ns).map(k=>P[k].join(',')).join(' ')}" fill="${fill}"/>`;
   const segmentDistance=(p,a,b)=>{const u=hv(b,hm(a,-1)),v=hv(p,hm(a,-1)),t=Math.max(0,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(u[0]**2+u[1]**2||1)));return Math.hypot(...hv(v,hm(u,-t)));};
@@ -6283,7 +6290,7 @@ function hcanvas(points, action){
     for(const [dx,dy]of offsets){
       const q=hv(p,[dx,dy]),box=[q[0]-w/2,q[1]-9,w,h];
       let cost=Math.hypot(dx,dy)*.15;
-      if(box[0]<3||box[0]+w>207||box[1]<3||box[1]+h>177)cost+=10000;
+      if(box[0]<3||box[0]+w>canvasWidth-3||box[1]<3||box[1]+h>177)cost+=10000;
       for(const l of audit.labels){const b=l.box,ox=Math.min(box[0]+w,b[0]+b[2]+2)-Math.max(box[0],b[0]-2),oy=Math.min(box[1]+h,b[1]+b[3]+2)-Math.max(box[1],b[1]-2);if(ox>0&&oy>0)cost+=200+ox*oy;}
       for(const [a,b]of audit.edges){for(const x of [-w*.35,0,w*.35])if(segmentDistance([q[0]+x,q[1]-3],P[a],P[b])<5)cost+=18;}
       if(!best||cost<best.cost)best={q,box,cost};
@@ -6291,11 +6298,11 @@ function hcanvas(points, action){
     audit.labels.push({text:String(t),box:best.box,kind});
     return hlabel(...best.q,t);
   }
-  const text=(a,t,dx=0,dy=0)=>textAt(hv(P[a],[dx,dy]),t);
+  const text=(a,t,dx=0,dy=0,free=true)=>textAt(hv(P[a],[dx,dy]),t,[[0,0]],'条件',free);
   const mid=(a,b,t=.5)=>hv(hm(P[a],1-t),hm(P[b],t));
-  function length(a,b,n,side=1,t=.5){
+  function length(a,b,n,side=1,t=.5,unit='cm',printed=n){
     const u=hv(P[b],hm(P[a],-1)),l=Math.hypot(...u),normal=[-u[1]/l*side,u[0]/l*side];
-    const label=`${hnum(n)}cm`,width=label.length*5.8+3;
+    const label=`${hnum(printed)}${unit}`,width=label.length*5.8+3;
     const at=hcontext?.code==='p64'?[190,120]:hv(mid(a,b,t),hm(normal,9+Math.abs(normal[0])*width/2+Math.abs(normal[1])*6));
     audit.lengths.push({a,b,value:n});
     // 寸法線を辺の外側に置く。本文に書いた寸法も必ずこの線に対応させる。
@@ -6333,12 +6340,12 @@ function hcanvas(points, action){
     if(distance>17){const v=hm(hv(q,hm(p,-1)),1/distance);body+=`<path d="M${hv(p,hm(v,2))} L${hv(q,hm(v,-6))}" stroke="#777" stroke-width=".6"/>`;}
     body+=label;
   }
-  return hfig(body);
+  return hfig(body,canvasWidth,180,adaptive?Math.min(90,canvasWidth*42/180):48);
 }
 function hpolyFig(points,edges,fills=[],notes=[]){
   return hcanvas(points,({P,line,poly,text,angle})=>{
     let marks='';
-    for(const name of hcontext?.code==='p68'?[]:Object.keys(points)){
+    for(const name of hcontext?.code==='p68'||/^p15[a-z]$/.test(hcontext?.code||'')?[]:Object.keys(points)){
       const near=edges.map(e=>e[0]===name?e[1]:e[1]===name?e[0]:null).filter(Boolean);
       for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){
         const u=hv(P[near[i]],hm(P[name],-1)),v=hv(P[near[j]],hm(P[name],-1)),lu=Math.hypot(...u),lv=Math.hypot(...v);
@@ -6357,6 +6364,37 @@ function hannotations(code,g,i,{P,line,length:L,angle:A,equal:E,textAt:T,mid:M})
   const eq=(pairs,n=1)=>pairs.map(x=>E(...x,n)).join('');
   const bis=(v,rays,mark)=>rays.slice(1).map((b,j)=>A(rays[j],v,b,mark,'等角',16)).join('');
   switch(code){
+   case 'p16a':case 'p16d':return L('A','C',g.a,1,.5,'m')+L('B','E',g.b,-1,.5,'m')+(code==='p16a'?L('H','G',g.h,1,.5,'m'):'')+(code==='p16d'?L('F','D',g.S,1,.5,'m'):'');
+   case 'p16b':{
+    const audit=hcontext.figures[i];
+    const dim=(a,b,n,at,rail,vertical)=>{audit.lengths.push({a,b,value:n});const x=P[a],y=P[b],q=vertical?[rail,x[1]]:[x[0],rail],r=vertical?[rail,y[1]]:[y[0],rail];return `<path d="M${x} L${q} L${r} L${y}" stroke-width=".6"/>`+T(at,`${hnum(n)}cm`,[[0,0]],'寸法',false);};
+    return L('B','K',g.w,1,.5,'m',g.w/100)
+     +dim('K','L',g.r,[P.K[0]-42,(P.K[1]+P.L[1])/2],P.K[0]-24,true)
+     +dim('M','N',g.r,[P.M[0]+40,(P.M[1]+P.N[1])/2],P.M[0]+24,true)
+     +dim('L','P',g.p,[(P.L[0]+P.P[0])/2,P.L[1]+29],P.L[1]+17,false)
+     +dim('P','M',g.t-g.p,[(P.P[0]+P.M[0])/2,P.M[1]-25],P.M[1]-17,false)
+     +dim('N','Q',g.q,[(P.N[0]+P.Q[0])/2,P.N[1]-25],P.N[1]-17,false);
+   }
+   case 'p16c':return L('A','C',g.H,1,.5,'m')+L('H','G',i===0?g.a:g.b,-1,.5,'m');
+   case 'p16e':case 'p16f':{const sy=hcontext.shadowVerticalScale;return L('A','C',g.H*sy,1,.5,'m',g.H)+L('B','E',g.H*sy,-1,.5,'m',g.H)+L('A','B',g.L,1,.5,'m')+T(P.C,'㋐',[[0,-12]])+T(P.E,'㋑',[[0,-12]])+T(P.K,code==='p16f'?'井上君':'花子さん',[[0,-15],[-18,-15],[18,-15]])+T(P.N,code==='p16f'?'田中さん':'太郎君',[[0,-15],[-18,-15],[18,-15]]);}
+   case 'p15a':if(i===0)return L('B','P',g.a,1)+L('P','C',g.s-g.a,1);if(i===1)return L('C','P',g.b,1)+L('P','D',g.s-g.b,1)+L('F','Q',g.b,-1)+L('Q','E',g.s-g.b,-1);return L('C','P',g.c,1)+L('P','D',g.s-g.c,1)+L('D','Q',g.d,1)+L('Q','E',g.s-g.d,1);
+   case 'p15b':return L('B','A',g.ba,-1)+L('A','F',g.af,-1)+L('F','E',g.fe,-1)+L('E','D',g.ed,-1);
+   case 'p15c':return (i===0?['BP','PQ','QC']:['CP','PD']).map(e=>hcircle(M(...e),1.8,'#111')).join('')+['FR','RE'].map(e=>hcircle(M(...e),1.8,'white')).join('');
+   case 'p15d':return (i===0?['AG','BH','CI','DJ','EK','FL']:['AP','CQ','ER']).map(e=>L(...e,g.s/2,1)).join('');
+   case 'p15e':return L('A','P',g.a,1)+L('C','Q',g.c,1)+L('E','R',g.d,1);
+   case 'p15f':return L('A','B',g.ba,1)+L('C','D',g.dc,1)+L('E','F',g.fe,1)+L('F','A',g.af,1)+A('E','F','A','120°')+'ABCDE'.split('').map((v,j)=>{const ns='ABCDEF',a=P[ns[(j+5)%6]],b=P[v],c=P[ns[(j+1)%6]],d1=Math.atan2(a[1]-b[1],a[0]-b[0])*180/Math.PI,d2=Math.atan2(c[1]-b[1],c[0]-b[0])*180/Math.PI,delta=(d2-d1+540)%360-180;return harc(b,8,d1,d1+delta)+harc(b,11,d1,d1+delta);}).join('');
+   case 'p14a':case 'p14c':return L('A','D',g.u,-1)+L('B','C',g.v,1);
+   case 'p14d':return ['AD','BC','AB','DC'].flatMap(e=>[1/3,2/3].map(t=>hcircle(M(...e,t),1.8,'#111'))).join('');
+   case 'p13c':case 'p13f':{const parts=code==='p13c'?4:3;return ['AD','BC'].flatMap(e=>Array.from({length:parts-1},(_,j)=>hcircle(M(...e,(j+1)/parts),1.8,'#111'))).join('')+['AB','DC'].flatMap(e=>[1/3,2/3].map(t=>hcircle(M(...e,t),1.8,'#111'))).join('')+(code==='p13c'?L('A','D',g.w,-1)+L('A','B',g.h,1):L('A','D',g.s,-1));}
+   case 'p12a':return (g.a===g.b?eq(['AD','DC']):'')+(g.c===g.d?eq(['BF','FD'],2):'');
+   case 'p12b':return L('A','F',g.l,-1)+(g.a===g.b&&g.b===g.c?eq(['AD','DE','EB']):'')+hcircle(M('B','F'),2,'#111')+hcircle(M('F','C'),2,'#111');
+   case 'p12e':return (g.a===g.b&&g.b===g.c?eq(['AF','FE','EC']):'')+[1/6,1/2,5/6].map(t=>hcircle(M('B','C',t),2,'#111')).join('');
+   case 'p10e':return T(M('B','D'),'x',[[-12,-6]],'条件',false)+T(M('D','E'),'y',[[-12,-6]],'条件',false)+T(M('E','A'),'z',[[-12,-6]],'条件',false);
+   case 'p10f':return L('G','H',g.l,1);
+   case 'p10g':return L('A','D',g.u,-1)+L('B','C',g.v,1);
+   case 'p9b':return L('A','B',g.s,1);
+   case 'p9e':return L('A','B',g.s,1);
+   case 'p9c':case 'p9f':return cm('A','B','a',1)+cm('D','E','d',-1)+(code==='p9c'?cm('B','C','b',1):cm('F','E','e',1));
    case 'p11':return ag('A','B','E',g.b-30)+ag('E','B','C',30)+ag('C','A','D',g.b/2)+ag('D','A','E',60-g.b/2)+ag('A','C','E','ア')+ag('A','D','E','イ')+eq(['AB','AC']);
    case 'p12':return bis('B',['A','D','C'],'○')+bis('C',['A','F','E','B'],'●')+ag('B','E','C',180-2*g.o-g.d)+ag('B','I','C',180-g.o-2*g.d)+ag('B','A','C','x');
    case 'p14':return ag('D','A','C',g.a)+ag('B','C','A',30)+ag('D','F','C',g.a+60)+ag('B','G','E',75+g.a/2)+ag('D','E','C','ア')+ag('B','A','E','イ')+eq(['AD','CD']);
@@ -6408,6 +6446,50 @@ function hpick(code,book,r){
   const n=(a=2,b=25)=>ri(r,a,b),half=(a=4,b=50)=>ri(r,a,b)/2;
   const triple=()=>{const t=pick(r,htriples).slice();if(r()<.5)[t[0],t[1]]=[t[1],t[0]];return{a:t[0],b:t[1],c:t[2]};};
   switch(code){
+   case 'p16a':return{a:n(8,16),b:n(7,15),h:3,l:1.5*n(2,6)};
+   case 'p16b':return{w:20*n(4,8),r:10*n(2,4),t:20*n(2,4),p:20,q:20,b:30,s:40};
+   case 'p16c':return{H:3,a:1.5,b:1,v:pick(r,[.5,1]),t:n(4,10),q:n(2,5),delay:5*n(1,6)};
+   case 'p16d':{const L=3*n(8,20),x=3*n(1,L/3-1);return{a:6,b:9,h:1.5,L,S:hnum(x/3+(L-x)/5)};}
+   case 'p16e':case 'p16f':{const x=pick(r,h16Variants[code]);return{...x.g,t:n(2,Math.min(6,x.meet-1))};}
+   case 'p15a':{const s=n(4,8);return{s,a:n(1,s-1),b:n(1,s-1),c:n(1,s-1),d:n(1,s-1)};}
+   case 'p15b':return{ba:n(4,10),af:n(4,10),fe:n(4,10),ed:n(3,8)};
+   case 'p15c':return{area:18*n(3,15)};
+   case 'p15d':return{s:2*n(3,8)};
+   case 'p15e':{const s=n(4,8);return{s,a:n(1,s-1),c:n(1,s-1),d:n(1,s-1)};}
+   case 'p15f':return{ba:n(4,10),af:n(4,10),fe:n(6,13),dc:n(4,12)};
+   case 'p14a':{const u=n(4,14),v=u+5*n(1,3);return{u,v,a:2,b:1,k:hnum(u+(v-u)*pick(r,[.2,.25,.4,.5,.6,.75,.8]))};}
+   case 'p14b':return{a:1,b:1,p:n(2,5),q:1,area:22*n(2,8)};
+   case 'p14c':{const u=n(6,15);return{u,v:u+5*n(1,3),a:3,b:2};}
+   case 'p14e':return{p:n(1,5),q:n(1,3)};
+   case 'p13a':return{a:n(1,3),b:n(1,4)};
+   case 'p13b':return{a:n(1,4),b:n(3,6)};
+   case 'p13c':return{w:13*n(1,2),h:n(5,15)};
+   case 'p13d':return{a:n(1,4),b:n(1,4),p:n(1,4),q:n(1,4),area:6*n(3,30)};
+   case 'p13e':{const m=n(1,4);return{m,n:4*m+8*n(2,8)};}
+   case 'p13f':return{s:n(5,20)};
+   case 'p13g':return{a:n(1,5),b:n(2,8),p:n(1,5),q:n(1,5)};
+   case 'p12a':return{a:1,b:1,c:n(1,3),d:n(1,3)};
+   case 'p12b':return{a:n(1,3),b:n(1,3),c:n(1,3),u:1,v:1,l:5*n(3,8)};
+   case 'p12c':return{a:n(1,4),b:n(2,5),u:2,v:1,area:9*n(5,20)};
+   case 'p12d':return{a:n(2,5),b:n(1,3),area:30*n(3,10)};
+   case 'p12e':return{a:n(1,3),b:n(1,3),c:n(1,3),u:1,v:2};
+   case 'p11a':return{a:3,b:1,c:5,d:3,e:2,f:1,area:n(10,40),small:n(3,12)};
+   case 'p11b':return{a:n(1,3),b:n(1,3),c:n(1,3),area:6*n(4,20)};
+   case 'p11c':return{a:5,b:3,u:5*n(3,15),v:n(8,40)};
+   case 'p11d':return {...pick(r,h11dVariants)};
+   case 'p11e':return{a:n(2,4),b:n(2,4),c:n(2,4)};
+   case 'p11f':return{a:6,b:5,u:6*n(3,10),v:2*n(2,12)};
+   case 'p10a':return{a:n(1,5),b:n(2,6),c:n(1,5),d:n(1,4),e:n(1,4),f:n(1,4),area:5*n(3,16)};
+   case 'p10d':return{a:n(1,5),b:n(2,7),c:n(1,5),d:n(1,4),e:n(1,4),f:n(1,4),area:5*n(3,16)};
+   case 'p10b':return{a:n(1,4),b:n(1,4),c:n(1,4),d:n(1,4),e:n(1,4)};
+   case 'p10c':return{a:n(2,5),b:2*n(1,4),c:n(4,10)};
+   case 'p10e':return{a:n(1,4),b:n(1,4),c:n(1,4),d:n(1,4)};
+   case 'p10f':return{l:n(3,20)};
+   case 'p10g':return{u:4*n(3,7),v:4*n(5,10),p:2*n(2,6),a:5,b:3};
+   case 'p9a':case 'p9d':return{a:n(1,7),b:n(1,7),c:n(1,7),d:n(1,7)};
+   case 'p9b':case 'p9e':return{s:n(3,24)};
+   case 'p9c':{const d=n(4,18);return{a:n(4,16),b:n(5,20),d,f:n(2,10),e:d};}
+   case 'p9f':{const a=n(4,16);return{a,b:a,d:n(4,18),f:n(2,10),e:n(5,20)};}
    case 'p23':return{u:n(3,16),v:n(3,16)};
    case 'p27':return{u:n(2,9),v:n(5,17),w:n(5,17)};
    case 'p37':return{r:n(2,12),k:n(2,20)};
@@ -6436,12 +6518,14 @@ function hpick(code,book,r){
    default:{const key=Object.keys(book)[0];return key?{[key]:n(2,30)}:{};}
   }
 }
-const hfractionLimit={p68:17,p72:37,p76:49,p85:13};
+const hfractionSubs={p9c:[7],p9e:[0,0,7],p10a:[20,0],p10d:[4,3],p11e:[0,30],p12a:[0,12],p13a:[0,0,60],p14a:[0,45,0],p14d:[72],p15a:[24,32,48],p15d:[4,8],p15e:[96]};
+const hfractionLimit={p68:17,p72:37,p76:49,p85:13,p9c:7,p9e:7,p10a:20,p10d:4,p11e:30,p12a:12,p13a:60,p14a:45,p14d:72,p15a:48,p15d:8,p15e:96};
 function hquality(ctx,b){
   // 原本は呼び出し元で別扱い。数値替えは整数の長さを基本にする。
   const code=ctx.code,limit=hfractionLimit[code]||0;
+  if(hnewCode(code))return hnewQuality(ctx,b);
   for(const [k,v]of Object.entries(ctx.g)){
-    if(code.startsWith('p1')||code==='p63'||code==='p67')continue;
+    if(code.startsWith('p1')||code==='p63'||code==='p67'||['p9a','p9d'].includes(code))continue;
     if(k==='area'){if(v>1000)return false;}
     else{
       if(v<2||v>30)return false;
@@ -6450,24 +6534,26 @@ function hquality(ctx,b){
     }
   }
   if(code==='p11'&&new Set([ctx.g.b-30,30,ctx.g.b/2,60-ctx.g.b/2]).size<4)return false;
-  for(const sub of b.subs){
+  for(const [i,sub] of b.subs.entries()){
+    const subLimit=hfractionSubs[code]?.[i]??limit;
     if(Array.isArray(sub.v)){if(sub.v.some(x=>!Number.isInteger(x)||x<1||x>99))return false;}
     else{
       if(!Number.isFinite(sub.v)||sub.v<=0||sub.a.endsWith('cm²')&&sub.v>1000)return false;
       const q=hrational(sub.v);
-      if(!decOk(q)&&(!limit||q.d>limit))return false;
+      if(!decOk(q)&&(!subLimit||q.d>subLimit))return false;
     }
   }
   // 解説の長い小数も選別。分数を許す種類でも原本程度の分母に限る。
   const explanation=b.steps.join(' ');
-  const decimalLength=['p31','p33','p34','p35','p37','p51','p71','p76','p82'].includes(code)||limit;
+  const decimalLength=['p31','p33','p34','p35','p37','p51','p71','p76','p82'].includes(code)||code.startsWith('p9')||limit;
   if(!decimalLength)for(const m of (explanation+' '+b.subs.map(s=>s.a).join(' ')).matchAll(/(\d+(?:\.\d+)?)cm(?!²)/g))if(Math.abs(+m[1]*2-Math.round(+m[1]*2))>1e-7)return false;
   for(const m of explanation.matchAll(/class="de">(\d+)</g))if(!limit||+m[1]>limit)return false;
   for(const m of explanation.replace(/<[^>]*>/g,' ').matchAll(/\d+\.(\d+)/g))if(m[1].length>2)return false;
   for(const m of explanation.matchAll(/(\d+)[：:](\d+)/g))if(+m[1]>99||+m[2]>99)return false;
   for(const fig of ctx.figures){
     const ps=fig.names.map(k=>fig.points[k]).filter(Boolean),w=Math.max(...Object.values(fig.points).map(p=>p[0]))-Math.min(...Object.values(fig.points).map(p=>p[0]));
-    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(Math.hypot(...hv(ps[i],hm(ps[j],-1)))<.06*w-1e-7)return false;
+    // 横に並ぶ正方形の内側の交点は、原本の間隔を保ち、点名を離して引き出し線で示す。
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(Math.hypot(...hv(ps[i],hm(ps[j],-1)))<(code==='p9e'?.03:code==='p9b'?.05:.06)*w-1e-7)return false;
     for(const a of fig.angles){if(a.value<12-1e-7)return false;if(a.text.endsWith('°')&&Math.abs(parseFloat(a.text)-a.value)>1e-6)return false;}
     // 端点で交わる実線の角も検査（直線の180°は除く）。
     for(const k of ctx.code==='p68'?[]:fig.names){
@@ -6479,11 +6565,31 @@ function hquality(ctx,b){
       }
     }
     for(let i=0;i<fig.labels.length;i++){
-      const a=fig.labels[i].box;if(a[0]<1||a[1]<1||a[0]+a[2]>209||a[1]+a[3]>179)return false;
+      const a=fig.labels[i].box;if(a[0]<1||a[1]<1||a[0]+a[2]>(fig.width||210)-1||a[1]+a[3]>179)return false;
       for(const l of fig.labels.slice(i+1)){const b=l.box;if(Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0])>0&&Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1])>0)return false;}
     }
   }
   return true;
+}
+
+function hnewQuality(ctx,b){
+ const limits=hfractionSubs[ctx.code]||[];
+ for(const [i,s]of b.subs.entries()){
+   if(Array.isArray(s.v)){if(s.v.some(n=>!Number.isInteger(n)||n<=0||n>99))return false;}
+   else{const q=hrational(s.v);if(s.frac&&(!limits[i]||q.d>limits[i]))return false;if(q.n<=0||!Number.isFinite(s.v)||(!decOk(q)&&(!limits[i]||q.d>limits[i])))return false;}
+ }
+ for(const t of b.steps){
+   if(/NaN|undefined|Infinity/.test(t))return false;
+   for(const m of t.replace(/<[^>]*>/g,' ').matchAll(/\d+\.(\d+)/g))if(m[1].length>2)return false;
+   for(const m of t.matchAll(/\d+(?:：\d+)+/g))if(m[0].split('：').some(n=>+n>99))return false;
+ }
+ for(const f of ctx.figures){
+   for(let i=0;i<f.labels.length;i++){
+     const a=f.labels[i].box;if(a[0]<1||a[1]<1||a[0]+a[2]>(f.width||210)-1||a[1]+a[3]>179)return false;
+     for(const l of f.labels.slice(i+1)){const b=l.box;if(Math.min(a[0]+a[2],b[0]+b[2])>Math.max(a[0],b[0])&&Math.min(a[1]+a[3],b[1]+b[3])>Math.max(a[1],b[1]))return false;}
+   }
+ }
+ return true;
 }
 
 function hradius(c,r,n,d=-90,side=1){
@@ -6499,6 +6605,7 @@ function hrightMark(a,v,b){
  const u=hv(a,hm(v,-1)),w=hv(b,hm(v,-1)),p=hv(v,hm(u,5/Math.hypot(...u))),q=hv(v,hm(w,5/Math.hypot(...w)));
  return `<path d="M${p} L${hv(p,hm(w,5/Math.hypot(...w)))} L${q}" stroke-width=".8"/>`;
 }
+const hbookAns={};
 function hreg(code,sec,src,name,book,build,skill=['面積の分割']){
   TPL[code]={sec,src:`平面図形${sec.slice(1)} ${src}`,name,skill,book,
     pick:r=>hpick(code,book,r),
@@ -6509,6 +6616,11 @@ function hreg(code,sec,src,name,book,build,skill=['面積の分割']){
       try{
         const b=build(g);if(!b)return null;
         if(!original&&!hquality(ctx,b))return null;
+        // 9〜16節は、数がちがっても答えが原本と同じになる数を出さない（答えを覚えて解けないように）
+        if(!original&&/^p(?:9|1[0-6])[a-z]$/.test(code)){
+          if(!hbookAns[code]){const keep=hcontext;hcontext={code,g:book,figures:[],arcs:[]};try{hbookAns[code]=JSON.stringify(build(book).subs.map(s=>s.v));}finally{hcontext=keep;}}
+          if(JSON.stringify(b.subs.map(s=>s.v))===hbookAns[code])return null;
+        }
         b.figureAudit=ctx.figures;b.arcAudit=ctx.arcs;
         if(!b.lead.startsWith('右の図'))b.lead='右の図で、'+b.lead;
         return b;
@@ -6825,6 +6937,318 @@ hadd('p85','p8','確認問題3','折り返しの面積比から長方形',{w:12,
  return {lead:`横BC＝${w}cmの長方形をBEで折り、Cを上辺AD上のFへ重ねました。EF＝${e}cmです。`,fig:hpolyFig(g.points,['AB','AD','DE',['E','C','stroke-dasharray="3 3"'],['C','B','stroke-dasharray="3 3"'],'BE','BF','FE']),subs:[hsub('長方形ABCDの面積を求めましょう。',w*g.h,'cm²',exact)],steps:[`FCとBEの交点をGとする。FBGとFGEは相似で、相似比は${R(r)}。面積比は${r[0]**2}：${r[1]**2}。`,'折り返しによりFBGとCBG、FGEとCGEはそれぞれ合同なので、面積も等しい。底辺BCが共通の三角形FBCとEBCを比べる。',`面積比＝${R(hratio([2*r[0]**2,r[0]**2+r[1]**2]))}だから、高さAB：ECもこの比。`,`AB＝${e}×${2*r[0]**2}÷${r[0]**2+r[1]**2}＝${htxt(Q(Math.round(g.h*(w*w+e*e)*1000),Math.round((w*w+e*e)*1000)))}cm。面積＝${htxt(exact)}cm²。`]};
 },['相似比','面積比']);
 
+// 第9節：平行線の連比、砂時計形、直角三角形の相似。
+const h9ratioSub=(q,r)=>({q:q.replace(/。$/,'')+'（最も簡単な整数の比）。',a:R(r),v:r});
+const h9smallRatio=r=>r.every(n=>n<=12)&&r.reduce((a,b)=>a+b,0)<=20;
+hadd('p9a','p9','必修例題1(1)(2)','平行線で分けた三角形と台形',{a:3,b:2,c:7,d:3},({a,b,c,d})=>{
+ const AF=d*(a+b),AD=a*(c+d),DB=b*(c+d),FD=AD-AF,BF=c*(a+b);
+ if(FD<=0)return null;
+ const r=hratio([AF,FD,DB]),t=hratio([AD,BF,FD]),ar=hratio([t[0]**2-t[2]**2,t[1]**2-t[2]**2]);
+ if(!h9smallRatio(r)||!h9smallRatio(t))return null;
+ const A=[11,15],B=[0,0],C=[16,0],D=hm(A,b/(a+b)),E=hv(hm(A,b/(a+b)),hm(C,a/(a+b))),F=hm(A,c/(c+d)),G=hm(C,c/(c+d)),H=hmeet(D,E,F,G);
+ return {lead:`ACとFG、BCとDEはそれぞれ平行です。AE：EC＝${R(hratio([a,b]))}、BG：GC＝${R(hratio([c,d]))}です。`,fig:hpolyFig({A,B,C,D,E,F,G,H},['AB','BC','CA','DE','FG']),subs:[h9ratioSub('AF：FD：DBを求めましょう。',r),h9ratioSub('台形AFHEと台形DBGHの面積比を求めましょう。',ar)],steps:[`DEとBCが平行なのでAD：DB＝${R(hratio([a,b]))}。FGとACが平行なのでBF：FA＝${R(hratio([c,d]))}。`,`AB全体の比をそろえると、AF：FD：DB＝${R(r)}。`,`三角形ADE、FBG、FDHは相似で、相似比AD：FB：FD＝${R(t)}。面積比は${R(t.map(x=>x*x))}。`,`共通の三角形FDHを引くと、台形の面積比は(${t[0]**2}−${t[2]**2})：(${t[1]**2}−${t[2]**2})＝${R(ar)}。`]};
+},['平行線','相似比','連比','面積比']);
+hadd('p9b','p9','必修例題2(1)(2)(3)','正方形3個と砂時計形',{s:6},({s})=>{
+ const ie=Q(s,3),hi=Q(2*s,3),kf=Q(2*s,3),lf=Q(s,2),kl=Q(s,6),height=Q(s,5),trap=Q(s*s,2),small=Q(s*s,60),ans=sub(trap,small);
+ const P={A:[0,s],B:[0,0],H:[s,s],E:[s,0],G:[2*s,s],F:[2*s,0],D:[3*s,s],C:[3*s,0],I:[s,s/3],J:[9*s/5,3*s/5],K:[2*s,2*s/3],L:[2*s,s/2]};
+ return {lead:`正方形ABEH、HEFG、GFCDは、どれも1辺${s}cmです。BDとHE、HC、GFの交点を順にI、J、K、HCとGFの交点をLとします。`,fig:hpolyFig(P,['AD','DC','CB','BA','HE','GF','BD','HC','BH']),subs:[hsub('HIの長さを求めましょう。',hi,'cm'),hsub('KLの長さを求めましょう。',kl,'cm'),hsub('五角形JIEFLの面積を求めましょう。',ans)],steps:[`(1) 直角三角形DBCとIBEは相似比3：1。IE＝${s}÷3＝${htxt(ie)}cm、HI＝${s}−${htxt(ie)}＝${htxt(hi)}cm。`,`(2) DBCとKBFは相似比3：2なのでKF＝${htxt(kf)}cm。HECとLFCは相似比2：1なのでLF＝${htxt(lf)}cm、KL＝${htxt(kf)}−${htxt(lf)}＝${htxt(kl)}cm。`,`(3) 台形IEFKの面積は(${htxt(ie)}＋${htxt(kf)})×${s}÷2＝${htxt(trap)}cm²。`,`砂時計形の三角形HIJとKLJは相似比4：1。JからKLへの高さは${s}÷5＝${htxt(height)}cm、三角形KJLの面積は${htxt(kl)}×${htxt(height)}÷2＝${htxt(small)}cm²。`,`求める五角形は台形から三角形を引いて、${htxt(trap)}−${htxt(small)}＝${htxt(ans)}cm²。`]};
+},['相似比','砂時計形','台形の面積']);
+hadd('p9c','p9','必修例題3','直角二等辺三角形と連比',{a:6,b:8,d:9,f:4,e:9},({a,b,d,f,e})=>{
+ if(d!==e||f>=b||f>=e||!h9smallRatio(hratio([a,a,b])))return null;
+ const r=hratio([a,b]),chain=hratio([a,a,b]),height=Q(f*a,a+b),ans=mul(Q(f,2),height),A=[0,a],B=[0,0],C=[b,0],F=[b-f,0],E=[b-f+e,0],D=[E[0],d],G=hmeet(A,C,F,D);
+ return {lead:`三角形ABCはBが直角の直角三角形、三角形DEFはEが直角の直角二等辺三角形です。AB＝${a}cm、BC＝${b}cm、DE＝${d}cm、FC＝${f}cmです。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BE','CA','DE','DF'],['GFC']),subs:[hsub('かげの三角形GFCの面積を求めましょう。',ans)],steps:['GからBEに垂線GHを引き、かげを三角形GFHとGHCに分ける。',`GFHとDFEは相似で、ともに直角二等辺三角形だからGH：FH＝1：1。GHCとABCも相似なのでGH：HC＝${R(r)}。`,`GHをそろえるとFH：GH：HC＝${R(chain)}。FC＝${f}cmより、GH＝${f}×${chain[1]}÷(${chain[0]}＋${chain[2]})＝${htxt(height)}cm。`,`面積＝${f}×${htxt(height)}÷2＝${htxt(ans)}cm²。`]};
+},['相似比','連比','直角二等辺三角形']);
+hadd('p9d','p9','確認問題1(1)(2)','平行線と2つの台形の面積比',{a:5,b:3,c:1,d:3},({a,b,c,d})=>{
+ const AF=a*(c+d),AG=c*(a+b),FC=b*(c+d),GF=AF-AG,GC=d*(a+b);if(GF<=0)return null;
+ const r=hratio([AG,GF,FC]),t=hratio([AF,GC,GF]),ar=hratio([t[0]**2-t[2]**2,t[1]**2-t[2]**2]);
+ if(!h9smallRatio(r)||!h9smallRatio(t))return null;
+ const A=[10,15],B=[0,0],C=[16,0],D=hm(A,b/(a+b)),F=hv(hm(A,b/(a+b)),hm(C,a/(a+b))),E=hm(C,c/(c+d)),G=hv(hm(A,d/(c+d)),hm(C,c/(c+d))),H=hmeet(D,F,E,G);
+ return {lead:`ABとGE、BCとDFはそれぞれ平行です。AD：DB＝${R(hratio([a,b]))}、BE：EC＝${R(hratio([c,d]))}です。`,fig:hpolyFig({A,B,C,D,E,F,G,H},['AB','BC','CA','DF','EG']),subs:[h9ratioSub('AG：GF：FCを求めましょう。',r),h9ratioSub('台形ADHGと台形HECFの面積比を求めましょう。',ar)],steps:[`DFとBCが平行なのでAF：FC＝${R(hratio([a,b]))}。GEとABが平行なのでAG：GC＝${R(hratio([c,d]))}。`,`AC全体の比をそろえると、AG：GF：FC＝${R(r)}。`,`三角形ADF、GEC、GHFは相似で、相似比AF：GC：GF＝${R(t)}。面積比は${R(t.map(x=>x*x))}。`,`共通の三角形GHFを引くと、台形の面積比は(${t[0]**2}−${t[2]**2})：(${t[1]**2}−${t[2]**2})＝${R(ar)}。`]};
+},['平行線','相似比','連比','面積比']);
+hadd('p9e','p9','確認問題2(1)(2)(3)','正方形4個と砂時計形',{s:12},({s})=>{
+ const lo=Q(s,6),pn=Q(5*s,12),of=Q(s,3),pg=Q(2*s,3),ng=Q(s,4),io=Q(2*s,3),hp=Q(s,3),trap=Q(s*s,2),height=Q(2*s,7),small=Q(s*s,42),ans=sub(trap,small);
+ const P={A:[0,s],B:[0,0],J:[s,s],E:[s,0],I:[2*s,s],F:[2*s,0],H:[3*s,s],G:[3*s,0],D:[4*s,s],C:[4*s,0],K:[s,3*s/4],L:[2*s,s/2],M:[16*s/7,3*s/7],N:[3*s,s/4],O:[2*s,s/3],P:[3*s,2*s/3]};
+ return {lead:`正方形ABEJ、JEFI、IFGH、HGCDは、どれも1辺${s}cmです。ACとJE、IF、ED、HGの交点を順にK、L、M、N、EDとIF、HGの交点をO、Pとします。`,fig:hpolyFig(P,['AD','DC','CB','BA','JE','IF','HG','AC','ED','AE']),subs:[hsub('LOの長さを求めましょう。',lo,'cm'),hsub('PNの長さを求めましょう。',pn,'cm'),hsub('五角形ILMPHの面積を求めましょう。',ans)],steps:[`(1) 対角線ACよりIL＝${htxt(Q(s,2))}cm。三角形DECとOEFは相似比3：1なのでOF＝${s}÷3＝${htxt(of)}cm、LO＝${s}−(${htxt(Q(s,2))}＋${htxt(of)})＝${htxt(lo)}cm。`,`(2) DECとPEGは相似比3：2なのでPG＝${htxt(pg)}cm。ABCとNGCは相似比4：1なのでNG＝${htxt(ng)}cm、PN＝${htxt(pg)}−${htxt(ng)}＝${htxt(pn)}cm。`,`(3) IO＝${htxt(io)}cm、HP＝${htxt(hp)}cmだから、台形IOPHの面積＝(${htxt(io)}＋${htxt(hp)})×${s}÷2＝${htxt(trap)}cm²。`,`砂時計形の三角形LOMとPNMは相似比2：5。MからLOへの高さ＝${s}×2÷7＝${htxt(height)}cm、三角形LOMの面積＝${htxt(lo)}×${htxt(height)}÷2＝${htxt(small)}cm²。`,`五角形の面積＝${htxt(trap)}−${htxt(small)}＝${htxt(ans)}cm²。`]};
+},['相似比','砂時計形','台形の面積']);
+hadd('p9f','p9','確認問題3','直角二等辺三角形側から連比',{a:9,b:9,d:6,f:6,e:9},({a,b,d,f,e})=>{
+ if(a!==b||f>=b||f>=e||!h9smallRatio(hratio([e,d,d])))return null;
+ const r=hratio([d,e]),chain=hratio([e,d,d]),height=Q(f*d,d+e),ans=mul(Q(f,2),height),A=[0,a],B=[0,0],C=[b,0],F=[b-f,0],E=[b-f+e,0],D=[E[0],d],G=hmeet(A,C,F,D);
+ return {lead:`三角形ABCはBが直角の直角二等辺三角形、三角形DEFはEが直角です。AB＝${a}cm、DE＝${d}cm、FE＝${e}cm、FC＝${f}cmです。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BE','CA','DE','DF'],['GFC']),subs:[hsub('かげの三角形GFCの面積を求めましょう。',ans)],steps:['GからBEへ垂線GHを引き、かげを三角形GFHとGHCに分ける。',`GHCとABCは相似で、ともに直角二等辺三角形だからGH：HC＝1：1。GFHとDFEも相似なのでGH：FH＝${R(r)}。`,`GHをそろえるとFH：GH：HC＝${R(chain)}。GH＝${f}×${chain[1]}÷(${chain[0]}＋${chain[2]})＝${htxt(height)}cm。`,`面積＝${f}×${htxt(height)}÷2＝${htxt(ans)}cm²。`]};
+},['相似比','連比','直角二等辺三角形']);
+
+// 第10節以降は図幅を縦横比に合わせ、小問ごとに答えの分母を制限する。
+const hnewCode=code=>/^p1[0-6][a-z]$/.test(code);
+const hpart=(a,b,n,d)=>hv(a,hm(hv(b,hm(a,-1)),n/d));
+const harea=ps=>Math.abs(ps.reduce((s,p,i)=>s+hcross(p,ps[(i+1)%ps.length]),0))/2;
+function hregions(P,edges,fills=[],regions=[]){
+ const points={...P},notes=[];
+ regions.forEach(([ns,label],i)=>{const k='r'+i;points[k]=hm([...ns].reduce((a,k)=>hv(a,P[k]),[0,0]),1/ns.length);notes.push([k,label,0,0,false]);});
+ return hpolyFig(points,edges,fills,notes);
+}
+const hqsub=(q,v,u='cm²')=>hsub(q,v,u);
+const hhexSub=(q,v,u='倍')=>({q,v:val(v),a:qH(v)+u,frac:true});
+function h10nested(code,g){
+ const {a,b,c,d,e,f,area}=g,confirm=code==='p10d';
+ const r1=confirm?Q(b,a+b):Q(b,a+b),r2=confirm?mul(r1,Q(c,c+d)):mul(r1,Q(c,c+d)),r3=mul(r2,Q(confirm?f:e,e+f)),whole=div(area,r3),target=mul(whole,Q(confirm?a:b,a+b));
+ const A=[5,13],B=[0,0],C=[15,0],D=confirm?hpart(A,B,a,a+b):hpart(B,C,a,a+b),E=confirm?hpart(C,D,c,c+d):hpart(A,C,c,c+d),F=confirm?hpart(B,E,e,e+f):hpart(A,D,e,e+f);
+ return{lead:confirm?`AD：DB＝${a}：${b}、CE：ED＝${c}：${d}、BF：FE＝${e}：${f}で、三角形CEFの面積は${area}cm²です。`:`BD：DC＝${a}：${b}、AE：EC＝${c}：${d}、AF：FD＝${e}：${f}で、三角形AEFの面積は${area}cm²です。`,fig:hpolyFig({A,B,C,D,E,F},confirm?['AB','BC','CA','DC','BE','FC']:['AB','BC','CA','AD','DE','EF']),subs:[hqsub(`三角形${confirm?'CEF':'AEF'}の面積はABCの何倍ですか。`,r3,'倍'),hqsub('三角形ADCの面積を求めましょう。',target)],steps:[`ABCの面積を1とする。同じ高さの三角形の面積比は底辺比に等しいので、${confirm?'BDC':'ADC'}の面積は${b}÷(${a}＋${b})＝${htxt(r1)}。`,`次に${confirm?'CBE':'ADE'}は${htxt(r1)}×${c}÷(${c}＋${d})＝${htxt(r2)}。${confirm?'CEF':'AEF'}はさらに${confirm?f:e}÷${e+f}倍なので、${htxt(r3)}倍。`,`ABCの面積＝${area}÷${htxt(r3)}＝${htxt(whole)}cm²。ADCはその${confirm?a:b}÷${a+b}倍だから${htxt(target)}cm²。`]};
+}
+hadd('p10a','p10','必修例題1(1)(2)','底辺比を順にかける',{a:3,b:5,c:3,d:2,e:2,f:3,area:12},g=>h10nested('p10a',g),['底辺の比','面積比']);
+hadd('p10b','p10','必修例題2(1)(2)','5つの面積から線分の比',{a:1,b:2,c:3,d:4,e:5},({a,b,c,d,e})=>{
+ const S=a+b+c+d+e,T=S-e,U=a+b+c,A=[12,11],B=[0,0],C=[18,0],G=[18*T/S,0],E=[18*T/S*(a+b)/U,0],F=hm(A,U/T),D=hm(F,a/(a+b)),r=hratio([d*(a+b),b*U]),s=hratio([T*(a+b),T*c,e*U]);
+ return{lead:`図の5つの三角形の面積比は、左から${[a,b,c,d,e].join('：')}です。`,fig:hregions({A,B,C,D,E,F,G},['AB','BC','CA','DE','EF','FG','AG'],[],[['BDE',String(a)],['DFE',String(b)],['FEG',String(c)],['AFG',String(d)],['AGC',String(e)]]),subs:[h9ratioSub('AF：FDを求めましょう。',r),h9ratioSub('BE：EG：GCを求めましょう。',s)],steps:[`三角形ABGに注目するとAF：FB＝${d}：${U}。三角形BEFではFD：DB＝${b}：${a}。`,`FB全体の比をそろえるとAF：FD＝${R(r)}。`,`三角形ABCではBG：GC＝${T}：${e}。FBGではBE：EG＝${a+b}：${c}。BGをそろえるとBE：EG：GC＝${R(s)}。`]};
+},['底辺の比','連比']);
+hadd('p10c','p10','必修例題3','平行四辺形の平行な切り口',{a:3,b:4,c:5},({a,b,c})=>{
+ const total=a+b+c,bc=Q(total,2),fg=Q(b,2),gc=sub(bc,add(a,fg));if(val(gc)<=0)return null;
+ const B=[0,0],C=[val(bc),0],A=[1.5,5],D=[1.5+val(bc),5],F=[a,0],G=[a+val(fg),0],E=[A[0]+val(fg),5],r=hratio([a,val(fg),val(gc)]);
+ return{lead:`平行四辺形ABCDを、平行なAFとEGで3つに分けました。㋐：㋑：㋒の面積比は${a}：${b}：${c}です。`,fig:hregions({A,B,C,D,E,F,G},['AB','BC','CD','DA','AF','EG'],[],[['ABF','㋐'],['AEGF','㋑'],['EDCG','㋒']]),subs:[h9ratioSub('BF：FG：GCを求めましょう。',r)],steps:[`高さが等しいので、面積比はBF：(AE＋FG)：(ED＋GC)＝${a}：${b}：${c}。`,`BFを${a}個分とすると、AE＝FG＝${htxt(fg)}個分。AD＝BCは${htxt(bc)}個分。`,`GC＝${htxt(bc)}−(${a}＋${htxt(fg)})＝${htxt(gc)}個分。BF：FG：GC＝${R(r)}。`]};
+},['台形の面積','平行線','比']);
+hadd('p10d','p10','確認問題1(1)(2)','底辺の比で小三角形から戻す',{a:5,b:7,c:5,d:2,e:2,f:3,area:25},g=>h10nested('p10d',g),['底辺の比','面積比']);
+hadd('p10e','p10','確認問題2','4つの面積から辺の3区間',{a:1,b:2,c:3,d:4},({a,b,c,d})=>{
+ const S=a+b+c+d,T=b+c+d,r=hratio([T*d,T*c,a*(c+d)]),A=[12,12],B=[0,0],C=[18,0],E=hm(A,T/S),D=hm(E,d/(c+d)),F=[18*(c+d)/T,0];
+ return{lead:`図の㋐、㋑、㋒、㋓の面積比は${a}：${b}：${c}：${d}です。AB上の3区間をBから順にx、y、zとします。`,fig:hregions({A,B,C,D,E,F},['AB','BC','CA','DF','EF','EC'],[],[['EAC','㋐'],['EFC','㋑'],['DEF','㋒'],['BDF','㋓']]),subs:[h9ratioSub('x：y：zを求めましょう。',r)],steps:[`三角形ABCでAE：EB＝${a}：${T}。三角形EBFでED：DB＝${c}：${d}。`,`EBを共通の個数にそろえ、DB：DE：EAを並べる。`,`x：y：z＝${R(r)}。`]};
+},['底辺の比','連比']);
+hadd('p10f','p10','確認問題3','等積の三角形6個',{l:2},({l})=>{
+ const bc=Q(24*l,5),A=[val(bc)*.72,val(bc)*.78],B=[0,0],C=[val(bc),0],H=hm(C,5/6),G=hm(H,3/4),F=hm(G,.5),D=hm(A,2/5),E=hm(D,2/3),ans=Q(4*l,5);
+ return{lead:`三角形ABCを、面積が等しい6つの三角形に分けました。同じ○の部分はすべて等しい面積で、GH＝${l}cmです。`,fig:hregions({A,B,C,D,E,F,G,H},['AB','BC','CA','EF','EG','DG','DH','AH'],[],['BEF','EFG','EDG','DGH','DAH','AHC'].map(ns=>[ns,'○'])),subs:[hqsub('HCの長さを求めましょう。',ans,'cm')],steps:['BC全体を1とする。三角形ABCでBH：HC＝5：1なのでBHは5/6。','三角形DBHでBG：GH＝3：1。GHはBC全体の5/6×1/4＝5/24。',`BC＝${l}÷${htxt(Q(5,24))}＝${htxt(bc)}cm。HC＝${htxt(bc)}÷6＝${htxt(ans)}cm。`]};
+},['等積','底辺の比']);
+hadd('p10g','p10','確認問題4(1)(2)(3)','台形を平行線で分ける',{u:20,v:28,p:8,a:5,b:3},({u,v,p,a,b})=>{
+ if(u>=v||p>=u||(u+v)*a>=2*u*(a+b)||u+v>=4*u)return null;const total=u+v,r=hratio([2*p,total-2*p]),equal=Q(total,4),ans=Q(total*a,2*(a+b)),h=u*.65,A=[(v-u)/2,h],B=[0,0],C=[v,0],D=[(v+u)/2,h],P=hv(A,[p,0]),Qp=[p,0];
+ return{lead:`AB＝DCの台形で、AD＝${u}cm、BC＝${v}cmです。ABに平行なPQで左の㋐と右の㋑に分けます。`,fig:hregions({A,B,C,D,P,Q:Qp},['AB','BC','CD','DA','PQ'],[],[['ABQP','㋐'],['PQCD','㋑']]),subs:[h9ratioSub(`AP＝${p}cmのとき、㋐：㋑の面積比を求めましょう。`,r),hqsub('㋐と㋑の面積が等しいときのAPを求めましょう。',equal,'cm'),hqsub(`㋐：㋑＝${a}：${b}のときのAPを求めましょう。`,ans,'cm')],steps:['㋐と㋑は高さが同じなので、面積比は(AP＋BQ)：(PD＋QC)。平行四辺形ABQPよりAP＝BQ。',`(1) AP＋BQ＝${2*p}cm、残りは${total-2*p}cm。面積比＝${R(r)}。`,`(2) 等面積ならAP＋BQ＝${total}÷2＝${total/2}cm。AP＝${htxt(equal)}cm。`,`(3) AP＋BQ＝${total}×${a}÷${a+b}＝${htxt(Q(total*a,a+b))}cm。半分にしてAP＝${htxt(ans)}cm。`]};
+},['平行線','台形の面積','比']);
+
+hadd('p11a','p11','必修例題1(1)(2)','一角を共有する三角形の面積',{a:3,b:1,c:5,d:3,e:2,f:1,area:20,small:10},({a,b,c,d,e,f,area,small})=>{
+ const fraction=mul(Q(e,e+f),Q(d,c+d)),whole=div(area,fraction),ag=div(Q(small),mul(whole,Q(a,a+b))),af=Q(f,e+f);if(val(ag)>=val(af))return null;
+ const r=ratio([ag,sub(af,ag)]),A=[5,13],B=[0,0],C=[15,0],D=hpart(A,B,a,a+b),E=hpart(B,C,c,c+d),F=hpart(A,C,f,e+f),G=hpart(A,C,ag.n,ag.d);
+ return{lead:`AD：DB＝${a}：${b}、BE：EC＝${c}：${d}、CF：FA＝${e}：${f}です。三角形CEFの面積は${area}cm²です。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CA','DG','EF']),subs:[hqsub('三角形ABCの面積を求めましょう。',whole),h9ratioSub(`三角形ADGの面積が${small}cm²のとき、AG：GFを求めましょう。`,r)],steps:[`ABCの面積を1とする。CEFはCF：CAとCE：CBをかけて${e}÷${e+f}×${d}÷${c+d}＝${htxt(fraction)}。`,`ABC＝${area}÷${htxt(fraction)}＝${htxt(whole)}cm²。`,`ADGとABCは角Aを共有する。AD：AB＝${a}：${a+b}なので、AGはACの${htxt(ag)}倍。`,`AFはACの${htxt(af)}倍。AGとGFに分けるとAG：GF＝${R(r)}。`]};
+},['隣辺比','面積比','連比']);
+hadd('p11b','p11','必修例題2(1)(2)','3辺を延長した三角形',{a:3,b:2,c:1,area:30},({a,b,c,area})=>{
+ const ade=a*(b+1),dcf=(a+1)*c,bef=b*(c+1),total=1+ade+dcf+bef,ans=Q(area*ade,total),A=[3,6],B=[0,0],C=[7,0],D=hv(A,hm(hv(A,hm(C,-1)),a)),E=hv(B,hm(hv(B,hm(A,-1)),b)),F=hv(C,hm(hv(C,hm(B,-1)),c));
+ return{lead:`三角形ABCの辺を延長し、C、A、DとA、B、EとB、C、Fがそれぞれ一直線になるようにしました。CA：AD＝1：${a}、AB：BE＝1：${b}、BC：CF＝1：${c}です。`,fig:hpolyFig({A,B,C,D,E,F},['DE','EF','FD','DC','AE','BF']),subs:[hqsub('三角形ADEの面積はABCの何倍ですか。',ade,'倍'),hqsub(`三角形DEFの面積が${area}cm²のとき、ADEの面積を求めましょう。`,ans)],steps:[`三角形ADEとABCの底辺比は${b+1}：1、高さ比は${a}：1。面積比は${ade}：1なので${ade}倍。`,`同じようにDCFはABCの${dcf}倍、BEFは${bef}倍。DEF全体はABCの1＋${ade}＋${dcf}＋${bef}＝${total}倍。`,`ADEの面積＝${area}×${ade}÷${total}＝${htxt(ans)}cm²。`]};
+},['底辺の比','高さの比','隣辺比']);
+hadd('p11c','p11','必修例題3(1)(2)','正方形の周囲の面積から中央へ',{a:5,b:3,u:40,v:28},({a,b,u,v})=>{
+ const whole=Q(2*u*(a+b),a),fc=div(2*v,whole);if(val(fc)>=1)return null;const df=sub(1,fc),r=ratio([df,fc]),corner=mul(mul(whole,Q(b,a+b)),div(df,2)),ans=sub(sub(sub(whole,u),v),corner),A=[0,10],B=[0,0],C=[10,0],D=[10,10],E=[10*a/(a+b),10],F=[10,10*val(fc)];
+ return{lead:`正方形ABCDでAE：ED＝${a}：${b}です。三角形ABEの面積は${u}cm²、三角形BCFは${v}cm²です。`,fig:hpolyFig({A,B,C,D,E,F},['AB','BC','CD','DA','BE','EF','BF']),subs:[h9ratioSub('DF：FCを求めましょう。',r),hqsub('三角形EBFの面積を求めましょう。',ans)],steps:[`ABE：BCF＝${R(hratio([u,v]))}、底辺AE：BC＝${a}：${a+b}。面積比を底辺比で割るとAB：FC＝${R(ratio([Q(1),fc]))}、DF：FC＝${R(r)}。`,
+`正方形の1辺を仮に${2*(a+b)}とすると、AE＝${2*a}、ED＝${2*b}。仮の面積は正方形が${4*(a+b)**2}、ABEが${2*(a+b)}×${2*a}÷2＝${2*a*(a+b)}。`,
+`BCF＝${2*a*(a+b)}×${v}÷${u}＝${htxt(Q(2*a*(a+b)*v,u))}。FC＝${htxt(Q(2*a*(a+b)*v,u))}×2÷${2*(a+b)}＝${htxt(Q(2*a*v,u))}。`,
+`DF＝${2*(a+b)}−${htxt(Q(2*a*v,u))}＝${htxt(sub(2*(a+b),Q(2*a*v,u)))}なので、DEF＝${2*b}×${htxt(sub(2*(a+b),Q(2*a*v,u)))}÷2＝${htxt(mul(corner,Q(2*a*(a+b),u)))}。`,
+`仮のEBF＝${4*(a+b)**2}−(${2*a*(a+b)}＋${htxt(Q(2*a*(a+b)*v,u))}＋${htxt(mul(corner,Q(2*a*(a+b),u)))})＝${htxt(mul(ans,Q(2*a*(a+b),u)))}。実際のEBF＝${htxt(mul(ans,Q(2*a*(a+b),u)))}×${u}÷${2*a*(a+b)}＝${htxt(ans)}cm²。`]};
+},['底辺の比','高さの比','面積の差']);
+hadd('p11d','p11','確認問題1(1)(2)','直角三角形の面積を分ける',{a:6,b:8,c:10,d:4,e:3.5,u:7,v:8},({a,b,c,d,e,u,v})=>{
+ if(d>=a||e>=a||a*a+b*b!==c*c)return null;const ae1=Q(c*a,2*d),ec=sub(c,ae1),ae2=Q(c*a*u,e*(u+v));if(val(ec)<=0||val(ae2)>=c)return null;
+ const fig=(ad,ae)=>hregions({A:[0,a],B:[0,0],C:[b,0],D:[0,a-ad],E:hpart([0,a],[b,0],val(ae),c)},['AB','BC','CA','DE'],[],[['ADE','㋐'],['DBCE','㋑']]);
+ return{lead:`図1・図2はAB＝${a}cm、BC＝${b}cm、AC＝${c}cmの直角三角形です。DEで上の㋐と下の㋑に分けます。`,fig:`<div class="at-figs">${fig(d,ae1)}${fig(e,ae2)}</div>`,subs:[hqsub(`図1でAD＝${d}cm、㋐と㋑が等面積のときのECを求めましょう。`,ec,'cm'),hqsub(`図2でAD＝${e}cm、㋐：㋑＝${u}：${v}のときのAEを求めましょう。`,ae2,'cm')],steps:[`(1) ADE：ABC＝1：2、AD：AB＝${R(hratio([d,a]))}。底辺比で面積比を割るとAE：AC＝${R(ratio([ae1,Q(c)]))}。`,`EC＝${c}−${htxt(ae1)}＝${htxt(ec)}cm。`,`(2) ADE：ABC＝${u}：${u+v}、AD：AB＝${R(hratio([e,a]))}。面積比を底辺比で割るとAE：AC＝${R(ratio([ae2,Q(c)]))}。`,`AE＝${htxt(ae2)}cm。`]};
+},['隣辺比','面積比']);
+hadd('p11e','p11','確認問題2(1)(2)','辺を整数倍に延長する',{a:3,b:4,c:4},({a,b,c})=>{
+ if(Math.min(a,b,c)<2)return null;const factor=b*(c-1),total=1+factor+a*(b-1)+(a-1)*c,A=[3,6],B=[0,0],C=[7,0],D=hv(B,hm(hv(A,hm(B,-1)),a)),E=hv(C,hm(hv(B,hm(C,-1)),b)),F=hv(A,hm(hv(C,hm(A,-1)),c));
+ return{lead:`BAを${a}倍に延長した先をD、CBを${b}倍に延長した先をE、ACを${c}倍に延長した先をFとし、三角形DEFを作りました。`,fig:hpolyFig({A,B,C,D,E,F},['DE','EF','FD','DB','EC','AF']),subs:[hqsub('三角形CEFの面積はABCの何倍ですか。',factor,'倍'),hqsub('三角形ABCの面積はDEFの何倍ですか。',Q(1,total),'倍')],steps:[`CEFとABCの底辺比は${b}：1、高さ比は${c-1}：1。面積比＝${factor}：1なので${factor}倍。`,`DBEはABCの${a*(b-1)}倍、DAFは${(a-1)*c}倍。`,`DEFはABCの1＋${factor}＋${a*(b-1)}＋${(a-1)*c}＝${total}倍。ABCはDEFの${htxt(Q(1,total))}倍。`]};
+},['底辺の比','高さの比','隣辺比']);
+hadd('p11f','p11','確認問題3(1)(2)','正方形の辺と中央の面積',{a:6,b:5,u:30,v:10},({a,b,u,v})=>{
+ const whole=Q(2*u*(a+b),a),bf=Q(v*a,u*b);if(val(bf)>=1)return null;const fc=sub(1,bf),r=ratio([bf,fc]),dfc=div(mul(whole,fc),2),ans=sub(sub(sub(whole,u),v),dfc),A=[0,10],B=[0,0],C=[10,0],D=[10,10],E=[0,10*b/(a+b)],F=[10*val(bf),0];
+ return{lead:`正方形ABCDでAE：EB＝${a}：${b}です。三角形AEDの面積は${u}cm²、EBFは${v}cm²です。`,fig:hpolyFig({A,B,C,D,E,F},['AB','BC','CD','DA','ED','EF','FD']),subs:[h9ratioSub('BF：FCを求めましょう。',r),hqsub('三角形EFDの面積を求めましょう。',ans)],steps:[`AED：EBF＝${R(hratio([u,v]))}、底辺AE：EB＝${a}：${b}。面積比を底辺比で割るとAD：BF＝${R(ratio([Q(1),bf]))}。`,`BF：FC＝${R(r)}。同じようにEBFとDFCを比べると、DFCの面積は${htxt(dfc)}cm²。`,`ABDはAEDの${htxt(Q(a+b,a))}倍なので、正方形の面積＝${htxt(whole)}cm²。`,`EFD＝${htxt(whole)}−(${u}＋${v}＋${htxt(dfc)})＝${htxt(ans)}cm²。`]};
+},['隣辺比','面積比','面積の差']);
+
+hadd('p12a','p12','必修例題1(1)(2)','中点を通る線と面積比',{a:1,b:1,c:1,d:1},({a,b,c,d})=>{
+ const r=hratio([c*a,d*(a+b)]),fraction=Q(c*c*a*b,(c*a+d*(a+b))*(c+d)*(a+b)),A=[6,13],B=[0,0],C=[16,0],D=hpart(A,C,a,a+b),F=hpart(B,D,c,c+d),E=[16*r[0]/(r[0]+r[1]),0];
+ return{lead:`DはAC上、FはBD上で、AD：DC＝${a}：${b}、BF：FD＝${c}：${d}です。AFの延長とBCの交点がEです。`,fig:hpolyFig({A,B,C,D,E,F},['AB','BC','CA','BD','AE']),subs:[h9ratioSub('BE：ECを求めましょう。',r),hqsub('三角形BEFの面積はABCの何倍ですか。',fraction,'倍')],steps:['補助線CFを引く。高さが等しい三角形の底辺比を面積比に移す。',`AFD：FCD＝${a}：${b}、ABF：AFD＝${c}：${d}なので、BE：EC＝ABF：AFC＝${R(r)}。`,`ABFの面積はABCの${htxt(Q(c*b,(c+d)*(a+b)))}倍。BEFはそのBE：BCの割合なので、${htxt(fraction)}倍。`]};
+},['底辺の比','面積比','補助線']);
+hadd('p12b','p12','必修例題2','2本の交点の間の長さ',{a:1,b:1,c:1,u:1,v:1,l:15},({a,b,c,u,v,l})=>{
+ const T=a+b+c,ag=Q(a*(u+v),a*(u+v)+v*(b+c)),ah=Q((a+b)*(u+v),(a+b)*(u+v)+v*c),gap=sub(ah,ag),ans=mul(l,gap),A=[6,12],B=[0,0],C=[16,0],F=hpart(B,C,u,u+v),k=l/Math.hypot(...hv(A,hm(F,-1))),P=Object.fromEntries(Object.entries({A,B,C,D:hpart(A,B,a,T),E:hpart(A,B,a+b,T),F,G:hpart(A,F,ag.n,ag.d),H:hpart(A,F,ah.n,ah.d)}).map(([n,p])=>[n,hm(p,k)]));
+ return{lead:`AB上をAからAD：DE：EB＝${a}：${b}：${c}に分け、BC上にBF：FC＝${u}：${v}となるFを取りました。AFとDC、ECの交点をG、Hとし、AF＝${l}cmです。`,fig:hpolyFig(P,['AB','BC','CA','AF','DC','EC']),subs:[hqsub('GHの長さを求めましょう。',ans,'cm')],steps:[`DFを結び、ABCの面積を1とする。ADC＝${a}÷${T}＝${htxt(Q(a,T))}、DFC＝${b+c}÷${T}×${v}÷${u+v}＝${htxt(Q((b+c)*v,T*(u+v)))}。`,
+`ADCとDFCは底辺DCが共通なので、面積比はAG：GFに等しい。AG：GF＝${htxt(Q(a,T))}：${htxt(Q((b+c)*v,T*(u+v)))}＝${R(ratio([ag,sub(1,ag)]))}、AGはAFの${htxt(ag)}倍。`,
+`EFも結ぶと、AEC＝${a+b}÷${T}＝${htxt(Q(a+b,T))}、EFC＝${c}÷${T}×${v}÷${u+v}＝${htxt(Q(c*v,T*(u+v)))}。底辺ECが共通なのでAH：HF＝${htxt(Q(a+b,T))}：${htxt(Q(c*v,T*(u+v)))}＝${R(ratio([ah,sub(1,ah)]))}。`,
+`AHはAFの${htxt(ah)}倍なので、GHは${htxt(ah)}−${htxt(ag)}＝${htxt(gap)}倍。AG：GH：HF＝${R(ratio([ag,gap,sub(1,ah)]))}、GH＝${l}×${htxt(gap)}＝${htxt(ans)}cm。`]};
+},['底辺の比','面積比','連比']);
+hadd('p12c','p12','確認問題1(1)(2)','3つの三角形の面積比をそろえる',{a:2,b:3,u:2,v:1,area:63},({a,b,u,v,area})=>{
+ const w=sub(Q(b*u,v),a);if(val(w)<=0)return null;const weights=ratio([Q(a),Q(b),w]),r=ratio([Q(a),w]),part=div(mul(Q(a),w),mul(add(add(a,b),w),add(w,b))),ans=mul(area,part),A=[6,13],B=[0,0],C=[16,0],D=[16*a*v/(b*u),0],G=hpart(A,D,u,u+v),E=hpart(A,C,a,a+b),F=hmeet(C,G,A,B);
+ return{lead:`AD、BE、CFはGで交わります。AG：GD＝${u}：${v}、AE：EC＝${a}：${b}です。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CA','AD','BE','CF']),subs:[h9ratioSub('BD：DCを求めましょう。',r),hqsub(`ABCの面積が${area}cm²のとき、AFGの面積を求めましょう。`,ans)],steps:[`AE：EC＝${a}：${b}よりABG：BCG＝${a}：${b}。AG：GD＝${u}：${v}より(ABG＋ACG)：BCG＝${u}：${v}。`,`BCGをそろえると、ABG：BCG：ACG＝${R(weights)}。したがってBD：DC＝${R(r)}。`,`ABGの面積は${htxt(mul(area,div(a,add(add(a,b),w))))}cm²。AF：FB＝ACG：BCG＝${R(ratio([w,Q(b)]))}なので、AFG＝${htxt(ans)}cm²。`]};
+},['面積比','連比','底辺の比']);
+hadd('p12d','p12','確認問題2(1)(2)','三角形の外への延長と面積比',{a:3,b:2,area:210},({a,b,area})=>{
+ {const gg=(x,y)=>y?gg(y,x%y):x;if(gg(a,b)>1)return null;}
+ const r=hratio([a+b,b]),ans=Q(area*b*b,a*(a+2*b)),A=[6,13],B=[0,0],C=[15,0],D=hm(A,.5),E=[15*(a+b)/a,0],F=hmeet(D,E,A,C);
+ return{lead:`DはABの中点です。BCをEまで延長し、BC：CE＝${a}：${b}としました。DEとACの交点はF、ABCの面積は${area}cm²です。`,fig:hpolyFig({A,B,C,D,E,F},['AB','BE','CA','DE']),subs:[h9ratioSub('AF：FCを求めましょう。',r),hqsub('三角形CEFの面積を求めましょう。',ans)],steps:['補助線AEとBFを引く。DはABの中点なので、FEを底辺とする三角形AFEとBFEの面積は等しい。',`BFEをBC：CE＝${a}：${b}で分けて、BFE＝${a+b}とするとCEF＝${b}、AFE＝${a+b}。AF：FC＝AFE：CEF＝${a+b}：${b}。`,`FC：AC＝${b}：${a+2*b}なので、BFC＝${area}×${b}÷${a+2*b}＝${htxt(Q(area*b,a+2*b))}cm²。CEFは底辺CE：BCの比をかけて${htxt(ans)}cm²。`]};
+},['底辺の比','連比','補助線']);
+hadd('p12e','p12','確認問題3','辺の等分点と2つの交点',{a:1,b:1,c:1,u:1,v:2},({a,b,c,u,v})=>{
+ const T=a+b+c,ag=Q(a*(u+v),a*(u+v)+u*(b+c)),ah=Q((a+b)*(u+v),(a+b)*(u+v)+u*c),r=ratio([ag,sub(ah,ag),sub(1,ah)]),A=[6,13],B=[0,0],C=[16,0],D=hpart(B,C,u,u+v),F=hpart(A,C,a,T),E=hpart(A,C,a+b,T),G=hmeet(A,D,B,F),H=hmeet(A,D,B,E);
+ return{lead:`AC上をAからAF：FE：EC＝${a}：${b}：${c}に分け、BC上にはBD：DC＝${u}：${v}となるDを取りました。ADとBF、BEの交点はG、Hです。`,fig:hpolyFig({A,B,C,D,E,F,G,H},['AB','BC','CA','AD','BF','BE']),subs:[h9ratioSub('AG：GH：HDを求めましょう。',r)],steps:[`DFを結び、ABCの面積を1とする。ABF＝${a}÷${T}＝${htxt(Q(a,T))}、BDF＝${b+c}÷${T}×${u}÷${u+v}＝${htxt(Q((b+c)*u,T*(u+v)))}。`,
+`ABFとBDFは底辺BFが共通なので、AG：GD＝${htxt(Q(a,T))}：${htxt(Q((b+c)*u,T*(u+v)))}＝${R(ratio([ag,sub(1,ag)]))}。したがってAGはADの${htxt(ag)}倍。`,
+`DEも結ぶと、ABE＝${a+b}÷${T}＝${htxt(Q(a+b,T))}、BDE＝${c}÷${T}×${u}÷${u+v}＝${htxt(Q(c*u,T*(u+v)))}。底辺BEが共通なのでAH：HD＝${htxt(Q(a+b,T))}：${htxt(Q(c*u,T*(u+v)))}＝${R(ratio([ah,sub(1,ah)]))}。`,
+`AHはADの${htxt(ah)}倍なので、GHは${htxt(ah)}−${htxt(ag)}＝${htxt(sub(ah,ag))}倍、HDは1−${htxt(ah)}＝${htxt(sub(1,ah))}倍。AD全体をそろえるとAG：GH：HD＝${R(r)}。`]};
+},['底辺の比','面積比','連比']);
+
+hadd('p13a','p13','必修例題1(1)(2)(3)','平行四辺形の対角線と面積比',{a:1,b:2},({a,b})=>{
+ const T=a+b,r=hratio([a+2*b,a,2*b]),ar=hratio([2*b*b,a*T]),fraction=Q(a*(a+3*b),4*T*(a+2*b)),A=[3,10],B=[0,0],C=[15,0],D=[18,10],E=hpart(A,D,a,T),F=hmeet(A,C,B,D),G=hmeet(E,C,B,D);
+ return{lead:`平行四辺形ABCDで、AE：ED＝${a}：${b}です。FはACとBD、GはECとBDの交点です。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CD','DA','AC','BD','EC']),subs:[h9ratioSub('BF：FG：GDを求めましょう。',r),h9ratioSub('三角形EGDとFGCの面積比を求めましょう。',ar),hqsub('四角形AFGEの面積はABCDの何倍ですか。',fraction,'倍')],steps:[`BCFとDAFは合同なのでBF＝FD。BCGとDEGは相似なのでBG：GD＝${T}：${b}。BD全体をそろえてBF：FG：GD＝${R(r)}。`,`EGDとFGCは対頂角を共有するので、面積比は挟む辺の比の積。EGD：FGC＝${R(ar)}。`,`ABCDを1とするとACEは${htxt(Q(a,2*T))}、FGCは${htxt(Q(a,4*(a+2*b)))}。差をとりAFGE＝${htxt(fraction)}倍。`]};
+},['相似比','対頂角','隣辺比','面積の差']);
+hadd('p13b','p13','必修例題2(1)(2)','台形の対角線上の区間',{a:2,b:3},({a,b})=>{
+ if(a>=b)return null;
+ const be=Q(b,a+b),bf=Q(2*b,a+2*b),ef=sub(bf,be),r=ratio([Q(1),ef]),ebc=Q(b*b,(a+b)**2),quad=sub(Q(a,2*(a+b)),mul(Q(b,a+b),ef)),ar=ratio([ebc,quad]),A=[2*(b-a),3*b],B=[0,0],C=[4*b,0],D=[2*(a+b),3*b],G=hpart(A,D,1,2),E=hmeet(A,C,B,D),F=hmeet(G,C,B,D);
+ return{lead:`ADとBCが平行な台形でAD：BC＝${a}：${b}です。GはADの中点、EはACとBD、FはGCとBDの交点です。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CD','DA','AC','BD','GC']),subs:[h9ratioSub('BD：EFを求めましょう。',r),h9ratioSub('三角形EBCと四角形EFGAの面積比を求めましょう。',ar)],steps:[`BCEとDAEは相似なのでBE：ED＝${b}：${a}。BCFとDGFも相似なのでBF：FD＝${2*b}：${a}。`,`BD全体をそろえると、BD：EF＝${R(r)}。`,`ABCDを1とするとEBC＝${htxt(ebc)}。EFGAはACGからECFを引き、${htxt(quad)}。面積比は${R(ar)}。`]};
+},['相似比','連比','面積の差']);
+function hgridShade(w,h,kind){
+ if(kind===3){const A=[0,h],B=[0,0],C=[w,0],D=[w,h],E=[0,h/3],F=[2*w/3,0],G=[w,2*h/3],H=[w/3,h],P=hmeet(A,G,B,H),Q=hmeet(E,C,B,H),R=hmeet(E,C,F,D),S=hmeet(A,G,F,D);return hpolyFig({A,B,C,D,E,F,G,H,P,Q,R,S},['AB','BC','CD','DA','AG','EC','BH','FD'],['PQRS']);}
+ const A=[0,h],B=[0,0],C=[w,0],D=[w,h],third=kind===3?1/3:1/4,E=[0,h*(kind===3?1/3:2/3)],F=[w*third,0],G=[w,h*(kind===3?2/3:1/3)],H=[w*(1-third),h],P=hmeet(A,F,E,D),Qp=hmeet(A,F,B,G),R=hmeet(H,C,B,G),S=hmeet(H,C,E,D);
+ return hpolyFig({A,B,C,D,E,F,G,H,P,Q:Qp,R,S},['AB','BC','CD','DA','AF','HC','ED','BG'],['PQRS']);
+}
+hadd('p13c','p13','必修例題3','等分点を結んだ長方形の中央',{w:13,h:9},({w,h})=>({lead:`縦${h}cm、横${w}cmの長方形です。縦の辺を3等分、横の辺を4等分した点を図のように結びました。`,fig:hgridShade(w,h,4),subs:[hqsub('中央のかげの面積を求めましょう。',Q(6*w*h,13))],steps:['左上・左下・右下・右上をA、B、C、D、下辺の左から1/4の点をF、上辺の左から3/4の点をHとする。AF、HCを結ぶ平行四辺形AFCHの面積は、長方形の0.75倍。',
+'左辺の上から1/3の点をE、右辺の下から1/3の点をGとし、P＝AFとEDの交点、Q＝AFとBGの交点とする。Fを通るABに平行な線とED、BGの交点をJ、Kとする。',
+'縦を12個分とするとAE＝4、BE＝8、CG＝4。BFは横の1/4なので、FJ＝8＋4÷4＝9、FK＝4÷4＝1。',
+'△AEPと△FJPは相似なのでAP：PF＝4：9。△ABQと△FKQも相似なのでAQ：QF＝12：1。',
+'AFを13個分にそろえるとAP＝4、QF＝1、PQ＝13−4−1＝8。中央も平行四辺形なので、AFCHとの面積比はPQ：AF＝8：13。',
+`中央の面積＝${w}×${h}×0.75×${htxt(Q(8,13))}＝${htxt(Q(6*w*h,13))}cm²。`]}),['相似比','平行四辺形','等分']);
+hadd('p13d','p13','確認問題1(1)(2)(3)','長方形の対角線上の連比',{a:1,b:2,p:1,q:1,area:30},({a,b,p,q,area})=>{
+ const bg=Q(p+q,p+2*q),bh=Q(b,a+2*b);if(val(bh)>=val(bg))return null;const r=ratio([bh,sub(bg,bh),sub(1,bg)]),first=mul(Q(area,2),bg),ebh=mul(Q(b,2*(a+b)),bh),gdf=mul(Q(q,2*(p+q)),sub(1,bg)),fraction=sub(sub(Q(1,2),ebh),gdf),ans=mul(area,fraction),A=[0,10],B=[0,0],C=[15,0],D=[15,10],E=hpart(A,B,a,a+b),F=hpart(A,D,p,p+q),G=hmeet(F,C,B,D),H=hmeet(E,C,B,D);
+ return{lead:`面積${area}cm²の長方形ABCDで、AE：EB＝${a}：${b}、AF：FD＝${p}：${q}です。GはFCとBD、HはECとBDの交点です。`,fig:hpolyFig({A,B,C,D,E,F,G,H},['AB','BC','CD','DA','BD','FC','EC']),subs:[hqsub('三角形GBCの面積を求めましょう。',first),h9ratioSub('BH：HG：GDを求めましょう。',r),hqsub('五角形AEHGFの面積を求めましょう。',ans)],steps:[`GBCとGFDは相似なのでBG：GD＝${R(ratio([bg,sub(1,bg)]))}。GBCはBCDをこの比で分け、${htxt(first)}cm²。`,`EBHとCDHは相似なのでBH：HD＝${R(ratio([bh,sub(1,bh)]))}。BD全体をそろえてBH：HG：GD＝${R(r)}。`,`五角形は三角形ABDからEBHとGDFを引く。全体の割合は${htxt(Q(1,2))}−${htxt(ebh)}−${htxt(gdf)}＝${htxt(fraction)}。面積は${htxt(ans)}cm²。`]};
+},['相似比','連比','面積の差']);
+hadd('p13e','p13','確認問題2(1)(2)','小三角形の面積から対角線の比',{m:3,n:76},({m,n})=>{
+ if(n<=4*m)return null;const r=hratio([n-4*m,n+4*m]),s=hratio([n-4*m,8*m]),A=[3,10],B=[0,0],C=[15,0],D=[18,10],F=hmeet(A,C,B,D),E=hpart(A,C,n-4*m,2*n),G=hmeet(B,E,A,D);if(G[0]>=D[0])return null;
+ return{lead:`平行四辺形ABCDで、Fは対角線の交点、EはACとBGの交点です。かげの三角形BEFとABCDの面積比は${m}：${n}です。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CD','DA','AC','BD','BG'],['BEF']),subs:[h9ratioSub('AE：ECを求めましょう。',r),h9ratioSub('AG：GDを求めましょう。',s)],steps:[`ABCDの面積を${n}とすると、ABCは${htxt(Q(n,2))}、BEFは${m}。高さが等しいので、底辺の比AC：EF＝${htxt(Q(n,2))}：${m}。`,
+`ACを${htxt(Q(n,2))}個分、EFを${m}個分とする。Fは中点なのでAF＝${n}÷2÷2＝${htxt(Q(n,4))}個分となり、全体の面積の数を4で割るのはこのため。`,
+`AE＝${htxt(Q(n,4))}−${m}＝${htxt(sub(Q(n,4),m))}、EC＝${htxt(Q(n,4))}＋${m}＝${htxt(add(Q(n,4),m))}。AE：EC＝${htxt(sub(Q(n,4),m))}：${htxt(add(Q(n,4),m))}＝${R(r)}。`,
+`△AEGと△CEBは相似なのでAG：BC＝${R(r)}。AD＝BCより、AG：GD＝${r[0]}：(${r[1]}−${r[0]})＝${R(s)}。`]};
+},['底辺の比','相似比']);
+hadd('p13f','p13','確認問題3','正方形の3等分点を結ぶ',{s:10},({s})=>({lead:`1辺${s}cmの正方形の各辺を3等分し、図のように結びました。`,fig:hgridShade(s,s,3),subs:[hqsub('中央のかげの面積を求めましょう。',Q(2*s*s,5))],steps:['左上・左下・右下・右上をA、B、C、D、左辺の下から1/3の点をE、下辺の右から1/3の点をF、右辺の上から1/3の点をG、上辺の左から1/3の点をHとする。HB、FDを結ぶ平行四辺形HBFDは正方形の2/3。',
+'HからABに平行な線を引き、AG、ECとの交点をJ、K、HBとAG、ECの交点をP、Qとする。1辺を9個分とするとBA＝9、BE＝DG＝3。',
+'AHは横の1/3なので、HJ＝3÷3＝1、HK＝9−(3−3÷3)＝7。△BAPと△HJPは相似なのでBP：PH＝9：1、△BEQと△HKQも相似なのでBQ：QH＝3：7。',
+'HBを10個分にそろえるとHP＝1、QB＝3、PQ＝10−1−3＝6。中央も平行四辺形なので、HBFDとの面積比はPQ：HB＝6：10。',
+`中央の面積＝${s}×${s}×${htxt(Q(2,3))}×0.6＝${htxt(Q(2*s*s,5))}cm²。`]}),['相似比','平行四辺形','等分']);
+hadd('p13g','p13','確認問題4','台形の2つの交点と面積比',{a:3,b:4,p:1,q:2},({a,b,p,q})=>{
+ if(a>=b)return null;
+ const ag=Q(a,a+b),af=Q(a*p,a*p+b*(p+q)),fg=sub(ag,af),tri=Q(b*b,(a+b)**2),ebd=Q(a*q,(a+b)*(p+q)),quad=sub(ebd,mul(Q(b,a+b),fg)),r=ratio([tri,quad]),A=[2*(b-a),3*b],B=[0,0],C=[4*b,0],D=[2*(a+b),3*b],E=hpart(A,D,p,p+q),F=hmeet(B,E,A,C),G=hmeet(B,D,A,C);
+ return{lead:`ADとBCが平行な台形でAD：BC＝${a}：${b}、AE：ED＝${p}：${q}です。FはBEとAC、GはBDとACの交点です。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CD','DA','AC','BD','BE']),subs:[h9ratioSub('三角形GBCと四角形EFGDの面積比を求めましょう。',r)],steps:[`GDAとGBCの相似、FEAとFBCの相似から、AG：GC＝${a}：${b}、AF：FC＝${R(ratio([af,sub(1,af)]))}。`,`AC全体をそろえAF：FG：GC＝${R(ratio([af,fg,sub(1,ag)]))}。`,`ABCDを1とする。GBC＝${htxt(tri)}。EFGDはEBDからFBGを引き、${htxt(ebd)}−${htxt(mul(Q(b,a+b),fg))}＝${htxt(quad)}。`,`面積比は${R(r)}。`]};
+},['相似比','連比','面積の差']);
+
+hadd('p14a','p14','必修例題1(1)(2)(3)','台形の平行な切り口',{u:6,v:9,a:2,b:1,k:7.2},({u,v,a,b,k})=>{
+ if(u>=v||k<=u||k>=v)return null;const ef=Q(u*b+v*a,a+b),fraction=div(mul(add(u,ef),a),Q((u+v)*(a+b))),r=hratio([k-u,v-k]),A=[2*(v-u)/3,1.1*v],B=[0,0],C=[v,0],D=[2*(v-u)/3+u,1.1*v],E=hpart(A,B,a,a+b),F=hpart(D,C,a,a+b);
+ return{lead:`ADとBCが平行な台形でAD＝${u}cm、BC＝${v}cmです。ADに平行なEFで上下に分けます。`,fig:hpolyFig({A,B,C,D,E,F},['AB','BC','CD','DA','EF']),subs:[hqsub(`AE：EB＝${a}：${b}のとき、EFを求めましょう。`,ef,'cm'),hqsub('(1)のとき、AEFDの面積はABCDの何倍ですか。',fraction,'倍'),h9ratioSub(`EF＝${k}cmのときのAE：EBを求めましょう。`,r)],steps:['対角線BDを補助線として引き、EFとの交点をGとする。相似な三角形からEGとGFを求める。',`EG＝${u}×${b}÷${a+b}、GF＝${v}×${a}÷${a+b}。和をとるとEF＝${htxt(ef)}cm。`,`台形の面積比より、AEFD：ABCD＝(${u}＋${htxt(ef)})×${a}：(${u}＋${v})×${a+b}。割合は${htxt(fraction)}倍。`,`(3) DCに平行な線をAから引く。相似を使うとAE：EB＝(${k}−${u})：(${v}−${k})＝${R(r)}。`]};
+},['平行線','相似比','台形の面積']);
+hadd('p14b','p14','必修例題2(1)(2)','長方形の切り口の比と面積',{a:1,b:1,p:3,q:1,area:44},({a,b,p,q,area})=>{
+ const r=hratio([b*p,(a+b)*(p+q)]),whole=Q(p+2*q,2*(p+q)),tri=Q(b*r[1],2*(a+b)*(r[0]+r[1])),ans=mul(area,sub(whole,tri)),A=[0,10],B=[0,0],C=[15,0],D=[15,10],E=hpart(A,B,a,a+b),F=hpart(A,D,p,p+q),G=hmeet(E,C,B,F);
+ return{lead:`面積${area}cm²の長方形ABCDで、AE：EB＝${a}：${b}、AF：FD＝${p}：${q}です。ECとBFの交点をGとします。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CD','DA','EC','BF']),subs:[h9ratioSub('EG：GCを求めましょう。',r),hqsub('四角形FGCDの面積を求めましょう。',ans)],steps:[`BFとCDを延長して交点Hを作る。ABFとDHFは相似だから、HDはCDの${htxt(Q(q,p))}倍。`,`EBGとCHGも相似。EB：HCからEG：GC＝${R(r)}。`,`台形FBCDの面積は全体の${htxt(whole)}倍。三角形GBCの面積は全体の${htxt(tri)}倍。`,`差を引いて、FGCD＝${area}×(${htxt(whole)}−${htxt(tri)})＝${htxt(ans)}cm²。`]};
+},['補助線','相似比','面積の差']);
+hadd('p14c','p14','確認問題1(1)(2)','台形の平行線でできる面積比',{u:11,v:16,a:3,b:2},({u,v,a,b})=>{
+ if(u>=v)return null;const ef=Q(u*b+v*a,a+b),r=ratio([mul(add(u,ef),a),mul(add(v,ef),b)]),A=[2*(v-u)/3,1.1*v],B=[0,0],C=[v,0],D=[2*(v-u)/3+u,1.1*v],E=hpart(A,B,a,a+b),F=hpart(D,C,a,a+b);
+ return{lead:`ADとBCが平行な台形でAD＝${u}cm、BC＝${v}cmです。EFはADと平行でDF：FC＝${a}：${b}です。`,fig:hpolyFig({A,B,C,D,E,F},['AB','BC','CD','DA','EF']),subs:[hqsub('EFの長さを求めましょう。',ef,'cm'),h9ratioSub('台形AEFDとEBCFの面積比を求めましょう。',r)],steps:['対角線BDを引き、EFとの交点をGとする。相似を利用してEGとGFに分けて求める。',`EF＝${u}×${b}÷${a+b}＋${v}×${a}÷${a+b}＝${htxt(ef)}cm。`,`台形の面積は(上底＋下底)×高さ÷2。高さ比が${a}：${b}なので、面積比は(${u}＋${htxt(ef)})×${a}：(${htxt(ef)}＋${v})×${b}＝${R(r)}。`]};
+},['平行線','相似比','台形の面積']);
+hadd('p14d','p14','確認問題2','正方形の3等分点と交点',{},()=>{
+ const A=[0,12],B=[0,0],C=[12,0],D=[12,12],E=[0,8],F=[0,4],G=[8,0],H=[12,8],I=hmeet(E,G,F,H);
+ return{lead:'正方形の辺上の点は、それぞれの辺を3等分する点です。図のように2本の線を引きました。',fig:hpolyFig({A,B,C,D,E,F,G,H,I},['AB','BC','CD','DA','EG','FH'],['BFIG']),subs:[hqsub('かげの面積は正方形全体の何分のいくつですか。',Q(13,72),'')],steps:['左上・左下・右下・右上をA、B、C、D、左辺の上から順に3等分点E、F、下辺の右寄りの3等分点をG、右辺の上寄りの3等分点をH、EGとFHの交点をIとする。GからABに平行な補助線を引き、FHとの交点をJとする。',
+`1辺を3とするとBF＝EF＝1、EB＝BG＝2。GJ＝1＋(2−1)×2÷3＝${htxt(Q(5,3))}。`,
+`△EFIと△GJIは相似なのでEI：IG＝EF：GJ＝1：${htxt(Q(5,3))}＝3：5。EIはEGの3÷(3＋5)＝0.375倍。`,
+'かげBFIGは△EBGから△EFIを引いた形で、△EBGの面積は2×2÷2＝2。△EFIは底辺EFがEBの0.5倍、高さが0.375倍なので、面積は2×0.5×0.375＝0.375。',
+`かげの面積は2−0.375＝1.625、正方形は3×3＝9。求める割合は1.625÷9＝${htxt(Q(13,72))}。`]};
+},['相似比','等分','面積の差']);TPL.p14d.fixed=true;
+hadd('p14e','p14','確認問題3','対頂角の面積比と四角形',{p:3,q:1},({p,q})=>{
+ const T=p+q,bg=Q(2*T,2*T+p),gf=sub(1,bg),agf=mul(Q(p,2*T),gf),quad=sub(Q(1,4),agf),abg=mul(Q(p,2*T),bg),r=ratio([quad,abg]),A=[0,10],B=[0,0],C=[15,0],D=[15,10],E=hpart(D,C,1,2),F=hpart(A,D,p,T),G=hmeet(A,E,B,F);
+ return{lead:`長方形ABCDで、EはCDの中点、AF：FD＝${p}：${q}です。AEとBFの交点をGとします。`,fig:hpolyFig({A,B,C,D,E,F,G},['AB','BC','CD','DA','AE','BF']),subs:[h9ratioSub('四角形FGEDと三角形ABGの面積比を求めましょう。',r)],steps:[`AEとBCを延長して交点Hを作る。AEDとHECの相似からCH＝AD。対頂角の相似でBG：GF＝${R(ratio([bg,gf]))}。`,`長方形全体を1とするとAED＝0.25、AGF＝${htxt(agf)}。FGED＝0.25−${htxt(agf)}＝${htxt(quad)}。`,`ABGはABFをBG：GFで分け、面積は${htxt(abg)}。したがって面積比は${R(r)}。`]};
+},['補助線','相似比','面積の差']);
+
+function hhex(s,flat=false){const h=Math.sqrt(3)*s/2;return flat?{A:[0,h],B:[-s/2,0],C:[0,-h],D:[s,-h],E:[1.5*s,0],F:[s,h]}:{A:[0,s],B:[-h,s/2],C:[-h,-s/2],D:[0,-s],E:[h,-s/2],F:[h,s/2]};}
+const hhexEdges=['AB','BC','CD','DE','EF','FA'];
+hadd('p15a','p15','必修例題1(1)(2)(3)','正六角形を小さい正三角形に分ける',{s:4,a:1,b:3,c:1,d:2},({s,a,b,c,d})=>{
+ if(Math.max(a,b,c,d)>=s)return null;const first=Q(3*s-a,6*s),second=Q((s-b)*(3*s-b),6*s*s),third=Q(2*s*s-2*c*s+d*s+c*d,6*s*s),base=hhex(s),P=hpart(base.B,base.C,a,s),Qp=hpart(base.C,base.D,b,s),R=hpart(base.F,base.E,b,s),U=hpart(base.C,base.D,c,s),V=hpart(base.D,base.E,d,s);
+ const figs=[hpolyFig({...base,P},[...hhexEdges,'PF','PD','DF'],['PFD']),hpolyFig({...base,P:Qp,Q:R},[...hhexEdges,'PQ'],['PDEQ']),hpolyFig({...base,P:U,Q:V},[...hhexEdges,'AP','AQ','PQ'],['APQ'])];
+ return{lead:`どの図も1辺${s}cmの正六角形です。辺の途中の点は、図に書いた長さで分けています。`,fig:`<div class="at-figs">${figs.join('')}</div>`,subs:[hhexSub('図1のかげは全体の何倍ですか。',first,'倍'),hhexSub('図2のかげは全体の何倍ですか。',second,'倍'),hhexSub('図3のかげは全体の何倍ですか。',third,'倍')],steps:['正六角形を中心から6個の正三角形に分け、面積全体を1とする。辺に沿う小三角形は、底辺比・高さ比をかけて求める。',`(1) 外側の3つを引く。1−(${htxt(Q(s+2*a,6*s))}＋${htxt(Q(s-a,6*s))}＋${htxt(Q(1,6))})＝${htxt(first)}倍。`,`(2) 外へ正三角形を補う。大・小の辺の比は${2*s-b}：${s}なので、かげは小正三角形の[${2*s-b}×${2*s-b}−${s}×${s}]÷${s*s}倍。全体の${htxt(Q(1,6))}をかけて${htxt(second)}倍。`,`(3) 外側の3部分は、底辺比と高さ比から${htxt(Q(s+2*c,6*s))}、${htxt(Q(d*(s-c),6*s*s))}、${htxt(Q(3*s-2*d,6*s))}。1から引いて${htxt(third)}倍。`]};
+},['正三角形への分割','底辺の比','面積比']);
+function hequiHex({ba,af,fe,ed}){const cb=fe+ed-ba,dc=af+ba-ed;if(cb<=0||dc<=0)return null;const h=Math.sqrt(3)/2,A=[0,0],F=[af,0],E=hv(F,[fe/2,-fe*h]),D=hv(E,[-ed/2,-ed*h]),C=hv(D,[-dc,0]),B=hv(C,[-cb/2,cb*h]);return{points:{A,B,C,D,E,F},cb,dc};}
+hadd('p15b','p15','必修例題2','等しい内角の六角形を正三角形で囲む',{ba:7,af:6,fe:5,ed:4},g=>{
+ const z=hequiHex(g);if(!z)return null;const L=g.af+g.fe+g.ed;
+ return{lead:`内角がすべて等しい六角形ABCDEFです。BA＝${g.ba}cm、AF＝${g.af}cm、FE＝${g.fe}cm、ED＝${g.ed}cmです。`,fig:hpolyFig(z.points,hhexEdges),subs:[hqsub('DCの長さを求めましょう。',z.dc,'cm'),hqsub('CBの長さを求めましょう。',z.cb,'cm')],steps:['外角がすべて60°なので、辺を延長して正三角形で囲む。',`大きい正三角形の1辺＝${g.af}＋${g.fe}＋${g.ed}＝${L}cm。`,`CB＝${L}−(${g.af}＋${g.ba})＝${z.cb}cm。DC＝${L}−(${z.cb}＋${g.ed})＝${z.dc}cm。`]};
+},['外角','正三角形','辺の延長']);
+hadd('p15c','p15','確認問題1(1)(2)','正六角形の帯と三角形',{area:36},({area})=>{
+ const b=hhex(6),P=hpart(b.B,b.C,1,3),Qp=hpart(b.B,b.C,2,3),R=hpart(b.F,b.E,1,2),U=hpart(b.C,b.D,2,3),first=Q(5*area,18),second=Q(7*area,18);
+ return{lead:`2つの正六角形の面積は、それぞれ${area}cm²です。●で示す辺は3等分、○で示す辺は2等分しています。`,fig:`<div class="at-figs">${hpolyFig({...b,P,Q:Qp,R},[...hhexEdges,'PF','QR'],['PFRQ'])}${hpolyFig({...b,P:U,R},[...hhexEdges,'BP','PR','RB'],['BPR'])}</div>`,subs:[hqsub('図1のかげの面積を求めましょう。',first),hqsub('図2のかげの面積を求めましょう。',second)],steps:[`(1) 左右の縦辺で囲む長方形は全体の${htxt(Q(2,3))}。帯はその${htxt(Q(5,12))}なので、${area}×${htxt(Q(2,3))}×${htxt(Q(5,12))}＝${htxt(first)}cm²。`,
+'(2) 上の頂点から左回りにA、B、C、D、E、Fとし、CD上の点をP、FEの中点をRとする。PE、CR、BF、CEを補助線として引く。',
+'CP：PD＝2：1、FR：RE＝1：1からPEとCRは平行。△PERと△PECは底辺PEが共通で高さが等しいので、△PERを△PECへ等積移動すると、四角形PDERは△CDEになる。',
+`△BAF、△BFR、△CDEはそれぞれ全体の${htxt(Q(1,6))}。△BCPは△BCDの${htxt(Q(2,3))}なので、全体の${htxt(Q(1,6))}×${htxt(Q(2,3))}＝${htxt(Q(1,9))}。`,
+`全体からこの4つを引き、${area}−(${htxt(Q(area,6))}×3＋${htxt(Q(area,9))})＝${htxt(second)}cm²。`]};
+},['正三角形への分割','等分','面積の差']);
+hadd('p15d','p15','確認問題2(1)(2)','正六角形の辺の中点を結ぶ',{s:4},({s})=>{
+ const b=hhex(s),ms=hhexEdges.map(([a,c])=>hpart(b[a],b[c],1,2)),P=Object.fromEntries(ms.map((p,i)=>['GHIJKL'[i],p])),first=Q(3,4),second=Q(3,8);
+ return{lead:`どちらも1辺${s}cmの正六角形で、図の点は辺の中点です。`,fig:`<div class="at-figs">${hpolyFig({...b,...P},[...hhexEdges,'GH','HI','IJ','JK','KL','LG'],['GHIJKL'])}${hpolyFig({...b,P:ms[0],Q:ms[2],R:ms[4]},[...hhexEdges,'PQ','QR','RP'],['PQR'])}</div>`,subs:[hhexSub('図1のかげは全体の何倍ですか。',first,'倍'),hhexSub('図2のかげは全体の何倍ですか。',second,'倍')],steps:[`(1) 頂点の小三角形は相似比1：2なので、1個の面積は全体の${htxt(Q(1,24))}。6個引いて1−${htxt(Q(1,24))}×6＝${htxt(first)}倍。`,
+`(2) 上の頂点から左回りにA、B、C、D、E、Fとし、P、Q、RをAB、CD、EFの中点とする。AB、DCをB、Cの先へ延長し、交点Tを作ると△TBCは1辺${s}cmの正三角形。`,
+`△TPQも正三角形で、TP＝TB＋BP＝${s}＋${htxt(Q(s,2))}＝${htxt(Q(3*s,2))}cm。△TPQと△TBCの相似比は3：2、面積比は9：4。`,
+`差の四角形PBCQは△TBCの(9−4)÷4＝1.25倍。△TBCは六角形全体の${htxt(Q(1,6))}なので、PBCQは全体の${htxt(Q(1,6))}×1.25＝${htxt(Q(5,24))}倍。`,
+`同じ面積の周囲の3部分を引くと、1−${htxt(Q(5,24))}×3＝${htxt(second)}倍。`]};
+},['正三角形への分割','相似比','面積比']);TPL.p15d.fixed=true;
+hadd('p15e','p15','確認問題3','正六角形の3辺上の点',{s:4,a:1,c:1,d:2},({s,a,c,d})=>{
+ if(Math.max(a,c,d)>=s)return null;const ans=Q(3*s*s-s*(a+c+d)+a*c+c*d+a*d,6*s*s),top=s*s+2*a*s-d*s-a*d,left=s*s+2*c*s-a*s-a*c,right=s*s+2*d*s-c*s-c*d,b=hhex(s,true),P=hpart(b.A,b.B,a,s),Qp=hpart(b.C,b.D,c,s),R=hpart(b.E,b.F,d,s);
+ return{lead:`1辺${s}cmの正六角形ABCDEFで、AB、CD、EF上にP、Q、Rを取り、AP＝${a}cm、CQ＝${c}cm、ER＝${d}cmとしました。`,fig:hpolyFig({...b,P,Q:Qp,R},[...hhexEdges,'PQ','QR','RP'],['PQR']),subs:[hhexSub('三角形PQRの面積は全体の何倍ですか。',ans,'倍')],steps:[`AB、CD、EFを延長し、ABとEFの交点をS、ABとCDの交点をT、CDとEFの交点をUとすると、大正三角形STUで囲める。1辺1cmの正三角形を1個分とすると、正六角形は6×${s}×${s}＝${6*s*s}個分。`,
+`△SPRはSP＝${s}＋${a}、SR＝${2*s}−${d}で、60°をはさむ2辺の積より${(2*s-d)*(s+a)}個分。上のPAFRは△SAFを引いて、(${2*s}−${d})×(${s}＋${a})−${s*s}＝${top}個分。`,
+`左の△TPQはTP＝${2*s}−${a}、TQ＝${s}＋${c}だから(${2*s}−${a})×(${s}＋${c})＝${(2*s-a)*(s+c)}個分。△TBCを引き、左のPBCQは(${2*s}−${a})×(${s}＋${c})−${s*s}＝${left}個分。`,
+`右の△UQRはUQ＝${2*s}−${c}、UR＝${s}＋${d}だから(${2*s}−${c})×(${s}＋${d})＝${(2*s-c)*(s+d)}個分。△UDEを引き、右のQDERは(${2*s}−${c})×(${s}＋${d})−${s*s}＝${right}個分。`,
+`PQRは${6*s*s}−(${top}＋${left}＋${right})＝${6*s*s-top-left-right}個分。全体で割って${htxt(ans)}倍。`]};
+},['正三角形への分割','隣辺比','面積の差']);
+hadd('p15f','p15','確認問題4(1)(2)','120度の六角形を外の三角形で囲む',{ba:7,af:6,fe:11,dc:8},({ba,af,fe,dc})=>{
+ const ed=af+ba-dc,z=hequiHex({ba,af,fe,ed});if(!z||ed<=0)return null;const L=ba+af+fe,ans=L*L-ba*ba-dc*dc-fe*fe;
+ return{lead:`内角がすべて120°の六角形ABCDEFで、AB＝${ba}cm、CD＝${dc}cm、EF＝${fe}cm、FA＝${af}cmです。`,fig:hpolyFig(z.points,hhexEdges),subs:[hqsub('BCの長さを求めましょう。',z.cb,'cm'),hqsub('この六角形の面積は、1辺1cmの正三角形の面積の何倍ですか。',ans,'倍')],steps:['外角60°を使い、BC・DE・FAを延長して正三角形で囲む。',`大正三角形の1辺＝${ba}＋${af}＋${fe}＝${L}cm。BC＝${L}−(${ba}＋${dc})＝${z.cb}cm。`,`正三角形の面積比は辺の比の2乗。大三角形から外側の3個を引き、${L}×${L}−(${ba}×${ba}＋${dc}×${dc}＋${fe}×${fe})＝${ans}倍。`]};
+},['外角','正三角形','相似比','面積比']);
+
+function hlightFigure(points,edges,shadows=[],lights=['C','E']){
+ return hcanvas(points,({P,line})=>shadows.map(([a,b])=>line(a,b,'stroke="#bbb" stroke-width="5"')).join('')+edges.map(e=>line(e[0],e[1],e[2]||'')).join('')+lights.filter(k=>P[k]).map(k=>hcircle(P[k],2.3,'#111')).join(''));
+}
+const hray=(a,b)=>[a,b,'stroke-dasharray="3 3"'];
+hadd('p16a','p16','必修例題1','2つの電灯と等しい長さの影',{a:12,b:10,h:3,l:4.5},({a,b,h,l})=>{
+ if(Math.min(a,b)<=h)return null;const ad=div(mul(a,l),h),fb=div(mul(b,l),h),ans=sub(add(ad,fb),2*l),x=div(mul(a-h,l),h),A=[0,0],B=[val(ans),0],C=[0,a],E=[val(ans),b],H=[val(x),0],G=[val(x),h],F=[val(x)-l,0],D=[val(x)+l,0];
+ return{lead:`高さ${a}m、${b}mの2つの電灯の間に、高さ${h}mの木があります。左右の影の長さはどちらも${l}mです。`,fig:hlightFigure({A,B,C,D,E,F,G,H},['AB','AC','BE','HG',hray('C','D'),hray('E','F')],[['F','D']]),subs:[hqsub('電灯の足元AとBの間の距離を求めましょう。',ans,'m')],steps:['木の先をG、足をH、影の両端をF、D、電灯の先をC、Eとする。FH＝HDなのでGFHとGHDは合同。',`CADとGHD、EFBとGFHは相似。直角をはさむ辺の比は${R(hratio([h,l]))}。`,`AD＝${a}×${l}÷${h}＝${htxt(ad)}m、FB＝${b}×${l}÷${h}＝${htxt(fb)}m。`,`AB＝${htxt(ad)}＋${htxt(fb)}−${l}×2＝${htxt(ans)}m。`]};
+},['影の相似','合同','線分の和差']);
+hadd('p16b','p16','必修例題2(1)(2)','階段に届く棒の影',{w:100,r:30,t:40,p:20,q:20,b:30,s:40},({w,r,t,p,q,b,s})=>{
+ const first=add(Q((w+p)*b,s),r),second=add(Q((w+t+q)*b,s),2*r),A=[0,val(first)],B=[0,0],K=[w,0],L=[w,r],M=[w+t,r],N=[w+t,2*r],P=[w+p,r],Qp=[w+t+q,2*r],U=[w+t+q+t/3,2*r],fig1=hlightFigure({A,B,K,L,M,N,P,Q:Qp,U},['AB','BK','KL','LM','MN','NU',hray('A','P')],[],[]);
+ return{lead:`棒から階段の最初の段まで${w/100}m、段の高さは各${r}cm、踏み面は${t}cmです。Pは1段目の左端から${p}cm、Qは2段目の左端から${q}cmです。同じ日差しで、高さ${b}cmの棒の影が${s}cmでした。`,fig:fig1,subs:[hqsub('影の先がPに届く棒Aの長さをmで求めましょう。',div(first,100),'m'),hqsub('同じ位置で影の先がQに届く棒Bの長さをmで求めましょう。',div(second,100),'m')],steps:[`Pから棒へ水平な補助線を引く。日差しの基準となる直角三角形は高さ：横＝${R(hratio([b,s]))}。`,`(1) 水平線より上の高さ＝(${w}＋${p})×${b}÷${s}＝${htxt(Q((w+p)*b,s))}cm。段の高さを足し${htxt(first)}cm＝${htxt(div(first,100))}m。`,`(2) Qからも水平線を引く。棒の高さ＝(${w}＋${t}＋${q})×${b}÷${s}＋${r}×2＝${htxt(second)}cm＝${htxt(div(second,100))}m。`]};
+},['影の相似','補助線']);
+hadd('p16c','p16','必修例題3(1)(2)(3)','歩く人と影の先端の速さ',{H:3,a:1.5,b:1,v:.5,t:4,q:3,delay:15},({H,a,b,v,t,q,delay})=>{
+ if(H<=a||a<=b)return null;const first=Q(v*t*a*1000,(H-a)*1000),second=Q(q*(H-b)*1000,v*b*1000),va=Q(v*H*1000,(H-a)*1000),vb=Q(v*H*1000,(H-b)*1000),last=div(mul(vb,delay),sub(va,vb));
+ const fig=(h,x)=>{const end=x*H/(H-h);return hlightFigure({A:[0,0],C:[0,H],H:[x,0],G:[x,h],D:[end,0]},['AD','AC','HG',hray('C','D')],[['H','D']],['C']);};
+ return{lead:`高さ${H}mの街灯の真下から、身長${a*100}cmのA君と${b*100}cmのB君が、毎秒${v}mで同じ方向へ歩きます。図1はA君、図2はB君の影の例です。`,fig:`<div class="at-figs">${fig(a,v*t)}${fig(b,q*(H-b)/b)}</div>`,subs:[hqsub(`A君が出発${t}秒後の影の長さを求めましょう。`,first,'m'),hqsub(`B君の影が${q}mになるのは、出発から何秒後ですか。`,second,'秒後'),hqsub(`B君が${delay}秒先に出発したとき、影の先端がそろうのはA君の出発から何秒後ですか。`,last,'秒後')],steps:[`(1) A君の歩行距離は${v}×${t}＝${v*t}m。街灯と人の高さの比を使うと、影は${htxt(first)}m。`,`(2) B君の影が${q}mになるには${htxt(Q(q*(H-b)*1000,b*1000))}m歩く。${v}で割ると${htxt(second)}秒後。`,`(3) 影の先端の速さはA君が${htxt(va)}m/秒、B君が${htxt(vb)}m/秒。`,`先行する距離${htxt(mul(vb,delay))}mを、速さの差${htxt(sub(va,vb))}m/秒で追いつく。${htxt(last)}秒後。`]};
+},['影の相似','速さの差']);
+hadd('p16d','p16','確認問題1','前後の影の和から人の位置',{a:6,b:9,h:1.5,L:30,S:8.4},({a,b,h,L,S})=>{
+ const left=Q(h*1000,(a-h)*1000),right=Q(h*1000,(b-h)*1000),x=div(sub(hrational(S),mul(L,right)),sub(left,right));if(val(x)<=0||val(x)>=L)return null;
+ const A=[0,0],B=[L,0],C=[0,a],E=[L,b],H=[val(x),0],G=[val(x),h],F=[val(x)-val(mul(L-val(x),right)),0],D=[val(x)+val(mul(x,left)),0];
+ return{lead:`A、Bは${L}m離れ、街灯の高さはAが${a}m、Bが${b}mです。身長${h*100}cmの人が間に立つと、前後の影の和は${S}mでした。`,fig:hlightFigure({A,B,C,D,E,F,G,H},['AB','AC','BE','HG',hray('C','D'),hray('E','F')],[['F','D']]),subs:[hqsub('Aから人までの距離を求めましょう。',x,'m')],steps:[`相似から、Aから人までの距離と右の影の比は${R(hratio([a-h,h]))}、左の影と人からBまでの距離の比は${R(hratio([h,b-h]))}。`,`右の影を①とするとAから人までは③。前後の影の和を3組分取り除くと、残るのは左の影2個分。`,`左の影＝(${L}−${S}×3)÷2＝${htxt(Q((L-S*3)*1000,2000))}m。右の影は${S}からこれを引き、Aから人までの距離はその3倍で${htxt(x)}m。`]};
+},['影の相似','丸数字','線分の和差']);
+function h16movingFigure(g){
+ const {H,a,b,u,v,L,t}=g,x=u*t,y=L-v*t,sy=L/(1.7*H),points={A:[0,0],B:[L,0],C:[0,H],E:[L,H],J:[x,0],K:[x,a],M:[y,0],N:[y,b],D:[x*H/(H-a),0],R:[L-(L-y)*H/(H-b),0]};
+ const scaled=Object.fromEntries(Object.entries(points).map(([k,p])=>[k,[p[0],p[1]*sy]]));
+ hcontext.shadowVerticalScale=sy;
+ const fig=hlightFigure(scaled,['AB','AC','BE','JK','MN',hray('C','D'),hray('E','R')],[['J','D'],['R','M']],['C','E']);
+ const f=hcontext.figures[hcontext.figures.length-1];f.yScale=f.scale*sy;
+ for(const d of f.lengths)if(d.a==='A'&&d.b==='C'||d.a==='B'&&d.b==='E')d.value/=sy;
+ return fig;
+}
+function h16moving(g){
+ const {H,a,b,u,v,L,t}=g;if(H<=Math.max(a,b)||u*t+v*t>=L||Math.min(u*t,v*t)<L*.08)return null;
+ const Hc=Math.round(H*100),ac=Math.round(a*100),bc=Math.round(b*100),ut=Math.round(u*10),vt=Math.round(v*10),first=Q(L*ac,Hc-ac),va=Q(ut*Hc,10*(Hc-ac)),vb=Q(vt*Hc,10*(Hc-bc)),last=div(L,add(va,vb));
+ const code=hcontext.code,original=JSON.stringify(g)===JSON.stringify(TPL[code].book);
+ if(!original&&val(first)===(code==='p16e'?22:44)&&val(last)===9)return null;
+ return{lead:`A、Bは${L}m離れ、高さ${H}mの街灯㋐、㋑が立っています。身長${a*100}cmの人がAから毎秒${u}m、身長${b*100}cmの人がBから毎秒${v}mで、同時に向かい合って歩き始めます。図は高さ方向を広げた模式図です。`,fig:h16movingFigure(g),subs:[hqsub(`${t}秒後、Aから歩いた人の前後の影の長さの和を求めましょう。`,first,'m'),hqsub('㋐による左の人の影と㋑による右の人の影が、重なり始めるのは何秒後ですか。',last,'秒後')],steps:[`${t}秒後、左の人は${htxt(hrational(u*t))}m、右の街灯からは${htxt(hrational(L-u*t))}m離れる。高さの比から前後の影は${htxt(Q(ut*t*ac,10*(Hc-ac)))}mと${htxt(Q((10*L-ut*t)*ac,10*(Hc-ac)))}m。`,`(1) 和は${htxt(first)}m。`,`(2) 左の人の影先端の速さは${htxt(va)}m/秒、右の人は${htxt(vb)}m/秒。影の先端が向かい合うので、${L}÷(${htxt(va)}＋${htxt(vb)})＝${htxt(last)}秒後。`]};
+}
+hadd('p16e','p16','確認問題2(1)(2)','向かい合う2人の影',{H:3,a:1.2,b:1.5,u:1,v:1,L:33,t:6},h16moving,['影の相似','速さの和']);
+hadd('p16f','p16','確認問題3(1)(2)','速さが違う2人の影',{H:4,a:1.6,b:1.5,u:2,v:2.5,L:66,t:6},h16moving,['影の相似','速さの和']);
+
+
+const h11dVariants=[];
+for(const [leg1,leg2,c]of htriples)for(const [a,b]of [[leg1,leg2],[leg2,leg1]]){
+ for(let d=Math.floor(a/2)+1;d<a;d++){
+  const ec=sub(c,Q(c*a,2*d));if(!decOk(ec))continue;
+  for(let e=Math.ceil(a*.55);e<a;e++)for(const [n,k]of [[1,2],[3,4],[4,5],[9,10]]){
+   if(!decOk(Q(c*n,k)))continue;const [u,v]=ratio([Q(e*n),Q(a*k-e*n)]);
+   if(u<=12&&v<=12&&u+v<=20)h11dVariants.push({a,b,c,d,e,u,v});
+  }
+ }
+}
+const h16Variants={p16e:[],p16f:[]};
+for(const H of [300,350,400,450,500])for(const a of [120,140,150,160,180])for(const b of [120,140,150,160,180]){
+ if(a===b)continue;
+ for(const ut of [5,8,10,12,15,20,25])for(const vt of [5,8,10,12,15,20,25])for(const meet of [6,8,9,10,12]){
+  const va=Q(ut*H,10*(H-a)),vb=Q(vt*H,10*(H-b)),L=mul(meet,add(va,vb));
+  if(!isInt(L)||val(L)<18||val(L)>140)continue;
+  const shadow=mul(L,Q(a,H-a));if(!decOk(shadow))continue;
+  const code=ut===vt?'p16e':'p16f',originalFirst=code==='p16e'?22:44;
+  if(val(shadow)===originalFirst&&meet===9)continue;
+  h16Variants[code].push({g:{H:H/100,a:a/100,b:b/100,u:ut/10,v:vt/10,L:val(L)},meet});
+ }
+}
+
 // 出題の順（原本の順）。sec ごとに例題→確認
 const ORDER = [
   // 数の性質（原本の順）
@@ -6848,7 +7272,7 @@ const SECS = {
   ns: '食塩水', bs: '倍数算', st: '相当算', mi: 'マルイチ算', pr: '正比例・反比例', bb: '売買損益', sg: '仕事算', nt: 'ニュートン算',
   tr: '旅人算と比', sh: '周回の旅人算', ou: '往復の旅人算', hr: '速さと比の利用', ck: '時計算', tu: '通過算', ry: '流水算', ug: '動く歩道・エスカレーター',
   j1: '順列①', j2: '順列②', cd: 'カードの並べ方', k1: '組み合わせ①', k2: '組み合わせ②', wb: '和分解', mc: '道順', zk: '図形と場合の数',
-  p1: '角度', p2: '15度倍数の三角形', p3: '円①', p4: '円②', p5: '円③', p6: '求積の工夫', p7: '合同と相似①', p8: '折り返し',
+  p1: '角度', p2: '15度倍数の三角形', p3: '円①', p4: '円②', p5: '円③', p6: '求積の工夫', p7: '合同と相似①', p8: '折り返し', p9: '合同と相似②', p10: '三角形と比①', p11: '三角形と比②', p12: '三角形と比③', p13: '四角形と比①', p14: '四角形と比②', p15: '六角形と比', p16: '影',
 };
 // 単元（テキストの「数量編」の章）。sec をまとめたもの
 const UNITS = [
@@ -6859,7 +7283,7 @@ const UNITS = [
   { key: 'wariai', name: '割合と比', secs: ['ns', 'bs', 'st', 'mi', 'pr', 'bb', 'sg', 'nt'] },
   { key: 'hayasa', name: '速さ', secs: ['tr', 'sh', 'ou', 'hr', 'ck', 'tu', 'ry', 'ug'] },
   { key: 'baai', name: '場合の数', secs: ['j1', 'j2', 'cd', 'k1', 'k2', 'wb', 'mc', 'zk'] },
-  { key: 'heimen', name: '平面図形', secs: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'] },
+  { key: 'heimen', name: '平面図形', secs: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15', 'p16'] },
 ];
 
 /* ── 問題を作る ──
@@ -7125,7 +7549,7 @@ function cellHtml(p, i, it){
   const tag = it.k === 'nw' ? '<span class="tg nw">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv">解き直し ${rvLabel(it)}</span>` : it.k === 'ex' ? '<span class="tg ex">練習（予定前）</span>' : it.k === 'dg' ? '<span class="tg dg">診断</span>' : it.k === 'ck' ? '<span class="tg ck">抜き打ち</span>' : '';
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
-  return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}${def.sec.match(/^p[1-8]$/) ? ' heimen' : ''}">
+  return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}${def.sec.match(/^p(?:[1-9]|1[0-6])$/) ? ' heimen' : ''}${def.sec.match(/^p(?:9|1[0-6])$/) ? ' heimen-new' : ''}">
     <div class="top"><span class="qn">問${i + 1}</span>${tag}<span class="tg">${SG.SECS[def.sec]}</span></div>
     <div class="lq">${p.fig ? `<div class="fig">${p.fig}</div>` : ''}${p.lead}</div>
     <div class="subs">${p.subs.map((s, j) => `<div class="sq">${p.subs.length > 1 ? `<span class="sn">(${j + 1})</span>` : ''}<span class="st">${s.q}</span><span class="mk"></span></div>`).join('')}</div>

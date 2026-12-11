@@ -2168,8 +2168,12 @@ function checkOne(t, seed){
 }
 
 const n = +(process.argv[2] || 200);
+const prefix = process.argv[3] || '';
+const selected = G.ORDER.filter(t => t.startsWith(prefix));
+const extraBooks = BOOK3.filter(x => x.t.startsWith(prefix));
+must(selected.length > 0, 'ひな形の記号の頭に一致するものがない: ' + prefix);
 let bad = 0, cnt = 0;
-for(const t of G.ORDER){
+for(const t of selected){
   must(SOLVE[t] && BOOK[t], 'ひな形の検算がない: ' + t);
   try {
     const p = checkOne(t, 0);
@@ -2190,7 +2194,7 @@ for(const t of G.ORDER){
   }
   console.log(`${t}　${G.TPL[t].name}：${n}問 OK（${G.TPL[t].fixed ? "原本の数" : "ちがう数 " + seen.size + "通り"}）`);
 }
-for(const x of BOOK3){
+for(const x of extraBooks){
   try {
     const q = G.TPL[x.t].build(x.g); must(q, '作れない');
     must(same(SOLVE[x.t](x.g, q), x.ans), `冊子と合わない ${JSON.stringify(SOLVE[x.t](x.g, q))}`);
@@ -2198,4 +2202,4 @@ for(const x of BOOK3){
   } catch(e){ console.log(`✗ ${x.t} ${x.src}: ${e.message}`); bad++; }
 }
 if(bad){ console.log(`検算で ${bad} 件まちがい`); process.exit(1); }
-console.log(`検算OK：原本${G.ORDER.length + G.ORDER.filter(t => G.TPL[t].book2).length + BOOK3.length}問が解答冊子と一致・数値替え${cnt}問・原本の数固定${G.ORDER.filter(t=>G.TPL[t].fixed).length}種類×${n}たね`);
+console.log(`検算OK：原本${selected.length + selected.filter(t => G.TPL[t].book2).length + extraBooks.length}問が解答冊子と一致・数値替え${cnt}問・原本の数固定${selected.filter(t=>G.TPL[t].fixed).length}種類×${n}たね`);

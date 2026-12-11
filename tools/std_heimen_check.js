@@ -143,6 +143,249 @@ const SOLVE={
  p84({a,b,c}){const A=[0,0],B=[a,0],C=[a,b],target=times(C,a/c),mid=times(plus(B,target),.5),u=rot(minus(target,B),90),D=intersect(mid,plus(mid,u),B,C);assert(near(dist(reflect(B,A,D),target),0),'BがCAに重ならない');return[area([target,C,D])];},
  p85({w,e}){const q=foldRectangle(w,e);return[area([[0,0],[w,0],[w,q.h],[0,q.h]])];}
 };
+
+// 第9節専用の有理数座標。生成側のQ・交点・解説の式には依存しない。
+const fq=(n,d=1)=>{const g=gcd(Math.abs(n),Math.abs(d));return{n:n/g*Math.sign(d),d:Math.abs(d)/g};};
+const fa=(a,b)=>fq(a.n*b.d+b.n*a.d,a.d*b.d),fn=a=>fq(-a.n,a.d),fs=(a,b)=>fa(a,fn(b)),fm=(a,b)=>fq(a.n*b.n,a.d*b.d),fd=(a,b)=>fq(a.n*b.d,a.d*b.n),fv=a=>a.n/a.d;
+const fp=(x,y)=>[fq(x),fq(y)],fplus=(a,b)=>a.map((v,i)=>fa(v,b[i])),fminus=(a,b)=>a.map((v,i)=>fs(v,b[i])),ftimes=(a,k)=>a.map(v=>fm(v,k));
+const fcross=(a,b)=>fs(fm(a[0],b[1]),fm(a[1],b[0]));
+function fmeet(a,b,c,d){const u=fminus(b,a),v=fminus(d,c);return fplus(a,ftimes(u,fd(fcross(fminus(c,a),v),fcross(u,v))));}
+function farea(ps){const a=ps.reduce((s,p,i)=>fa(s,fcross(p,ps[(i+1)%ps.length])),fq(0));return fq(Math.abs(a.n),2*a.d);}
+const fdist=(a,b)=>dist(a.map(fv),b.map(fv));
+function fratio(qs){const l=qs.reduce((a,q)=>a*q.d/gcd(a,q.d),1),ns=qs.map(q=>q.n*(l/q.d)),g=ns.reduce((a,n)=>gcd(a,n));return ns.map(n=>n/g);}
+function p9points(code,g){
+ const {a,b,c,d,s,f,e}=g;
+ if(code==='p9a'||code==='p9d'){
+   const A=fp(4,13),B=fp(0,0),C=fp(17,0),on=(p,q,n,t)=>fplus(p,ftimes(fminus(q,p),fq(n,t)));
+   if(code==='p9a'){
+     const D=on(A,B,a,a+b),E=on(A,C,a,a+b),G=on(B,C,c,c+d),F=fmeet(B,A,G,fplus(G,fminus(A,C))),H=fmeet(D,E,F,G);
+     return{A,B,C,D,E,F,G,H};
+   }
+   const D=on(A,B,a,a+b),E=on(B,C,c,c+d),F=fmeet(A,C,D,fplus(D,fminus(C,B))),G=fmeet(A,C,E,fplus(E,fminus(A,B))),H=fmeet(D,F,E,G);
+   return{A,B,C,D,E,F,G,H};
+ }
+ if(code==='p9b'){
+   const A=fp(0,s),B=fp(0,0),C=fp(3*s,0),D=fp(3*s,s),E=fp(s,0),F=fp(2*s,0),H=fp(s,s),G=fp(2*s,s);
+   return{A,B,C,D,E,F,G,H,I:fmeet(B,D,H,E),J:fmeet(B,D,H,C),K:fmeet(B,D,G,F),L:fmeet(H,C,G,F)};
+ }
+ if(code==='p9e'){
+   const A=fp(0,s),B=fp(0,0),C=fp(4*s,0),D=fp(4*s,s),E=fp(s,0),F=fp(2*s,0),G=fp(3*s,0),J=fp(s,s),I=fp(2*s,s),H=fp(3*s,s);
+   return{A,B,C,D,E,F,G,H,I,J,K:fmeet(A,C,J,E),L:fmeet(A,C,I,F),M:fmeet(A,C,E,D),N:fmeet(A,C,H,G),O:fmeet(E,D,I,F),P:fmeet(E,D,H,G)};
+ }
+ const A=fp(0,a),B=fp(0,0),C=fp(b,0),F=fp(b-f,0),E=fp(b-f+e,0),D=fplus(E,fp(0,d));return{A,B,C,D,E,F,G:fmeet(A,C,F,D)};
+}
+Object.assign(BOOK,{p9a:[[3,3,4],[27,40]],p9b:[4,1,17.4],p9c:[24/7],p9d:[[2,3,3],[16,27]],p9e:[2,5,480/7],p9f:[7.2]});
+for(const code of ['p9a','p9b','p9c','p9d','p9e','p9f'])SOLVE[code]=g=>{
+ const p=p9points(code,g),ar=ns=>farea([...ns].map(k=>p[k]));
+ // 直線上の区間比は、座標の差をそのまま有理数で比較する。
+ if(code==='p9a')return[fratio(['AF','FD','DB'].map(([a,b])=>fs(p[a][1],p[b][1]))),fratio([ar('AFHE'),ar('DBGH')])];
+ if(code==='p9d')return[fratio(['AG','GF','FC'].map(([a,b])=>fs(p[a][1],p[b][1]))),fratio([ar('ADHG'),ar('HECF')])];
+ if(code==='p9b')return[fdist(p.H,p.I),fdist(p.K,p.L),fv(ar('JIEFL'))];
+ if(code==='p9e')return[fdist(p.L,p.O),fdist(p.P,p.N),fv(ar('ILMPH'))];
+ return[fv(ar('GFC'))];
+};
+function verifyP9(p){
+ if(!/^p9[a-f]$/.test(p.t))return;
+ const f=p.figureAudit?.[0];assert(f,'9節の作図監査がない');const P=f.points,g=p.g,code=p.t;
+ const parallel=(a,b,c,d)=>assert(Math.abs(cross(minus(P[b],P[a]),minus(P[d],P[c])))<1e-6,'指定の辺が平行でない');
+ const on=(a,b,c)=>assert(Math.abs(cross(minus(P[b],P[a]),minus(P[c],P[a])))<1e-6&&dot(minus(P[b],P[a]),minus(P[b],P[c]))<=1e-6,'指定の線分上に点がない');
+ const rat=(a,b,c,d,n,m)=>assert(near(dist(P[a],P[b])/dist(P[c],P[d]),n/m),'図の分割比が条件と異なる');
+ if(code==='p9a'){
+   for(const k of ['F','D'])on('A',k,'B');on('A','E','C');on('B','G','C');on('D','H','E');on('F','H','G');parallel('A','C','F','G');parallel('B','C','D','E');rat('A','E','E','C',g.a,g.b);rat('B','G','G','C',g.c,g.d);
+ }else if(code==='p9d'){
+   on('A','D','B');for(const k of ['G','F'])on('A',k,'C');on('B','E','C');on('D','H','F');on('E','H','G');parallel('A','B','G','E');parallel('B','C','D','F');rat('A','D','D','B',g.a,g.b);rat('B','E','E','C',g.c,g.d);
+ }else{
+   // 条件だけから再構築した全点と、SVGの全点を同じ縮尺で照合。
+   const independent=p9points(code,g),base=independent.B.map(fv),z=f.scale;
+   for(const [k,q]of Object.entries(independent)){
+     const v=q.map(fv);assert(near(P[k][0]-P.B[0],(v[0]-base[0])*z)&&near(P[k][1]-P.B[1],-(v[1]-base[1])*z),'SVGの点が条件から作った交点と異なる: '+k);
+   }
+   if(code==='p9c'||code==='p9f'){
+     assert(near(angle(P.A,P.B,P.C),90)&&near(angle(P.D,P.E,P.F),90),'直角条件が崩れた');
+     const equal=code==='p9c'?['DE','EF']:['AB','BC'];rat(...equal[0],...equal[1],1,1);
+     assert(/fill="#ddd"/.test(p.fig),'三角形のかげがない');
+   }
+ }
+ if(p.s!==0){
+   if(['p9a','p9d'].includes(code))assert([g.a,g.b,g.c,g.d].every(n=>Number.isInteger(n)&&n>=1&&n<=12)&&g.a+g.b<=20&&g.c+g.d<=20,'与える比が大きい');
+   else assert(Object.values(g).every(Number.isInteger),'長さの条件が整数でない');
+   if(['p9c','p9f'].includes(code))for(const m of p.steps.join(' ').matchAll(/\d+(?:：\d+)+/g)){const ns=m[0].split('：').map(Number);assert(ns.every(n=>n<=12)&&ns.reduce((a,b)=>a+b,0)<=20,'連比が大きい');}
+ }
+ assert(p.subs.every(s=>!Array.isArray(s.v)||s.v.reduce((a,n)=>gcd(a,n))===1),'比が最簡でない');
+}
+// 10〜16節の独立作図。座標・交点・多角形の面積は検算側の有理数演算だけで求める。
+const NPOINT={},NSOLVE={},NLIMIT={p10a:[20,0],p10d:[4,3]};
+const flerp=(a,b,n,d=1)=>fplus(a,ftimes(fminus(b,a),fq(n,d)));
+const ftriangle=()=>({A:fp(7,17),B:fp(0,0),C:fp(20,0)});
+const far=(p,ns)=>farea([...ns].map(k=>p[k]));
+const fscaleArea=(p,target,known,value)=>fv(fm(fd(far(p,target),far(p,known)),fq(value)));
+const frline=(p,pairs)=>fratio(pairs.map(([a,b])=>{const v=fs(p[a][1],p[b][1]);return fq(Math.abs(v.n),v.d);}));
+for(const code of ['p10a','p10d']){
+ NPOINT[code]=g=>{const {a,b,c,d,e,f}=g,p=ftriangle();
+  if(code==='p10a'){p.D=flerp(p.B,p.C,a,a+b);p.E=flerp(p.A,p.C,c,c+d);p.F=flerp(p.A,p.D,e,e+f);}
+  else{p.D=flerp(p.A,p.B,a,a+b);p.E=flerp(p.C,p.D,c,c+d);p.F=flerp(p.B,p.E,e,e+f);}return p;};
+ NSOLVE[code]=g=>{const p=NPOINT[code](g),known=code==='p10a'?'AEF':'CEF';return[fv(fd(far(p,known),far(p,'ABC'))),fscaleArea(p,'ADC',known,g.area)];};
+}
+NPOINT.p10b=({a,b,c,d,e})=>{const p=ftriangle(),all=a+b+c+d+e,bg=all-e,bf=bg-d;
+ p.G=flerp(p.B,p.C,bg,all);p.E=flerp(p.B,p.G,a+b,bf);p.F=flerp(p.B,p.A,bf,bg);p.D=flerp(p.B,p.F,a,a+b);return p;};
+NSOLVE.p10b=g=>{const p=NPOINT.p10b(g);return[frline(p,['AF','FD']),fratio(['BE','EG','GC'].map(([a,b])=>fs(p[b][0],p[a][0])))];};
+NPOINT.p10c=({a,b,c})=>{const p={A:fp(3,11),B:fp(0,0),C:fp(a+b+c,0),D:fp(a+b+c+3,11)};p.F=fp(2*a,0);p.G=fp(2*a+b,0);p.E=fplus(p.A,fp(b,0));return p;};
+NSOLVE.p10c=g=>{const p=NPOINT.p10c(g);return[fratio(['BF','FG','GC'].map(([a,b])=>fs(p[b][0],p[a][0])))];};
+NPOINT.p10e=({a,b,c,d})=>{const p=ftriangle(),total=a+b+c+d;p.E=flerp(p.B,p.A,b+c+d,total);p.D=flerp(p.B,p.E,d,c+d);p.F=flerp(p.B,p.C,c+d,b+c+d);return p;};
+NSOLVE.p10e=g=>{const p=NPOINT.p10e(g);return[frline(p,['DB','ED','AE'])];};
+NPOINT.p10f=({l})=>{ // 等面積からBCを仮に24とし、図を作ってGHが指定値になるよう全体を拡大。
+ const p={A:fp(18,20),B:fp(0,0),C:fp(24,0),F:fp(7.5,0),G:fp(15,0),H:fp(20,0),E:fp(4.8,16/3),D:fp(7.2,8)};
+ for(const k of Object.keys(p))p[k]=ftimes(p[k],fq(l,5));return p;};
+NSOLVE.p10f=g=>{const p=NPOINT.p10f(g);return[fdist(p.H,p.C)];};
+NPOINT.p10g=({u,v,p})=>({A:fp(v-u,20),B:fp(0,0),C:fp(2*v,0),D:fp(v+u,20),P:fp(v-u+2*p,20),Q:fp(2*p,0)});
+NSOLVE.p10g=g=>{const p=NPOINT.p10g(g),whole=far(p,'ABCD');const find=target=>{let lo=0,hi=g.u;for(let i=0;i<55;i++){const t=(lo+hi)/2,P=[(g.v-g.u)/2+t,10],Q=[t,0],ar=area([[(g.v-g.u)/2,10],[0,0],Q,P]),all=(g.u+g.v)*5;if(ar/all>target)hi=t;else lo=t;}return(lo+hi)/2;};return[fratio([far(p,'ABQP'),far(p,'PQCD')]),find(.5),find(g.a/(g.a+g.b))];};
+Object.assign(BOOK,{p10a:[3/20,50],p10b:[[1,1],[1,1,1]],p10c:[[3,2,1]],p10d:[1/4,125/3],p10e:[[36,27,7]],p10f:[1.6],p10g:[[1,2],12,15]});
+Object.assign(SOLVE,NSOLVE);
+NPOINT.p11a=({a,b,c,d,e,f,area:known,small})=>{const p=ftriangle();p.D=flerp(p.A,p.B,a,a+b);p.E=flerp(p.B,p.C,c,c+d);p.F=flerp(p.A,p.C,f,e+f);const whole=fd(fq(known),fd(far(p,'CEF'),far(p,'ABC'))),ag=fd(fq(small),fm(whole,fq(a,a+b)));p.G=flerp(p.A,p.C,ag.n,ag.d);return p;};
+NSOLVE.p11a=g=>{const p=NPOINT.p11a(g);return[fscaleArea(p,'ABC','CEF',g.area),frline(p,['AG','GF'])];};
+NPOINT.p11b=({a,b,c})=>{const p=ftriangle();p.D=fplus(p.A,ftimes(fminus(p.A,p.C),fq(a)));p.E=fplus(p.B,ftimes(fminus(p.B,p.A),fq(b)));p.F=fplus(p.C,ftimes(fminus(p.C,p.B),fq(c)));return p;};
+NSOLVE.p11b=g=>{const p=NPOINT.p11b(g);return[fv(fd(far(p,'ADE'),far(p,'ABC'))),fscaleArea(p,'ADE','DEF',g.area)];};
+NPOINT.p11c=({a,b,u,v})=>{const p={A:fp(0,1),B:fp(0,0),C:fp(1,0),D:fp(1,1),E:[fq(a,a+b),fq(1)]};const whole=fd(fq(u),far(p,'ABE'));p.F=[fq(1),fd(fq(2*v),whole)];return p;};
+NSOLVE.p11c=g=>{const p=NPOINT.p11c(g);return[frline(p,['DF','FC']),fscaleArea(p,'EBF','ABE',g.u)];};
+NPOINT.p11d=g=>{const {a,b,c,d}=g,A=fp(0,a),B=fp(0,0),C=fp(b,0),D=fp(0,a-d);const p={A,B,C,D},fraction=fd(far(p,'ABC'),fm(far(p,'DBC'),fq(1)));const t=fq(a,2*d);p.E=flerp(A,C,t.n,t.d);return p;};
+NSOLVE.p11d=g=>{const p=NPOINT.p11d(g),D=fp(0,g.a-g.e);let lo=0,hi=1;for(let i=0;i<55;i++){const t=(lo+hi)/2,E=[g.b*t,g.a*(1-t)];if(area([[0,g.a],D.map(fv),E])/area([[0,g.a],[0,0],[g.b,0]])>g.u/(g.u+g.v))hi=t;else lo=t;}return[fdist(p.E,p.C),Math.hypot(g.a,g.b)*(lo+hi)/2];};
+NPOINT.p11e=({a,b,c})=>{const p=ftriangle();p.D=flerp(p.B,p.A,a);p.E=flerp(p.C,p.B,b);p.F=flerp(p.A,p.C,c);return p;};
+NSOLVE.p11e=g=>{const p=NPOINT.p11e(g);return[fv(fd(far(p,'CEF'),far(p,'ABC'))),fv(fd(far(p,'ABC'),far(p,'DEF')))];};
+NPOINT.p11f=({a,b,u,v})=>{const p={A:fp(0,1),B:fp(0,0),C:fp(1,0),D:fp(1,1),E:[fq(0),fq(b,a+b)]};const scale=fd(fq(u),far(p,'AED'));p.F=[fd(fd(fq(2*v),scale),p.E[1]),fq(0)];return p;};
+NSOLVE.p11f=g=>{const p=NPOINT.p11f(g);return[fratio(['BF','FC'].map(([a,b])=>fs(p[b][0],p[a][0]))),fscaleArea(p,'EFD','AED',g.u)];};
+Object.assign(BOOK,{p11a:[80,[1,1]],p11b:[9,15],p11c:[[9,7],46.5],p11d:[2.5,8],p11e:[12,1/30],p11f:[[2,3],37]});
+NLIMIT.p11e=[0,30];Object.assign(SOLVE,NSOLVE);
+
+NPOINT.p12a=({a,b,c,d})=>{const p=ftriangle();p.D=flerp(p.A,p.C,a,a+b);p.F=flerp(p.B,p.D,c,c+d);p.E=fmeet(p.A,p.F,p.B,p.C);return p;};
+NSOLVE.p12a=g=>{const p=NPOINT.p12a(g);return[fratio(['BE','EC'].map(([a,b])=>fs(p[b][0],p[a][0]))),fv(fd(far(p,'BEF'),far(p,'ABC')))];};
+NPOINT.p12b=({a,b,c,u,v})=>{const p=ftriangle();p.D=flerp(p.A,p.B,a,a+b+c);p.E=flerp(p.A,p.B,a+b,a+b+c);p.F=flerp(p.B,p.C,u,u+v);p.G=fmeet(p.A,p.F,p.D,p.C);p.H=fmeet(p.A,p.F,p.E,p.C);return p;};
+NSOLVE.p12b=g=>{const p=NPOINT.p12b(g);return[fdist(p.G,p.H)/fdist(p.A,p.F)*g.l];};
+NPOINT.p12c=({a,b,u,v})=>{const p=ftriangle();p.E=flerp(p.A,p.C,a,a+b);const D=flerp(p.B,p.C,a*v,b*u);p.G=fmeet(p.A,D,p.B,p.E);p.D=fmeet(p.A,p.G,p.B,p.C);p.F=fmeet(p.C,p.G,p.A,p.B);return p;};
+NSOLVE.p12c=g=>{const p=NPOINT.p12c(g);return[fratio(['BD','DC'].map(([a,b])=>fs(p[b][0],p[a][0]))),fscaleArea(p,'AFG','ABC',g.area)];};
+NPOINT.p12d=({a,b})=>{const p=ftriangle();p.D=flerp(p.A,p.B,1,2);p.E=flerp(p.B,p.C,a+b,a);p.F=fmeet(p.D,p.E,p.A,p.C);return p;};
+NSOLVE.p12d=g=>{const p=NPOINT.p12d(g);return[frline(p,['AF','FC']),fscaleArea(p,'CEF','ABC',g.area)];};
+NPOINT.p12e=({a,b,c,u,v})=>{const p=ftriangle();p.D=flerp(p.B,p.C,u,u+v);p.F=flerp(p.A,p.C,a,a+b+c);p.E=flerp(p.A,p.C,a+b,a+b+c);p.G=fmeet(p.A,p.D,p.B,p.F);p.H=fmeet(p.A,p.D,p.B,p.E);return p;};
+NSOLVE.p12e=g=>{const p=NPOINT.p12e(g);return[frline(p,['AG','GH','HD'])];};
+Object.assign(BOOK,{p12a:[[1,2],1/12],p12b:[4.5],p12c:[[1,2],8],p12d:[[5,2],40],p12e:[[21,9,5]]});NLIMIT.p12a=[0,12];Object.assign(SOLVE,NSOLVE);
+
+const fquad=()=>({A:fp(3,10),B:fp(0,0),C:fp(18,0),D:fp(21,10)});
+NPOINT.p13a=({a,b})=>{const p=fquad();p.E=flerp(p.A,p.D,a,a+b);p.F=fmeet(p.A,p.C,p.B,p.D);p.G=fmeet(p.E,p.C,p.B,p.D);return p;};
+NSOLVE.p13a=g=>{const p=NPOINT.p13a(g);return[frline(p,['FB','GF','DG']),fratio([far(p,'EGD'),far(p,'FGC')]),fv(fd(far(p,'AFGE'),far(p,'ABCD')))];};
+NPOINT.p13b=({a,b})=>{const p={A:fp(3,12),B:fp(0,0),C:fp(5*b,0),D:fp(3+5*a,12)};p.G=flerp(p.A,p.D,1,2);p.E=fmeet(p.A,p.C,p.B,p.D);p.F=fmeet(p.G,p.C,p.B,p.D);return p;};
+NSOLVE.p13b=g=>{const p=NPOINT.p13b(g);return[fratio([fs(p.D[1],p.B[1]),fs(p.F[1],p.E[1])]),fratio([far(p,'EBC'),far(p,'EFGA')])];};
+function gridCoordinates(w,h,kind){
+ const p={A:fp(0,h),B:fp(0,0),C:fp(w,0),D:fp(w,h)};
+ if(kind===3){p.E=[fq(0),fq(h,3)];p.F=[fq(2*w,3),fq(0)];p.G=[fq(w),fq(2*h,3)];p.H=[fq(w,3),fq(h)];p.P=fmeet(p.A,p.G,p.B,p.H);p.Q=fmeet(p.E,p.C,p.B,p.H);p.R=fmeet(p.E,p.C,p.F,p.D);p.S=fmeet(p.A,p.G,p.F,p.D);}
+ else{p.E=[fq(0),fq(2*h,3)];p.F=[fq(w,4),fq(0)];p.G=[fq(w),fq(h,3)];p.H=[fq(3*w,4),fq(h)];p.P=fmeet(p.A,p.F,p.E,p.D);p.Q=fmeet(p.A,p.F,p.B,p.G);p.R=fmeet(p.H,p.C,p.B,p.G);p.S=fmeet(p.H,p.C,p.E,p.D);}return p;
+}
+NPOINT.p13c=({w,h})=>gridCoordinates(w,h,4);NSOLVE.p13c=g=>[fv(far(NPOINT.p13c(g),'PQRS'))];
+NPOINT.p13d=({a,b,p,q})=>{const P={A:fp(0,12),B:fp(0,0),C:fp(18,0),D:fp(18,12)};P.E=flerp(P.A,P.B,a,a+b);P.F=flerp(P.A,P.D,p,p+q);P.G=fmeet(P.F,P.C,P.B,P.D);P.H=fmeet(P.E,P.C,P.B,P.D);return P;};
+NSOLVE.p13d=g=>{const p=NPOINT.p13d(g);return[fscaleArea(p,'GBC','ABCD',g.area),frline(p,['HB','GH','DG']),fscaleArea(p,'AEHGF','ABCD',g.area)];};
+NPOINT.p13e=({m,n})=>{const p=fquad();p.F=fmeet(p.A,p.C,p.B,p.D);p.E=flerp(p.A,p.C,n-4*m,2*n);p.G=fmeet(p.B,p.E,p.A,p.D);return p;};
+NSOLVE.p13e=g=>{const p=NPOINT.p13e(g);assert(near(fv(fd(far(p,'BEF'),far(p,'ABCD'))),g.m/g.n),'作図の面積条件が異なる');return[frline(p,['AE','EC']),fratio(['AG','GD'].map(([a,b])=>fs(p[b][0],p[a][0])))];};
+NPOINT.p13f=({s})=>gridCoordinates(s,s,3);NSOLVE.p13f=g=>[fv(far(NPOINT.p13f(g),'PQRS'))];
+NPOINT.p13g=({a,b,p,q})=>{const P={A:fp(3,12),B:fp(0,0),C:fp(5*b,0),D:fp(3+5*a,12)};P.E=flerp(P.A,P.D,p,p+q);P.F=fmeet(P.B,P.E,P.A,P.C);P.G=fmeet(P.B,P.D,P.A,P.C);return P;};
+NSOLVE.p13g=g=>{const p=NPOINT.p13g(g);return[fratio([far(p,'GBC'),far(p,'EFGD')])];};
+Object.assign(BOOK,{p13a:[[5,1,4],[8,3],7/60],p13b:[[20,3],[36,11]],p13c:[54],p13d:[10,[6,4,5],8.5],p13e:[[8,11],[8,3]],p13f:[40],p13g:[[40,19]]});NLIMIT.p13a=[0,0,60];Object.assign(SOLVE,NSOLVE);
+
+for(const code of ['p14a','p14c'])NPOINT[code]=({u,v,a,b})=>{const p={A:fp(3,12),B:fp(0,0),C:fp(v,0),D:fp(3+u,12)};p.E=flerp(p.A,p.B,a,a+b);p.F=flerp(p.D,p.C,a,a+b);return p;};
+NSOLVE.p14a=g=>{const p=NPOINT.p14a(g);const ef=fdist(p.E,p.F),fraction=fv(fd(far(p,'AEFD'),far(p,'ABCD')));let lo=0,hi=1;for(let i=0;i<55;i++){const t=(lo+hi)/2,e=plus(times(p.A.map(fv),1-t),times(p.B.map(fv),t)),f=plus(times(p.D.map(fv),1-t),times(p.C.map(fv),t));if(dist(e,f)>g.k)hi=t;else lo=t;}const t=(lo+hi)/2;return[ef,fraction,ratio(t,1-t)];};
+NSOLVE.p14c=g=>{const p=NPOINT.p14c(g);return[fdist(p.E,p.F),fratio([far(p,'AEFD'),far(p,'EBCF')])];};
+NPOINT.p14b=({a,b,p,q})=>{const P={A:fp(0,12),B:fp(0,0),C:fp(18,0),D:fp(18,12)};P.E=flerp(P.A,P.B,a,a+b);P.F=flerp(P.A,P.D,p,p+q);P.G=fmeet(P.E,P.C,P.B,P.F);return P;};
+NSOLVE.p14b=g=>{const p=NPOINT.p14b(g);return[frline(p,['EG','GC']),fscaleArea(p,'FGCD','ABCD',g.area)];};
+NPOINT.p14d=()=>{const p={A:fp(0,3),B:fp(0,0),C:fp(3,0),D:fp(3,3),E:fp(0,2),F:fp(0,1),G:fp(2,0),H:fp(3,2)};p.I=fmeet(p.E,p.G,p.F,p.H);return p;};
+NSOLVE.p14d=()=>{const p=NPOINT.p14d();return[fv(fd(far(p,'BFIG'),far(p,'ABCD')))];};
+NPOINT.p14e=({p,q})=>{const P={A:fp(0,12),B:fp(0,0),C:fp(18,0),D:fp(18,12)};P.E=flerp(P.D,P.C,1,2);P.F=flerp(P.A,P.D,p,p+q);P.G=fmeet(P.A,P.E,P.B,P.F);return P;};
+NSOLVE.p14e=g=>{const p=NPOINT.p14e(g);return[fratio([far(p,'FGED'),far(p,'ABG')])];};
+Object.assign(BOOK,{p14a:[8,28/45,[2,3]],p14b:[[3,8],19.5],p14c:[14,[5,4]],p14d:[13/72],p14e:[[13,24]]});NLIMIT.p14a=[0,45,0];NLIMIT.p14d=[72];Object.assign(SOLVE,NSOLVE);
+
+function fhex(flat=false){return flat?{A:fp(-1,1),B:fp(-2,0),C:fp(-1,-1),D:fp(1,-1),E:fp(2,0),F:fp(1,1)}:{A:fp(0,2),B:fp(-1,1),C:fp(-1,-1),D:fp(0,-2),E:fp(1,-1),F:fp(1,1)};}
+NPOINT.p15a=({s,a})=>{const p=fhex();p.P=flerp(p.B,p.C,a,s);return p;};
+NSOLVE.p15a=g=>{const p=NPOINT.p15a(g),q=fhex(),r=fhex();q.P=flerp(q.C,q.D,g.b,g.s);q.Q=flerp(q.F,q.E,g.b,g.s);r.P=flerp(r.C,r.D,g.c,g.s);r.Q=flerp(r.D,r.E,g.d,g.s);return[fv(fd(far(p,'PFD'),far(p,'ABCDEF'))),fv(fd(far(q,'PDEQ'),far(q,'ABCDEF'))),fv(fd(far(r,'APQ'),far(r,'ABCDEF')))];};
+function fEqui(g){const ba=g.ba,af=g.af,fe=g.fe,ed=g.ed??af+ba-g.dc,dc=g.dc??af+ba-ed,cb=fe+ed-ba,p={A:fp(0,0),F:fp(2*af,0)};p.E=fplus(p.F,fp(fe,-fe));p.D=fplus(p.E,fp(-ed,-ed));p.C=fplus(p.D,fp(-2*dc,0));p.B=fplus(p.C,fp(-cb,cb));return p;}
+NPOINT.p15b=fEqui;NSOLVE.p15b=g=>{const p=fEqui(g);return[fv(fs(p.D[0],p.C[0]))/2,fv(fs(p.B[1],p.C[1]))];};
+NPOINT.p15c=()=>{const p=fhex();p.P=flerp(p.B,p.C,1,3);p.Q=flerp(p.B,p.C,2,3);p.R=flerp(p.F,p.E,1,2);return p;};
+NSOLVE.p15c=g=>{const p=NPOINT.p15c(),q=fhex();q.P=flerp(q.C,q.D,2,3);q.R=flerp(q.F,q.E,1,2);return[fscaleArea(p,'PFRQ','ABCDEF',g.area),fscaleArea(q,'BPR','ABCDEF',g.area)];};
+NPOINT.p15d=()=>{const p=fhex(),ns='ABCDEF';[...ns].forEach((a,i)=>p['GHIJKL'[i]]=flerp(p[a],p[ns[(i+1)%6]],1,2));return p;};
+NSOLVE.p15d=()=>{const p=NPOINT.p15d();return[fv(fd(far(p,'GHIJKL'),far(p,'ABCDEF'))),fv(fd(far(p,'GIK'),far(p,'ABCDEF')))];};
+NPOINT.p15e=({s,a,c,d})=>{const p=fhex(true);p.P=flerp(p.A,p.B,a,s);p.Q=flerp(p.C,p.D,c,s);p.R=flerp(p.E,p.F,d,s);return p;};
+NSOLVE.p15e=g=>{const p=NPOINT.p15e(g);return[fv(fd(far(p,'PQR'),far(p,'ABCDEF')))];};
+NPOINT.p15f=fEqui;NSOLVE.p15f=g=>{const p=fEqui(g);return[fv(fs(p.B[1],p.C[1])),fv(far(p,'ABCDEF'))];};
+Object.assign(BOOK,{p15a:[11/24,3/32,17/48],p15b:[9,2],p15c:[10,14],p15d:[3/4,3/8],p15e:[37/96],p15f:[9,342]});NLIMIT.p15a=[24,32,48];NLIMIT.p15d=[4,8];NLIMIT.p15e=[96];Object.assign(SOLVE,NSOLVE);
+
+// 影は光源・人の先端を通る直線と地面の交点を直接測る。
+function groundHit(light,top){return intersect(light,top,[0,0],[1,0]);}
+function searchDistance(fn,target,lo=0,hi=10000){for(let i=0;i<60;i++){const m=(lo+hi)/2;if(fn(m)>target)hi=m;else lo=m;}return(lo+hi)/2;}
+NSOLVE.p16a=g=>{const {a,b,h,l}=g,x=searchDistance(x=>groundHit([0,a],[x,h])[0]-x,l),L=searchDistance(L=>x-groundHit([L,b],[x,h])[0],l,x);return[L];};
+NPOINT.p16a=g=>{const L=NSOLVE.p16a(g)[0],x=searchDistance(x=>groundHit([0,g.a],[x,g.h])[0]-x,g.l);return{A:fp(0,0),B:fp(L,0),C:fp(0,g.a),E:fp(L,g.b),H:fp(x,0),G:fp(x,g.h),F:fp(x-g.l,0),D:fp(x+g.l,0)};};
+NSOLVE.p16b=g=>{const ray=[g.s,-g.b],p=[g.w+g.p,g.r],q=[g.w+g.t+g.q,2*g.r],pole=(point)=>intersect(point,plus(point,ray),[0,0],[0,1])[1];return[pole(p)/100,pole(q)/100];};
+NPOINT.p16b=g=>({A:fp(0,NSOLVE.p16b(g)[0]*100),B:fp(0,0),K:fp(g.w,0),L:fp(g.w,g.r),M:fp(g.w+g.t,g.r),N:fp(g.w+g.t,2*g.r),P:fp(g.w+g.p,g.r),Q:fp(g.w+g.t+g.q,2*g.r),U:fp(g.w+g.t+g.q+g.t/3,2*g.r)});
+NSOLVE.p16c=g=>{const end=(h,t)=>groundHit([0,g.H],[g.v*t,h])[0],shadow=(h,t)=>end(h,t)-g.v*t,second=searchDistance(t=>shadow(g.b,t),g.q),last=searchDistance(t=>end(g.a,t)-end(g.b,t+g.delay),0);return[shadow(g.a,g.t),second,last];};
+NPOINT.p16c=g=>{const x=g.v*g.t,tip=groundHit([0,g.H],[x,g.a])[0];return{A:fp(0,0),C:fp(0,g.H),H:fp(x,0),G:fp(x,g.a),D:fp(tip,0)};};
+NSOLVE.p16d=g=>{const sum=x=>groundHit([0,g.a],[x,g.h])[0]-groundHit([g.L,g.b],[x,g.h])[0];let lo=0,hi=g.L;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(sum(m)>g.S)hi=m;else lo=m;}return[(lo+hi)/2];};
+NPOINT.p16d=g=>{const x=NSOLVE.p16d(g)[0];return{A:fp(0,0),B:fp(g.L,0),C:fp(0,g.a),E:fp(g.L,g.b),H:fp(x,0),G:fp(x,g.h),F:fp(groundHit([g.L,g.b],[x,g.h])[0],0),D:fp(groundHit([0,g.a],[x,g.h])[0],0)};};
+for(const code of ['p16e','p16f']){
+ NSOLVE[code]=g=>{const x=g.u*g.t,front=groundHit([0,g.H],[x,g.a])[0],back=groundHit([g.L,g.H],[x,g.a])[0],when=searchDistance(t=>groundHit([0,g.H],[g.u*t,g.a])[0]-groundHit([g.L,g.H],[g.L-g.v*t,g.b])[0],0);return[front-back,when];};
+ NPOINT[code]=g=>{const x=g.u*g.t,y=g.L-g.v*g.t;return{A:fp(0,0),B:fp(g.L,0),C:fp(0,g.H),E:fp(g.L,g.H),J:fp(x,0),K:fp(x,g.a),M:fp(y,0),N:fp(y,g.b),F:fp(groundHit([g.L,g.H],[x,g.a])[0],0),D:fp(groundHit([0,g.H],[x,g.a])[0],0),R:fp(groundHit([g.L,g.H],[y,g.b])[0],0)};};
+}
+Object.assign(BOOK,{p16a:[24],p16b:[1.2,1.8],p16c:[2,12,45],p16d:[18],p16e:[22,9],p16f:[44,9]});Object.assign(SOLVE,NSOLVE);
+
+const NFIGURES={
+ p11d:g=>{const p=NPOINT.p11d(g),q={A:fp(0,g.a),B:fp(0,0),C:fp(g.b,0),D:fp(0,g.a-g.e)};const t=fq(g.a*g.u,g.e*(g.u+g.v));q.E=flerp(q.A,q.C,t.n,t.d);return[p,q];},
+ p15a:g=>{const p=NPOINT.p15a(g),q=fhex(),r=fhex();q.P=flerp(q.C,q.D,g.b,g.s);q.Q=flerp(q.F,q.E,g.b,g.s);r.P=flerp(r.C,r.D,g.c,g.s);r.Q=flerp(r.D,r.E,g.d,g.s);return[p,q,r];},
+ p15c:g=>{const p=NPOINT.p15c(g),q=fhex();q.P=flerp(q.C,q.D,2,3);q.R=flerp(q.F,q.E,1,2);return[p,q];},
+ p15d:g=>{const p=NPOINT.p15d(g),q=fhex();q.P=flerp(q.A,q.B,1,2);q.Q=flerp(q.C,q.D,1,2);q.R=flerp(q.E,q.F,1,2);return[p,q];},
+
+ p16c:g=>{const p=NPOINT.p16c(g),x=g.q*(g.H-g.b)/g.b;return[p,{A:fp(0,0),C:fp(0,g.H),H:fp(x,0),G:fp(x,g.b),D:fp(groundHit([0,g.H],[x,g.b])[0],0)}];}
+};
+
+function verifyNew(p){
+ const code=p.t,limits=NLIMIT[code]||[],short=n=>Math.abs(n*100-Math.round(n*100))<1e-7;
+ assert(p.fig?.includes('<svg')&&!/NaN|undefined|Infinity/.test(p.fig),'新しい図がないか座標が不正');
+ const g=p.g,expected={p10f:[g.l],p10g:[g.u,g.v],p12b:[g.l],p13c:[g.w,g.h],p13f:[g.s],p14a:[g.u,g.v],p14c:[g.u,g.v],p15a:[g.a,g.s-g.a,g.b,g.s-g.b,g.c,g.s-g.c,g.d,g.s-g.d],p15b:[g.ba,g.af,g.fe,g.ed],p15d:[g.s/2],p15e:[g.a,g.c,g.d],p15f:[g.ba,g.dc,g.fe,g.af]};
+ for(const n of expected[code]||[])assert(p.fig.includes(`${Math.round(n*1e8)/1e8}cm`),'図のcmの条件が欠けるか数が異なる');
+ const metres={p16a:[g.a,g.b,g.h],p16b:[g.w/100],p16c:[g.H,g.a,g.b],p16d:[g.a,g.b,g.S],p16e:[g.H,g.L],p16f:[g.H,g.L]};
+ for(const n of metres[code]||[])assert(p.fig.includes(`${Math.round(n*1e8)/1e8}m`),'図のmの条件が欠けるか数が異なる');
+ if(code==='p10e')for(const k of ['x','y','z'])assert(p.fig.includes(`>${k}</text>`),'線分の記号がない');
+ if(['p13c','p13e','p13f','p14d','p15a','p15c','p15d','p15e'].includes(code))assert(p.fig.includes('fill="#ddd"'),'原本のかげがない');
+ if(['p16e','p16f'].includes(code)){
+  assert((p.fig.match(/<svg/g)||[]).length===1,'影の全体図が1枚でない');
+  if(p.s!==0)assert(!p.subs.every((s,i)=>near(s.v,BOOK[code][i])),'原本と同じ答えの組を数値替えに再採用した');
+  const f=p.figureAudit[0],P=f.points;assert(P.A[0]<P.J[0]&&P.J[0]<P.M[0]&&P.M[0]<P.B[0],'2人の位置が街灯の間にない');
+ }
+ if(code==='p16f')for(const t of ['㋐','㋑','井上君','田中さん'])assert(p.fig.includes(t),'街灯または人の記号がない');
+
+ p.subs.forEach((s,i)=>{
+  if(Array.isArray(s.v)){assert(s.v.every(n=>Number.isInteger(n)&&n>0&&n<=99)&&s.v.reduce((a,b)=>gcd(a,b))===1,'比が最簡の2けた整数でない');assert(s.a===s.v.join('：'),'比の表示が違う');}
+  else{const limit=limits[i]||0;let fraction=false;for(let d=1;d<=limit;d++)if(near(s.v*d,Math.round(s.v*d)))fraction=true;
+   assert(s.v>0&&Number.isFinite(s.v)&&(short(s.v)||fraction),'この小問では許されない答えの分数・小数');
+   if(s.a.includes('class="fr"')){const m=/^(\d*)<span class="fr"><span class="nu">(\d+)<\/span><span class="de">(\d+)<\/span><\/span>/.exec(s.a);assert(m&&limit&&+m[3]<=limit&&near(+(m[1]||0)+m[2]/m[3],s.v)&&(!short(s.v)||['p15a','p15d','p15e'].includes(code)),'この小問の分数表示が不正');}
+   else assert(near(parseFloat(s.a),s.v),'答えの表示と値が異なる');
+  }
+ });
+ for(const f of p.figureAudit||[]){
+   assert(f.width>=210&&f.width<=380,'新しい図幅が範囲外');
+   for(const l of f.lengths){const delta=minus(f.points[l.a],f.points[l.b]);assert(near(Math.hypot(delta[0]/f.scale,delta[1]/(f.yScale||f.scale)),l.value),'寸法と描いた辺が異なる');}
+   for(const [i,l]of f.labels.entries()){const a=l.box;assert(a[0]>=1&&a[1]>=1&&a[0]+a[2]<=f.width-1&&a[1]+a[3]<=179,'図の文字が枠外');for(const m of f.labels.slice(i+1)){const b=m.box;assert(Math.min(a[0]+a[2],b[0]+b[2])<=Math.max(a[0],b[0])||Math.min(a[1]+a[3],b[1]+b[3])<=Math.max(a[1],b[1]),'図の文字が重なる');}}
+   for(const a of f.angles)if(a.text.endsWith('°'))assert(near(angle(f.points[a.a],f.points[a.v],f.points[a.b]),parseFloat(a.text)),'表示角が不正');
+ }
+ // 独立座標と全SVGを、共通する3点を基準に対応させる。複数図も各図を別に調べる。
+ const models=NFIGURES[code]?.(p.g)||[NPOINT[code]?.(p.g)];
+ for(const [i,q]of models.entries()){
+  const f=p.figureAudit?.[i];if(!q||!f)continue;
+  const independent=Object.fromEntries(Object.entries(q).map(([k,v])=>[k,v.map(fv)])),P=f.points,keys=Object.keys(independent).filter(k=>P[k]);let basis;
+  for(let a=0;a<keys.length&&!basis;a++)for(let b=a+1;b<keys.length&&!basis;b++)for(let c=b+1;c<keys.length;c++)if(Math.abs(cross(minus(independent[keys[b]],independent[keys[a]]),minus(independent[keys[c]],independent[keys[a]])))>1e-8){basis=[keys[a],keys[b],keys[c]];break;}
+  assert(basis,'独立作図の基準3点がない');
+  const [o,aa,bb]=basis,origin=independent[o],u=minus(independent[aa],origin),v=minus(independent[bb],origin),den=cross(u,v),U=minus(P[aa],P[o]),V=minus(P[bb],P[o]);
+  for(const [k,x]of Object.entries(independent)){if(!P[k])continue;const r=minus(x,origin),a=cross(r,v)/den,b=cross(u,r)/den,w=plus(P[o],plus(times(U,a),times(V,b)));assert(dist(w,P[k])<1e-6,'図の交点・分割比が条件と異なる: '+k);}
+  if(/^p15/.test(code)){
+   const ns='ABCDEF';for(let j=0;j<6;j++)assert(near(angle(P[ns[(j+5)%6]],P[ns[j]],P[ns[(j+1)%6]]),120),'六角形の内角が120°でない');
+   if(!['p15b','p15f'].includes(code)){const lengths=[...ns].map((k,j)=>dist(P[k],P[ns[(j+1)%6]]));assert(lengths.every(x=>near(x,lengths[0])),'正六角形の辺が等しくない');}
+  }
+ }
+
+}
+
 function halfplane(a,b,point,L){const d=times(minus(b,a),L/dist(a,b)),n=times([-d[1],d[0]],Math.sign(cross(d,minus(point,a))));return[minus(a,d),plus(a,d),plus(plus(a,d),n),plus(minus(a,d),n)];}
 function polygonAngles(ps){return ps.reduce((s,p,i)=>s+angle(ps[(i+ps.length-1)%ps.length],p,ps[(i+1)%ps.length]),0);}
 function inscribed(a,b){let l=0,h=Math.min(a,b);for(let i=0;i<55;i++){const side=(l+h)/2,k=a*b-Math.hypot(a,b)*side;if(dist([0,k/b],[k/a,0])>side)l=side;else h=side;}const side=(l+h)/2;return{side,k:a*b-Math.hypot(a,b)*side};}
@@ -155,23 +398,25 @@ function foldRectangle(w,e){
 // 生成側の選別とは別に、印刷する数とHTMLの値を検査する。
 function verifyNumbers(p){
  const code=p.t||'';
- if(!/^p[1-8][1-8]$/.test(code))return;
- const original=p.s===0,limits={p68:17,p72:37,p76:49,p85:13},limit=limits[code]||0;
+ if(!/^(?:p[1-8][1-8]|p9[a-f])$/.test(code))return;
+ const original=p.s===0,limits={p68:17,p72:37,p76:49,p85:13,p9c:7,p9e:7},limit=limits[code]||0;
  const short=x=>Math.abs(x*100-Math.round(x*100))<1e-7;
  const hasSmallDenominator=x=>{for(let d=1;d<=limit;d++)if(Math.abs(x*d-Math.round(x*d))<1e-7)return true;return false;};
  const readFraction=m=>+(m[1]||0)+(+m[2])/(+m[3]);
- for(const s of p.subs){
+ for(const [i,s] of p.subs.entries()){
+   const subLimit=({p9c:[7],p9e:[0,0,7]}[code]?.[i])??limit;
+   const subFraction=x=>{for(let d=1;d<=subLimit;d++)if(Math.abs(x*d-Math.round(x*d))<1e-7)return true;return false;};
    if(Array.isArray(s.v)){
      assert(s.v.every(x=>Number.isInteger(x)&&x>0&&(original||x<=99)),'答えの比が2けた以内でない');
      assert(s.a===s.v.join('：'),'比のHTMLと値が一致しない');
    }else{
      assert(Number.isFinite(s.v)&&s.v>0,'答えが正の有限値でない');
-     if(!original)assert(short(s.v)||hasSmallDenominator(s.v),'答えが小数第2位以内でも原本程度の分数でもない');
+     if(!original)assert(short(s.v)||subFraction(s.v),'答えが小数第2位以内でも原本程度の分数でもない');
      if(s.a.includes('class="fr"')){
        const m=/^(\d*)<span class="fr"><span class="nu">(\d+)<\/span><span class="de">(\d+)<\/span><\/span>/.exec(s.a);
        assert(m&&near(readFraction(m),s.v),'分数のHTMLと答えが一致しない');
        assert(!short(s.v),'割り切れる答えを分数で表示した');
-       if(!original)assert(limit&&+m[3]<=limit,'原本で許されない分数か分母');
+       if(!original)assert(subLimit&&+m[3]<=subLimit,'原本の小問で許されない分数か分母');
      }else assert(near(parseFloat(s.a),s.v),'小数のHTMLと答えが一致しない');
    }
  }
@@ -186,10 +431,10 @@ function verifyNumbers(p){
    }
  }
  if(original)return;
- if(!limit&&!['p31','p33','p34','p35','p37','p51','p71','p76','p82'].includes(code)){
+ if(!code.startsWith('p9')&&!limit&&!['p31','p33','p34','p35','p37','p51','p71','p76','p82'].includes(code)){
    for(const m of (p.steps.join(' ')+p.subs.map(s=>s.a).join(' ')).matchAll(/(\d+(?:\.\d+)?)cm(?!²)/g))assert(Math.abs(+m[1]*2-Math.round(+m[1]*2))<1e-7,'原本にない細かい長さが解説か答えにある');
  }
- if(!code.startsWith('p1')&&!['p63','p67'].includes(code))for(const [key,n]of Object.entries(p.g)){
+ if(!code.startsWith('p1')&&!['p63','p67','p9a','p9d'].includes(code))for(const [key,n]of Object.entries(p.g)){
    if(key==='area'){assert(n<=1000,'面積の条件が大きすぎる');continue;}
    assert(n>=2&&n<=30,'長さの条件が2〜30cm外');
    assert(Math.abs(n*(code==='p76'?10:2)-Math.round(n*(code==='p76'?10:2)))<1e-7,'原本にない細かい小数の長さ');
@@ -199,20 +444,22 @@ function verifyNumbers(p){
 
 // 印刷する図も別に調べる。生成側の距離・角度の判定関数は呼ばない。
 function verifyFigure(p){
+ if(/^p1[0-6][a-z]$/.test(p.t))return verifyNew(p);
  verifyNumbers(p);
+ verifyP9(p);
  const code=p.t||'',original=p.s===0;
- if(!/^p[1-8][1-8]$/.test(code)||['p13','p17'].includes(code))return;
+ if(!/^(?:p[1-8][1-8]|p9[a-f])$/.test(code)||['p13','p17'].includes(code))return;
  assert(typeof p.fig==='string'&&p.fig.includes('<svg'),'図がない');
  assert(!/NaN|undefined|Infinity/.test(p.fig),'図の座標か文字が不正');
  const ids=[...p.fig.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  assert(new Set(ids).size===ids.length,'図のクリップまたはマスクのIDが重複');
  for(const m of p.fig.matchAll(/url\(#([^)]*)\)/g))assert(ids.includes(m[1]),'図のクリップまたはマスクの参照先がない');
  // 図に少なくとも1つの寸法があり、本文だけで数値を与えていないこと。
- if(!['p11','p12','p14','p15','p16','p63','p67','p75'].includes(code)){
+ if(!['p11','p12','p14','p15','p16','p63','p67','p75','p9a','p9d'].includes(code)){
    if(code==='p62')assert(p.fig.includes('>ア<')&&p.fig.includes('>イ<'),'辺の記号がない');
    else assert(/>[^<]*cm(?:²)?<\/text>/.test(p.fig),'図に寸法がない');
  }
- const expected={p21:['r'],p22:['s'],p23:['u','v'],p24:['s'],p25:['s'],p26:['r'],p27:['u','v','w'],p28:['r'],p31:['s'],p32:['r'],p33:['r'],p34:['s'],p35:['r'],p36:['s'],p37:['r','k'],p41:['r'],p42:['r'],p43:['r'],p44:['r'],p45:['r'],p46:['r','b'],p51:['r'],p52:['r'],p53:['a','b','c'],p54:['r'],p55:['s'],p56:['area'],p57:['a','b','c'],p61:['w','h','u','v'],p64:['l'],p65:['s'],p66:['l'],p68:['l'],p71:['h','c','t','a','b'],p72:['a','b','c'],p73:['h','b'],p74:['a','b'],p76:['a','b','c'],p77:['u','v','t'],p78:['e','f'],p81:['s','b','e'],p82:['w','e'],p83:['s','f'],p84:['a','b','c'],p85:['w','e']};
+ const expected={p9b:['s'],p9e:['s'],p9c:['a','b','d'],p9f:['a','d','e'],p21:['r'],p22:['s'],p23:['u','v'],p24:['s'],p25:['s'],p26:['r'],p27:['u','v','w'],p28:['r'],p31:['s'],p32:['r'],p33:['r'],p34:['s'],p35:['r'],p36:['s'],p37:['r','k'],p41:['r'],p42:['r'],p43:['r'],p44:['r'],p45:['r'],p46:['r','b'],p51:['r'],p52:['r'],p53:['a','b','c'],p54:['r'],p55:['s'],p56:['area'],p57:['a','b','c'],p61:['w','h','u','v'],p64:['l'],p65:['s'],p66:['l'],p68:['l'],p71:['h','c','t','a','b'],p72:['a','b','c'],p73:['h','b'],p74:['a','b'],p76:['a','b','c'],p77:['u','v','t'],p78:['e','f'],p81:['s','b','e'],p82:['w','e'],p83:['s','f'],p84:['a','b','c'],p85:['w','e']};
  for(const k of expected[code]||[]){const n=Math.round(p.g[k]*1e8)/1e8;assert(p.fig.includes(`${n}cm`),`図の寸法が条件と異なる: ${k}`);}
  // 半円は生成側の極値判定とは別に、弧上の点を細かく測って枠内を確認する。
  for(const arc of p.arcAudit||[]){
@@ -232,10 +479,10 @@ function verifyFigure(p){
      assert(ds.every(d=>Math.abs(d-ds[0])<1e-6),'同じ辺の印の長さが異なる');
    }
    const named=f.names.filter(k=>points[k]).map(k=>points[k]),width=Math.max(...Object.values(points).map(p=>p[0]))-Math.min(...Object.values(points).map(p=>p[0]));
-   if(!original)for(let i=0;i<named.length;i++)for(let j=i+1;j<named.length;j++)assert(dist(named[i],named[j])>=width*.06-1e-6,'点名の付く2点が図幅の6%未満');
+   if(!original)for(let i=0;i<named.length;i++)for(let j=i+1;j<named.length;j++)assert(dist(named[i],named[j])>=width*(code==='p9e'?.03:code==='p9b'?.05:.06)-1e-6,'点名の付く2点が必要な間隔未満');
    for(let i=0;i<f.labels.length;i++){
      const a=f.labels[i].box;
-     assert(a[0]>=1&&a[1]>=1&&a[0]+a[2]<=209&&a[1]+a[3]<=179,'図の文字が枠外');
+     assert(a[0]>=1&&a[1]>=1&&a[0]+a[2]<=(f.width||210)-1&&a[1]+a[3]<=179,'図の文字が枠外');
      for(const l of f.labels.slice(i+1)){
        const b=l.box,x=Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]),y=Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]);
        assert(x<=0||y<=0,`図の文字が重なる: ${f.labels[i].text}・${l.text}`);
@@ -251,6 +498,7 @@ function verifyFigure(p){
 
 // 指摘された数と、小数の約分の不具合を再発させない。
 function verifyRegressions(G){
+ assert(G.TPL.p9e.build({s:14})===null,'p9eの整数の小問で分数を再採用した');
  const rejected=[['p32',{r:17}],['p32',{r:4}],['p21',{r:16.5}],['p62',{sum:29.5}],['p34',{s:16.5}],['p22',{s:16.5}],['p83',{s:16,f:10}],['p76',{a:5.55,b:7.4,c:9.25}],['p11',{b:60}]];
  for(const [code,g]of rejected)assert(G.TPL[code].build(g)===null,`入試らしくない条件を再採用した: ${code} ${JSON.stringify(g)}`);
  assert(G.make('p82',0).steps.join(' ').includes('FD＝108×2÷15＝14.4cm'),'p82のFDが冊子の小数表記でない');
