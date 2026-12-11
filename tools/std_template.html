@@ -137,11 +137,12 @@ table.st td.src{color:var(--sub);font-size:11px}
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
   <p class="lead">
     「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題・確認問題）を出します。<b>216種類は数値替え、図の構成が条件の6種類は原本の数</b>です。
-    はじめて解いて○なら、<b>1週間後</b>にもう一度出し、○なら「完成」です。そのあと、範囲の問題がぜんぶ一度ずつ出たら、もう1回だけ出します。✗・△だった問題は、前の採点の<b>翌日 → その3日後 → その1週間後</b>に解き直し、3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
+    はじめて解いて○なら（診断の○はその場で完成）、<b>1週間後</b>にもう一度出し、○なら「完成」です。そのあと、範囲の問題がぜんぶ一度ずつ出たら、もう1回だけ出します。✗・△だった問題は、前の採点の<b>翌日 → その3日後 → その1週間後</b>に解き直し、3回つづけて○なら「完成」です（✗・△が出たら翌日からやり直し。数値替えの種類は毎回数が変わります）。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
     用紙は「今日の解き直し → 抜き打ち（週1回）→ 診断 → 新しい問題」の順に、選んだ範囲から出します。
   </p>
   <p class="lead" style="margin-top:6px">
-    <b>診断</b>：<span class="sec-count"></span>の節から1問ずつ、その節の確認問題のいちばん後ろ（いちばん難しい型）を出して、弱い節を見つけます。○の節は1週間後に1回だけ確かめて完成、ほかの問題は出しません。✗・△の節は、例題から順に新しい問題として出します。診断が終わるまでは、新しい問題は診断で✗・△だった節からだけ出します。
+    <b>診断</b>：<span class="sec-count"></span>の節をまず一度ずつ出して、弱い節を見つけます。まだ何も出していない節から1問ずつ、その節の確認問題のいちばん後ろ（いちばん難しい型）を出します。○ならその問題は完成、その節は<b>一旦完成</b>です。✗・△の節は、例題から順に新しい問題を出し、はじめて解く問題で○が出たら一旦完成です。
+    範囲の節がぜんぶ一旦完成するまでは、新しい問題は✗・△の節からだけ出します。ぜんぶ一旦完成したら、まだ出していない問題を出します。
     <b>抜き打ち</b>：完成した問題から週1回、1問だけ出します。✗・△なら完成を取り消して、翌日から解き直します。
   </p>
 
@@ -175,7 +176,7 @@ table.st td.src{color:var(--sub);font-size:11px}
     <button class="chip" data-fill="0">そのまま（今日はここまで）</button>
     <button class="chip" data-fill="1">予定前の練習で埋める</button>
   </div>
-  <p class="note">「問題数」は1日の上限です。今日の解き直しが多いときは予定日の早いものから出します（残りは次の日に）。抜き打ち・診断・新しい問題はそれぞれの上限まで。足りない分は、ふだんは埋めずに用紙を短くします（量より質。時間で区切るため）。「予定前の練習で埋める」にすると、予定より早い解き直しで埋めます（○なら予定は変わらず、✗・△なら翌日から）。新しい問題は、節をランダムに選び（節の中は例題 → 同じ型の確認問題の順）、弱点の節（診断で✗・△・食塩水・速さ・ここ60日に✗・△が多い節）ほど出やすくします。</p>
+  <p class="note">「問題数」は1日の上限です。今日の解き直しが多いときは予定日の早いものから出します（残りは次の日に）。抜き打ち・診断・新しい問題はそれぞれの上限まで。足りない分は、ふだんは埋めずに用紙を短くします（量より質。時間で区切るため）。「予定前の練習で埋める」にすると、予定より早い解き直しで埋めます（○なら予定は変わらず、✗・△なら翌日から）。新しい問題は、節をランダムに選び（節の中は例題 → 同じ型の確認問題の順）、ここ60日の✗・△の率が高い節ほど出やすくします（重み＝1＋6×✗・△の率）。</p>
   <div class="row" style="margin-top:12px">
     <button class="btn main" id="bMake">今日の用紙を作る</button>
     <button class="btn" id="bAns">解答を表示</button>
@@ -253,13 +254,14 @@ function say(s){ document.getElementById('msg').innerHTML = s || ''; }
 
 /* ── ひな形ごとの状態 ──
    最初に解く → ○なら1週間後の1回で完成、範囲の問題がぜんぶ出たあとにもう1回（s.late。2026-12-04 ユーザーの指示）／✗・△なら翌日に解き直し → ○なら3日後 → ○なら1週間後 → ○で完成。✗・△なら翌日からやり直し
-   診断（k:'dg'）で○なら、1週間後の1回だけで完成。抜き打ち（k:'ck'）で✗・△なら完成を取り消して翌日から
-   DG：節ごとの診断の結果（'o'＝○・'x'＝✗か△・'p'＝採点待ち。無ければまだ） */
-let DG = {};
+   診断（k:'dg'）で○なら、その問題はすぐ完成（2026-12-12 ユーザーの指示。以前は1週間後に1回）。抜き打ち（k:'ck'）で✗・△なら完成を取り消して翌日から
+   SEC：節ごとの「一旦完成」（2026-12-12 ユーザーの指示）。その節のまだ解いたことのない問題（診断・新しい問題）がはじめてで○なら 'o'＝一旦完成。
+   はじめての問題が✗・△ばかりなら 'x'、採点待ちだけなら 'p'、何も出していなければ無し。解き直しの○は答えを見たあとなので数えない */
+let SEC = {};
 const itemOk = (T, i) => { const it = T.items[i], r = (T.r || {})[i] || []; return SG.make(it.t, it.s).subs.every((_, j) => (r[j] || 'o') === 'o'); };
 function states(){
   const H = load(), S = {};
-  DG = {};
+  SEC = {};
   for(const t of SG.ORDER) S[t] = { started: false, streak: 0, due: null, done: false, pend: false, last: null, quick: false, late: false };
   const graded = H.tests.filter(t => t.gd).sort((a, b) => (a.gd + a.d) < (b.gd + b.d) ? -1 : 1);
   for(const T of graded){
@@ -267,10 +269,12 @@ function states(){
       const s = S[it.t]; if(!s) return;
       const ok = itemOk(T, i);
       s.last = ok ? 'o' : 'x';
-      if(it.k === 'dg'){ const sc = SG.TPL[it.t].sec; if(!DG[sc] || DG[sc] === 'p') DG[sc] = ok ? 'o' : 'x'; }
       if(!s.started){
         s.started = true;
-        if(ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); s.quick = it.k !== 'dg'; }
+        const sc = SG.TPL[it.t].sec;
+        if(ok) SEC[sc] = 'o'; else if(SEC[sc] !== 'o') SEC[sc] = 'x';
+        if(ok && it.k === 'dg'){ s.streak = STEPS.length; s.done = true; s.doneAt = T.gd; s.due = null; }
+        else if(ok){ s.streak = STEPS.length - 1; s.due = addDays(T.gd, STEPS[STEPS.length - 1]); s.quick = true; }
         else { s.streak = 0; s.due = addDays(T.gd, STEPS[0]); }
         return;
       }
@@ -279,13 +283,13 @@ function states(){
       if(s.done){ if(s.late && it.k === 'rv'){ s.late = false; if(!ok){ s.done = false; s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } } return; }
       // 予定前の練習：○なら予定は変えない、✗・△なら翌日から
       if(it.k === 'ex'){ if(!ok){ s.streak = 0; s.due = addDays(T.gd, STEPS[0]); } return; }
-      if(ok){ s.streak++; if(s.streak >= STEPS.length){ s.done = true; s.late = !!s.quick; s.due = s.late ? T.gd : null; } else s.due = addDays(T.gd, STEPS[s.streak]); }
+      if(ok){ s.streak++; if(s.streak >= STEPS.length){ s.done = true; s.doneAt = T.gd; s.late = !!s.quick; s.due = s.late ? T.gd : null; } else s.due = addDays(T.gd, STEPS[s.streak]); }
       else { s.streak = 0; s.quick = false; s.due = addDays(T.gd, STEPS[0]); }
     });
   }
   for(const T of H.tests) if(!T.gd) for(const it of T.items) if(S[it.t]){
+    if(!S[it.t].started){ const sc = SG.TPL[it.t].sec; if(!SEC[sc]) SEC[sc] = 'p'; }
     S[it.t].pend = true;
-    if(it.k === 'dg'){ const sc = SG.TPL[it.t].sec; if(!DG[sc]) DG[sc] = 'p'; }
   }
   return S;
 }
@@ -298,7 +302,7 @@ function diagTpl(sc, S){
 }
 const ALLSECS = Object.keys(SG.SECS);
 document.querySelectorAll('.sec-count').forEach(el => el.textContent = ALLSECS.length);
-const diagLeft = () => ALLSECS.filter(sc => !DG[sc]);
+const diagLeft = () => ALLSECS.filter(sc => !SEC[sc]);
 
 /* ── 今日の用紙 ── */
 function rnd32(){ try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch(e){ return Math.floor(Math.random() * 4294967296); } }
@@ -312,33 +316,36 @@ function poolInfo(){
   const S = states(), t0 = today(), secs = activeSecs(), ts = SG.ORDER.filter(t => secs.has(SG.TPL[t].sec));
   const byDue = (a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0;
   const fr = ts.filter(t => !S[t].started && !S[t].pend);
-  // 診断がまだ残っているあいだ（診断を出す設定のとき）は、新しい問題は診断で✗・△だった節からだけ。
-  // 診断で○の節は新しい問題を出さない（ほかに出すものが無いときだけ使う）
-  const dsecs = [...secs].filter(sc => !DG[sc] && diagTpl(sc, S));
-  const diagging = opt.dg > 0 && dsecs.length > 0;
-  return { S, t0, ts, dsecs,
+  // 節ごとの一旦完成（2026-12-12 ユーザーの指示）：まだ何も出していない節には診断を1問。
+  // はじめての問題が✗・△だった節は、○が出るまで新しい問題を例題から順に出す（○で一旦完成）。
+  // 範囲の節がぜんぶ一旦完成したら（新しい問題が残っていない節もふくむ）、一旦完成の節のまだ出していない問題を出す
+  const dsecs = opt.dg > 0 ? [...secs].filter(sc => !SEC[sc] && diagTpl(sc, S)) : [];
+  const hasFr = sc => fr.some(t => SG.TPL[t].sec === sc);
+  const open = [...secs].filter(sc => SEC[sc] !== 'o' && (SEC[sc] === 'p' || hasFr(sc)));
+  return { S, t0, ts, dsecs, open,
     // はじめて解いて○→1週間後も○の問題は、範囲の問題がぜんぶ一度出たあと、もう1回だけ解き直しに出す（2026-12-04 ユーザーの指示）
     rev: [...ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due <= t0; }).sort(byDue),
           ...(ts.every(t => S[t].started || S[t].pend) ? ts.filter(t => { const s = S[t]; return s.done && s.late && !s.pend; }).sort(byDue) : [])],
-    fresh: fr.filter(t => { const g = DG[SG.TPL[t].sec]; return diagging ? g === 'x' : g !== 'o'; }),
-    freshOk: diagging ? [] : fr.filter(t => DG[SG.TPL[t].sec] === 'o'),
+    // 診断を出さない設定のときは、まだの節も新しい問題で始める
+    fresh: fr.filter(t => { const g = SEC[SG.TPL[t].sec]; return g === 'x' || (!g && opt.dg === 0); }),
+    freshOk: open.length ? [] : fr.filter(t => SEC[SG.TPL[t].sec] === 'o'),
     done: ts.filter(t => S[t].done && !S[t].pend),
+    // 抜き打ちは、完成してから7日以上たった問題から（診断○ですぐ完成した問題を翌日に出さないため）
+    ckPool: ts.filter(t => S[t].done && !S[t].pend && S[t].doneAt <= addDays(t0, -7)),
     early: ts.filter(t => { const s = S[t]; return s.started && !s.done && !s.pend && s.due > t0; }).sort(byDue) };
 }
 // 新しい問題を、単元が交互になるように（出した数の少ない単元から、原本の順に）
-// 弱点の重み：はじめから分かっている弱点（食塩水＝濃度は3倍、速さの節は2倍）＋ここ60日に✗・△だった問題の数×2
-const BASE_W = { ns: 3 };
-for(const sc of ((SG.UNITS.find(u => u.key === 'hayasa') || {}).secs || [])) BASE_W[sc] = 2;
+// 節の重み（2026-12-12 ユーザーの指示）：1＋6×ここ60日の✗・△の率（採点した問題のうち✗・△があった問題の割合）。
+// 記録の無い節は1。以前の「食塩水3・速さ2」と「診断で✗なら+6」はやめた
 function secMiss(){
   const H = load(), since = addDays(today(), -60), m = {};
   for(const T of H.tests){
     if(!T.gd || T.gd < since) continue;
-    T.items.forEach((it, i) => { const r = (T.r || {})[i] || []; if(SG.TPL[it.t] && r.some(x => x && x !== 'o')){ const sc = SG.TPL[it.t].sec; m[sc] = (m[sc] || 0) + 1; } });
+    T.items.forEach((it, i) => { if(!SG.TPL[it.t]) return; const sc = SG.TPL[it.t].sec, a = m[sc] = m[sc] || [0, 0]; a[1]++; if(!itemOk(T, i)) a[0]++; });
   }
   return m;
 }
-// 診断で✗・△だった節は、さらに +6
-const secWeight = (sc, miss) => (BASE_W[sc] || 1) + 2 * (miss[sc] || 0) + (DG[sc] === 'x' ? 6 : 0);
+const secWeight = (sc, miss) => 1 + 6 * (miss[sc] ? miss[sc][0] / miss[sc][1] : 0);
 function wpick(keys, wf){
   const ws = keys.map(wf), tot = ws.reduce((x, y) => x + y, 0);
   let r = Math.random() * tot, k = 0;
@@ -359,13 +366,13 @@ function pickFresh(left, n, used){
   }
   return out;
 }
-// 診断：まだ診断していない節から、弱点と分かっている節（食塩水・速さ）ほど先に。同じ用紙では別の単元を優先
+// 診断：まだ何も出していない節からランダムに。同じ用紙では別の単元を優先
 function pickDiag(P, n){
   const out = [], secs = P.dsecs.slice();
   while(out.length < n && secs.length){
     let c = secs.filter(sc => !out.some(t => UNIT_OF[SG.TPL[t].sec] === UNIT_OF[sc]));
     if(!c.length) c = secs;
-    const sc = wpick(c, sc => BASE_W[sc] || 1);
+    const sc = c[Math.floor(Math.random() * c.length)];
     out.push(diagTpl(sc, P.S)); secs.splice(secs.indexOf(sc), 1);
   }
   return out;
@@ -378,9 +385,9 @@ function lastCheck(){
 }
 function pickCheck(P){
   const lc = lastCheck();
-  if(!P.done.length || (lc && lc > addDays(P.t0, -7))) return null;
-  const miss = secMiss(), secs = [...new Set(P.done.map(t => SG.TPL[t].sec))];
-  const sc = wpick(secs, sc => secWeight(sc, miss)), ts = P.done.filter(t => SG.TPL[t].sec === sc);
+  if(!P.ckPool.length || (lc && lc > addDays(P.t0, -7))) return null;
+  const miss = secMiss(), secs = [...new Set(P.ckPool.map(t => SG.TPL[t].sec))];
+  const sc = wpick(secs, sc => secWeight(sc, miss)), ts = P.ckPool.filter(t => SG.TPL[t].sec === sc);
   return ts[Math.floor(Math.random() * ts.length)];
 }
 function buildTest(){
@@ -477,7 +484,7 @@ function drawStatus(){
   document.querySelectorAll('[data-dg]').forEach(b => b.classList.toggle('on', +b.dataset.dg === opt.dg));
   document.querySelectorAll('[data-fill]').forEach(b => b.classList.toggle('on', !!+b.dataset.fill === opt.fill));
   const dl = diagLeft().length;
-  document.getElementById('dgInfo').textContent = dl ? `（診断がまだの節 ${dl}/${ALLSECS.length}）` : `（${ALLSECS.length}節すべて診断ずみ）`;
+  document.getElementById('dgInfo').textContent = dl ? `（まだ出していない節 ${dl}/${ALLSECS.length}）` : `（${ALLSECS.length}節すべて出した）`;
   drawSum(S, t0);
   drawTags();
 }
@@ -488,8 +495,8 @@ function drawSum(S, t0){
     if(!T.gd || T.gd < since) continue;
     T.items.forEach((it, i) => { if(!SG.TPL[it.t]) return; const a = acc[SG.TPL[it.t].sec] = acc[SG.TPL[it.t].sec] || [0, 0]; a[1]++; if(itemOk(T, i)) a[0]++; });
   }
-  const DGT = { o: '<span class="htag ok">○</span>', x: '<span class="htag due">✗</span>', p: '<span class="htag pend">採点待ち</span>' };
-  let h = '<tr><td class="src">節</td><td class="src">診断</td><td class="src">完成</td><td class="src">練習中</td><td class="src">今日</td><td class="src">正答</td></tr>';
+  const DGT = { o: '<span class="htag ok">○</span>', x: '<span class="htag due">✗・△</span>', p: '<span class="htag pend">採点待ち</span>' };
+  let h = '<tr><td class="src">節</td><td class="src">一旦完成</td><td class="src">完成</td><td class="src">練習中</td><td class="src">今日</td><td class="src">正答</td></tr>';
   for(const u of SG.UNITS){
     h += `<tr><td colspan="6" style="padding-top:10px"><b>${u.name}</b></td></tr>`;
     for(const sc of u.secs){
@@ -497,14 +504,14 @@ function drawSum(S, t0){
       const dn = ts.filter(t => S[t].done).length, pr = ts.filter(t => S[t].started && !S[t].done).length;
       const td = ts.filter(t => S[t].started && !S[t].done && !S[t].pend && S[t].due <= t0).length, a = acc[sc];
       const pc = a ? Math.round(100 * a[0] / a[1]) : null;
-      h += `<tr><td><button class="ftag" data-only="${sc}">${SG.SECS[sc]}</button></td><td>${DGT[DG[sc]] || '<span class="htag no">まだ</span>'}</td>`
+      h += `<tr><td><button class="ftag" data-only="${sc}">${SG.SECS[sc]}</button></td><td>${DGT[SEC[sc]] || '<span class="htag no">まだ</span>'}</td>`
         + `<td>${dn}/${ts.length}</td><td>${pr || ''}</td><td>${td ? `<b>${td}</b>` : ''}</td>`
         + `<td${pc !== null && pc < 70 ? ' style="color:#c2410c;font-weight:700"' : ''}>${a ? `${pc}%（${a[0]}/${a[1]}）` : ''}</td></tr>`;
     }
   }
   document.getElementById('secsum').innerHTML = h;
-  const dx = ALLSECS.filter(sc => DG[sc] === 'x').length, dd = ALLSECS.filter(sc => DG[sc] === 'o' || DG[sc] === 'x').length;
-  document.getElementById('sumSum').textContent = `節ごとのまとめ（診断 ${dd}/${ALLSECS.length}節・そのうち✗・△ ${dx}節）`;
+  const dx = ALLSECS.filter(sc => SEC[sc] === 'x').length, dd = ALLSECS.filter(sc => SEC[sc] === 'o').length;
+  document.getElementById('sumSum').textContent = `節ごとのまとめ（一旦完成 ${dd}/${ALLSECS.length}節・✗・△のまま ${dx}節）`;
 }
 function drawTags(){
   const sel = new Set(opt.sel), box = document.getElementById('tags');
