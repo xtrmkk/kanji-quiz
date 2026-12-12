@@ -115,6 +115,8 @@ table.st td.src{color:var(--sub);font-size:11px}
 /* 平面図形もA4の上下半分。図を含む本文の高さを抑え、解説の欄を残す。 */
 .cell.heimen .lq{font-size:11.5px;line-height:1.5}
 .cell.heimen .fig svg{max-height:43mm}
+/* 折り返しの長方形（p82・p85）は点と寸法が混むので大きく（2026-12-12 ユーザーの指示） */
+.cell.heimen.bigfig .fig svg{max-height:62mm}
 .cell.heimen .at-figs svg{width:43mm;height:auto;max-height:38mm}
 .cell.heimen .fig img{display:block;width:43mm;height:auto}
 .cell.heimen-new .at-figs svg{width:auto;height:42mm;max-width:90mm;max-height:43mm;flex-shrink:1}
@@ -253,7 +255,7 @@ function say(s){ document.getElementById('msg').innerHTML = s || ''; }
    s.wait＝解き直しで○になり、最後の確認問題を待っている。抜き打ち（k:'ck'）・最後の確認で✗・△なら完成を取り消して翌日から
    SEC：節ごとの「一旦完成」。その節の問題が1つでも完成すれば 'o'。はじめて解いた問題が✗・△なら 'x'、採点待ちだけなら 'p'、何も出していなければ無し */
 let SEC = {};
-const itemOk = (T, i) => { const it = T.items[i], r = (T.r || {})[i] || []; return SG.make(it.t, it.s).subs.every((_, j) => (r[j] || 'o') === 'o'); };
+const itemOk = (T, i) => { const it = T.items[i], r = (T.r || {})[i] || []; return SG.make(it.t, it.s, T.v || 1).subs.every((_, j) => (r[j] || 'o') === 'o'); };
 const kakuNo = t => Math.max(0, ...[...SG.TPL[t].src.matchAll(/確認問題(\d+)/g)].map(m => +m[1]));
 const SECT = {}; for(const t of SG.ORDER) (SECT[SG.TPL[t].sec] = SECT[SG.TPL[t].sec] || []).push(t);
 // 節の最後の確認問題：確認問題の番号がいちばん大きいもの（同じなら後ろ）
@@ -425,12 +427,12 @@ function buildTest(){
   for(const it of items) if(!it.c) it.c = seen(it.t);
   const seed = rnd32() & 0x1FFFFFF;
   items.forEach((it, i) => it.s = SG.itemSeed(seed, i));
-  return { code: items.length ? SG.encodeCode(seed, items.map(x => x.t)) : '', d: P.t0, items };
+  return { code: items.length ? SG.encodeCode(seed, items.map(x => x.t)) : '', d: P.t0, items, v: 2 };
 }
 
 /* ── 用紙 ── */
 function sheetHtml(T){
-  const P = T.items.map(it => SG.make(it.t, it.s));
+  const P = T.items.map(it => SG.make(it.t, it.s, T.v || 1));
   if(!P.length) return '';
   // 1枚に大問2つ（小問が3つある大問は少し広く）
   const pages = [];
@@ -452,7 +454,7 @@ function cellHtml(p, i, it){
   const tag = kind + (book ? `<span class="tg kind noprint">${book}</span>` : '') + (it.c ? `<span class="tg prt">出題${it.c}回目</span>` : '');
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
   const ab = p.subs.map((s, j) => `<span class="ai">${p.subs.length > 1 ? `(${j + 1})` : '答え'}<span class="abox${s.a.replace(/<[^>]+>/g, '').length > 12 ? ' wide' : ''}">${ansShown ? s.a : ''}</span></span>`).join('');
-  return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}${def.sec.match(/^p(?:[1-9]|1[0-6])$/) ? ' heimen' : ''}${def.sec.match(/^p(?:9|1[0-6])$/) ? ' heimen-new' : ''}">
+  return `<div class="cell${p.subs.length > 2 ? ' big' : ''}${SG.CODEKEYS.indexOf(p.t) >= 190 ? ' added' : ''}${p.t === 'nb4' ? ' basefig' : ''}${['p82', 'p85'].includes(p.t) ? ' bigfig' : ''}${def.sec.match(/^p(?:[1-9]|1[0-6])$/) ? ' heimen' : ''}${def.sec.match(/^p(?:9|1[0-6])$/) ? ' heimen-new' : ''}">
     <div class="top"><span class="qn">問${i + 1}</span>${tag}<span class="tg">${SG.SECS[def.sec]}</span></div>
     <div class="lq">${p.fig ? `<div class="fig">${p.fig}</div>` : ''}${p.lead}</div>
     <div class="subs">${p.subs.map((s, j) => `<div class="sq">${p.subs.length > 1 ? `<span class="sn">(${j + 1})</span>` : ''}<span class="st">${s.q}</span><span class="mk"></span></div>`).join('')}</div>
@@ -583,13 +585,13 @@ function printNow(){
   if(!CUR || !CUR.items.length) return;
   if(!ansShown && !CUR.old){
     const H = load();
-    if(!H.tests.some(t => t.code === CUR.code)){ H.tests.push({ code: CUR.code, d: CUR.d, items: CUR.items }); save(H); printAdded = CUR.code; drawStatus(); drawGrade(); }
+    if(!H.tests.some(t => t.code === CUR.code)){ H.tests.push({ code: CUR.code, d: CUR.d, items: CUR.items, v: CUR.v }); save(H); printAdded = CUR.code; drawStatus(); drawGrade(); }
   }
   window.print();
 }
 function showTest(t, ans){
   if(!t) return;
-  CUR = { code: t.code, d: t.d, items: t.items, old: true };
+  CUR = { code: t.code, d: t.d, items: t.items, v: t.v, old: true };
   ansShown = !!ans; syncAns(); renderPaper();
   say(`${t.code}（${jdate(t.d)}印刷）を${ans ? '解答つきで' : ''}出しました。`);
   window.scrollTo({ top: document.getElementById('paper').offsetTop, behavior: 'smooth' });
@@ -601,7 +603,7 @@ function useCode(){
   // 記録がなくても、番号から同じ問題・同じ数値を出せる（記録には残さない）
   const dc = SG.decodeCode(c);
   if(!dc){ say(`${c} はこの端末に記録がなく、番号からも読めませんでした（古い形の番号は、印刷した端末でしか出せません）。`); return; }
-  CUR = { code: dc.code, d: today(), items: dc.items.map(x => ({ ...x, k: '' })), old: true };
+  CUR = { code: dc.code, d: today(), items: dc.items.map(x => ({ ...x, k: '' })), v: 2, old: true };
   ansShown = false; syncAns(); renderPaper();
   say(`${dc.code} を番号から出しました（この端末には記録がないので、印刷しても記録に残りません）。`);
 }
@@ -623,7 +625,7 @@ function drawGItems(){
   const t = load().tests.find(x => x.code === gradeSel), box = document.getElementById('gitems');
   if(!t){ box.innerHTML = ''; return; }
   box.innerHTML = t.items.map((it, i) => {
-    const p = SG.make(it.t, it.s), r = (t.r || {})[i] || [];
+    const p = SG.make(it.t, it.s, t.v || 1), r = (t.r || {})[i] || [];
     const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）', fn: '（最後の確認問題）' }[it.k] || '';
     return `<div class="gitem"><div class="gh">問${i + 1}　${SG.TPL[it.t].name}${kl}</div><div class="gbtns">${
       p.subs.map((_, j) => { const v = r[j] && r[j] !== 'o' ? r[j] : t.gd ? 'o' : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="mk">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
@@ -635,7 +637,7 @@ function tap(i, j){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
   if(!t) return;
   t.r = t.r || {};
-  const n = SG.make(t.items[i].t, t.items[i].s).subs.length;
+  const n = SG.make(t.items[i].t, t.items[i].s, t.v || 1).subs.length;
   const r = t.r[i] = (t.r[i] || Array(n).fill('o'));
   r[j] = { o: 'x', x: 't', t: 'o' }[r[j] || 'o'];
   save(H); drawGrade(); drawStatus();
