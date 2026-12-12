@@ -48,11 +48,10 @@ table.st td.src{color:var(--sub);font-size:11px}
 .ftag.on{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
 .ftag.grp{font-weight:700}
 .tg.ex{color:#9a3412;border-color:#fdba74;background:#fff7ed}
-.hlist{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:260px;overflow:auto}
+.hlist{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:180px;overflow:auto}
 .hrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:7px 10px;font-size:12.5px;cursor:pointer;text-align:left}
 .hrow.on{border-color:var(--main);background:#fff7ed}
-.hrow .hc{font-family:ui-monospace,monospace;font-weight:700;min-width:7em}
-.hrow .hd{color:#555;min-width:3.5em}
+.hrow .hd{font-weight:800;min-width:3.5em}
 .hrow .ht{flex:1;color:#555}
 .gitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px}
 .gitem .gh{font-weight:700;margin-bottom:6px}
@@ -107,13 +106,29 @@ table.st td.src{color:var(--sub);font-size:11px}
 .fig svg{display:block}
 .at-figs{display:flex;align-items:flex-end;justify-content:center;gap:2mm;max-width:100%}
 .fig:has(.at-figs){float:none;margin:0 0 1mm}
-.cell.added .lq{font-size:12px;line-height:1.55;display:flow-root}
-.cell.added .sq{font-size:12px;line-height:1.5}
+.cell.added .lq{font-size:12.5px;line-height:1.55;display:flow-root}
+.cell.added .sq{font-size:12.5px;line-height:1.5}
 .cell.added .work{font-size:10.5px;line-height:1.45}
 .cell.basefig .abar .ai:last-child .abox{height:26mm;min-width:65mm;font-size:11px}
 .cell.basefig .abox svg{flex:none;margin-right:2mm}
+/* ①②の流れ・印刷するもの・採点の印（2026-12-12 チャッピーと協議して並べかえ） */
+.step{border:2px solid var(--main);border-radius:14px;padding:10px 14px;margin:14px 0 4px;background:#fffaf5}
+.stp{font-size:15px;font-weight:800;margin-bottom:4px}
+.row.cur{font-size:13px;color:#444;gap:10px}
+.lnk{border:none;background:none;color:var(--main);text-decoration:underline;cursor:pointer;font-size:13px;padding:2px 0}
+.ptarget{font-size:13px;margin:10px 0 2px;padding:7px 10px;border-radius:8px;background:#f3f4f6}
+.ptarget.alt{background:#fff4e5;border:1px solid #f4c98a}
+.ptarget .warn{color:#b45309}
+.gsel{font-size:13.5px;margin:10px 0 2px}
+.gsel .hc,.hrow .hc{font-family:ui-monospace,monospace;color:#888;font-size:11px;margin-left:8px;font-weight:400}
+.gcount{font-size:13px;margin:8px 0 0;color:#444}
+.gb .gm{font-weight:800;margin-right:4px;color:#1f8a4c}
+.gb .gm.none{color:#bbb}
+.gb.x .gm{color:var(--red)}.gb.t .gm{color:#b45309}
+.gb{min-height:40px}
+.row .gap{flex:1}
 /* 平面図形もA4の上下半分。図を含む本文の高さを抑え、解説の欄を残す。 */
-.cell.heimen .lq{font-size:11.5px;line-height:1.5}
+.cell.heimen .lq{font-size:12.5px;line-height:1.5}
 .cell.heimen .fig svg{max-height:43mm}
 /* 折り返しの長方形（p82・p85）は点と寸法が混むので大きく（2026-12-12 ユーザーの指示） */
 .cell.heimen.bigfig .fig svg{max-height:62mm}
@@ -140,77 +155,95 @@ table.st td.src{color:var(--sub);font-size:11px}
 
 <div class="panel noprint">
   <h1>📘 算数スタンダード <a href="/">← トップへ</a></h1>
-  <p class="lead">
-    「上位校への算数STANDARD」の数の性質・規則性・和と差・割合と比・速さ・場合の数から、<b>必ず解けるようにしたい問題</b>（必修例題・確認問題）を出します。<b>216種類は数値替え、図の構成が条件の6種類は原本の数</b>です。
-    まず全部の節を一度回すため、はじめて解いて○なら、その場で「完成」です。✗・△だった問題は、<b>翌日</b>に数値を替えて解き直し、○なら、その節の<b>最後の確認問題</b>（いちばん難しい型）を数値を替えて出します。それも○なら「完成」です（どちらかで✗・△なら翌日にまた解き直し）。診断で出る問題はもともと最後の確認問題なので、解き直しで○なら完成です。用紙の「解き直し 出題3回目」は、その問題が出るのが3回目という意味です。
-    用紙は毎日、<b>解き直しの枠</b>（今日の解き直し → 最後の確認問題 → 抜き打ち（週1回））と<b>新しい問題の枠</b>（診断 → 新しい問題）を、既定では4問ずつ、選んだ範囲から出します。
-  </p>
-  <p class="lead" style="margin-top:6px">
-    <b>診断</b>：<span class="sec-count"></span>の節をまず一度ずつ出して、弱い節を見つけます。まだ何も出していない節から1問ずつ、その節の確認問題のいちばん後ろ（いちばん難しい型）を出します。○ならその問題は完成、その節は<b>一旦完成</b>です。✗・△の節は、解き直し → 最後の確認問題で問題が完成したら一旦完成です。
-    新しい問題の枠では診断を先に出し、残りは一旦完成した節と<b>弱い節</b>（ここ60日の正答率70%未満）のまだ出していない問題を出します。弱い節は「確認問題 → 例題 → 別の確認問題 → …」と例題と確認問題を交互に、ほかの節は原本の順（例題 → 確認問題）に出します。
-    <b>抜き打ち</b>：完成して1週間以上たった問題から週1回、1問だけ出します。✗・△なら完成を取り消して、翌日から解き直します。
-  </p>
+  <p class="lead">「上位校への算数STANDARD」の必修例題・確認問題を、数値を替えて毎日出します（全<span class="tpl-count"></span>種類・<span class="sec-count"></span>節）。毎日、<b>① 前の用紙を採点</b> → <b>② 今日の用紙を作って印刷</b>、の順に使います。</p>
 
+  <details id="grade">
+    <summary id="gradeSum">① 採点する</summary>
+    <div class="hlist" id="glist"></div>
+    <div class="gsel" id="gsel"></div>
+    <p class="note" id="ghow">まちがえた小問だけをタップします（✗ → △ → もとに戻す）。タップしなかった小問は、確定したときに○になります。</p>
+    <div id="gitems"></div>
+    <div class="gcount" id="gcount"></div>
+    <div class="row">
+      <button class="btn main" id="bFix">採点を確定する</button>
+      <button class="btn" id="bAllOk">全問○で確定する</button>
+      <button class="btn" id="bSeeAns">この用紙の解答を見る</button>
+      <span class="gap"></span>
+      <button class="btn red" id="bSkip">この用紙は解かなかった</button>
+    </div>
+    <p class="note">タップした印はその場で保存されますが、「採点を確定する」を押すまでは予定に入りません（途中でやめても、残りが○になることはありません）。確定したあとも、タップで直せます。
+    △＝ヒントや解答を見てから解けた・自分で説明できなかった（予定の上では✗と同じ）。答えの形がちがうだけ（10.5分と10分30秒など）や、正しい別の解き方は○です。</p>
+  </details>
 
-
-  <div class="card2"><div class="lbl" style="margin-bottom:6px">出題範囲</div><div id="tags"></div>
-    <p class="note" id="pool"></p></div>
-  <div class="row"><span class="lbl">解き直しの数</span>
-    <button class="chip" data-rv="2">2問</button>
-    <button class="chip" data-rv="4">4問</button>
-    <button class="chip" data-rv="6">6問</button>
-    <button class="chip" data-rv="8">8問</button>
-  </div>
-  <div class="row"><span class="lbl">新しい問題の数</span>
-    <button class="chip" data-nn="0">入れない</button>
-    <button class="chip" data-nn="2">2問</button>
-    <button class="chip" data-nn="4">4問</button>
-    <button class="chip" data-nn="6">6問</button>
-    <span class="note" id="dgInfo"></span>
-  </div>
-  <div class="row"><span class="lbl">足りないとき</span>
-    <button class="chip" data-fill="0">そのまま（今日はここまで）</button>
-    <button class="chip" data-fill="1">予定前の練習で埋める</button>
-  </div>
-  <p class="note">毎日「解き直し」と「新しい問題」をそれぞれの数まで出します（既定は4問ずつ。2026-12-12 ユーザーの指示）。解き直しの枠には、今日の解き直し（予定日の早い順。多いときは残りを次の日に）→ 最後の確認問題 → 抜き打ちの順に入ります。新しい問題の枠には、まだ何も出していない節の診断を先に入れ、残りは一旦完成した節と弱い節（ここ60日の正答率70%未満）のまだ出していない問題を出します。節はランダムに選び（弱い節の中は例題と確認問題を交互に、ほかの節は例題 → 同じ型の確認問題の順）、ここ60日の✗・△の率が高い節ほど出やすくします（重み＝1＋6×✗・△の率）。解き直しが少ない日は、ふだんは埋めずに用紙を短くします。「予定前の練習で埋める」にすると、解き直しの枠を予定より早い解き直しで埋めます（○なら予定は変わらず、✗・△なら翌日から）。</p>
-  <div class="row" style="margin-top:12px">
-    <button class="btn main" id="bMake">今日の用紙を作る</button>
-    <button class="btn" id="bAns">解答を表示</button>
-    <button class="btn main" id="bPrint">印刷する</button>
-  </div>
-  <div class="msg" id="msg"></div>
-  <p class="note">印刷は「印刷する」ボタンで。印刷したときだけ、この端末に記録が残ります（解答を表示したままの印刷は残しません）。答えは何分何秒でも、10.5分・3<span class="fr"><span class="nu">1</span><span class="de">3</span></span>分のような形でも正解です。</p>
-
-  <div class="row">
-    <span class="lbl">前と同じ</span>
-    <input type="text" id="code" placeholder="SD-XXXXX">
-    <button class="btn" id="bCode">このテストを出す</button>
+  <div class="step">
+    <div class="stp">② 今日の用紙</div>
+    <div class="row cur"><span id="setNow"></span><button class="lnk" id="bOpenSet">設定を変える</button><button class="lnk" id="bAllRange" hidden>全範囲に戻す</button></div>
+    <div class="row">
+      <button class="btn main" id="bMake">今日の用紙を作り直す</button>
+      <button class="btn" id="bAns">解答を表示</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="ptarget" id="ptarget"></div>
+    <div class="row"><button class="btn main" id="bPrint">問題を印刷する</button></div>
+    <p class="note">印刷したときだけ、この端末に記録が残ります（解答つきの印刷や、前の用紙の印刷は残しません）。答えは何分何秒でも、10.5分・3<span class="fr"><span class="nu">1</span><span class="de">3</span></span>分のような形でも正解です。</p>
   </div>
 
-  <details id="sum" open>
+  <details id="set">
+    <summary id="setSum">出題の設定</summary>
+    <div class="card2"><div class="lbl" style="margin-bottom:6px">出題範囲</div><div id="tags"></div>
+      <p class="note" id="pool"></p></div>
+    <div class="row"><span class="lbl">解き直しの数</span>
+      <button class="chip" data-rv="2">2問</button>
+      <button class="chip" data-rv="4">4問</button>
+      <button class="chip" data-rv="6">6問</button>
+      <button class="chip" data-rv="8">8問</button>
+    </div>
+    <div class="row"><span class="lbl">新しい問題の数</span>
+      <button class="chip" data-nn="0">入れない</button>
+      <button class="chip" data-nn="2">2問</button>
+      <button class="chip" data-nn="4">4問</button>
+      <button class="chip" data-nn="6">6問</button>
+      <span class="note" id="dgInfo"></span>
+    </div>
+    <div class="row"><span class="lbl">足りないとき</span>
+      <button class="chip" data-fill="0">そのまま（今日はここまで）</button>
+      <button class="chip" data-fill="1">予定前の練習で埋める</button>
+    </div>
+    <p class="note">解き直しが少ない日は、ふだんは埋めずに用紙を短くします。「予定前の練習で埋める」にすると、解き直しの枠を予定より早い解き直しで埋めます（○なら予定は変わらず、✗・△なら翌日から）。</p>
+    <div class="row">
+      <span class="lbl">前と同じ</span>
+      <input type="text" id="code" placeholder="SD-XXXXX">
+      <button class="btn" id="bCode">このテストを出す</button>
+    </div>
+  </details>
+
+  <details id="sum">
     <summary id="sumSum">節ごとのまとめ</summary>
     <table class="st" id="secsum"></table>
-    <p class="note">正答＝ここ60日に採点した大問のうち○の数（大問の小問が全部○で○）。節の名前をタップすると、出題範囲をその節だけにします。</p>
+    <p class="note">正答＝ここ60日に採点した大問のうち○の数（大問の小問が全部○で○）。橙色は正答率70%未満の「弱い節」です。節の名前を押すと、その節だけを出すか聞きます。</p>
   </details>
 
   <details id="prog">
     <summary id="progSum">進みぐあい</summary>
   <table class="st" id="status"></table>
-    <p class="note">●＝つづけて○だった回数（3つで完成）。必修例題・確認問題の保留分も収録しています。「原本の数」の印がある種類は図や条件が決まっているため、解き直しでも同じ数で出ます。それ以外は数値を替えます。</p>
+    <p class="note">「原本の数」の印がある種類は図や条件が決まっているため、解き直しでも同じ数で出ます。それ以外は数値を替えます。</p>
   </details>
 
-  <details id="grade" open>
-    <summary>採点する（まちがえた小問を ✗→△→○ とタップ →「採点を確定する」）</summary>
-    <div class="hlist" id="glist"></div>
-    <div id="gitems"></div>
-    <div class="row">
-      <button class="btn main" id="bFix">採点を確定する</button>
-      <button class="btn main" id="bAllOk">全問○で採点する</button>
-      <button class="btn" id="bSeeAns">この用紙の解答を見る</button>
-      <button class="btn red" id="bSkip">この用紙は解かなかった</button>
-    </div>
-    <p class="note">タップした印は、その場で保存されますが、「採点を確定する」を押すまでは予定に入りません（途中でやめても、残りが○になることはありません）。確定したあとも、タップで直せます。</p>
-    <p class="note">△＝ヒントや解答を見てから解けた・自分で説明できなかった（予定の上では✗と同じ）。答えの形がちがうだけ（10.5分と10分30秒など）や、正しい別の解き方は○です。大問の小問が全部○のときだけ、その問題は「○」です。</p>
+  <details id="rules">
+    <summary>出題のしくみ</summary>
+    <p class="lead">
+      はじめて解いて○なら、その場で「完成」です。✗・△だった問題は、<b>翌日</b>に数値を替えて解き直し、○なら、その節の<b>最後の確認問題</b>（いちばん難しい型）を数値を替えて出します。それも○なら「完成」です（どちらかで✗・△なら翌日にまた解き直し）。診断で出る問題はもともと最後の確認問題なので、解き直しで○なら完成です。用紙の「出題3回目」は、その問題が出るのが3回目という意味です。
+    </p>
+    <p class="lead">
+      用紙は毎日、<b>解き直しの枠</b>（今日の解き直し（予定日の早い順。多いときは残りを次の日に）→ 最後の確認問題 → 抜き打ち）と<b>新しい問題の枠</b>（診断 → 新しい問題）を、既定では4問ずつ、選んだ範囲から出します。
+    </p>
+    <p class="lead">
+      <b>診断</b>：<span class="sec-count"></span>の節をまず一度ずつ出して、弱い節を見つけます。まだ何も出していない節から1問ずつ、その節の確認問題のいちばん後ろ（いちばん難しい型）を出します。○ならその問題は完成、その節は<b>一旦完成</b>です。✗・△の節は、解き直し → 最後の確認問題で問題が完成したら一旦完成です。
+      新しい問題の枠では診断を先に出し、残りは一旦完成した節と<b>弱い節</b>（ここ60日の正答率70%未満）のまだ出していない問題を出します。節はここ60日の✗・△の率が高いほど出やすくします（重み＝1＋6×✗・△の率）。弱い節は「確認問題 → 例題 → 別の確認問題 → …」と例題と確認問題を交互に、ほかの節は原本の順（例題 → 確認問題）に出します。
+    </p>
+    <p class="lead">
+      <b>抜き打ち</b>：完成して1週間以上たった問題から週1回、1問だけ出します。✗・△なら完成を取り消して、翌日から解き直します。
+    </p>
     <div class="row">
       <button class="btn" id="bExp">記録を書き出す</button>
       <label class="btn" style="display:inline-block">記録を読みこむ<input type="file" id="fImp" accept=".json" hidden></label>
@@ -7286,9 +7319,17 @@ const UNITS = [
 
 /* ── 問題を作る ──
    make(t, seed) → { t, s, g, lead, subs, steps }。原本の数のときは seed = 0 */
-/* v（版）：2026-12-12 から、図が原本とかけはなれる数（nice が false）を出さない。
-   それより前に印刷した用紙（記録に v が無い）は v=1 で作り、数値を変えない。 */
-function make(t, seed, v = 2){
+/* v（版）：2026-12-12 から、図が原本とかけはなれる数（nice が false）を出さない（版2）。
+   版3（2026-12-12 夜から）は、さらに本文の条件に約分していない比（2：2・3：6 など）が出る数を出さない。
+   それより前に印刷した用紙は記録の v（無ければ 1）で作り、数値を変えない。 */
+const gcdN = (a, b) => b ? gcdN(b, a % b) : a;
+function unreducedRatio(html){
+  const txt = String(html).replace(/<[^>]+>/g, '');
+  for(const m of txt.matchAll(/(?<![\d.])(\d+)：(\d+)(?:：(\d+))?(?![\d.])/g)) if(m.slice(1).filter(Boolean).map(Number).reduce(gcdN) > 1) return true;
+  return false;
+}
+const VERSION = 3;
+function make(t, seed, v = VERSION){
   const def = TPL[t];
   if(!def) throw new Error('ひな形がない: ' + t);
   if(seed === 0 || def.fixed){ const b = def.build(def.book); if(!b) throw new Error('原本の数で作れない: ' + t); return Object.assign(b, { t, s: seed, g: def.book }); }
@@ -7301,6 +7342,7 @@ function make(t, seed, v = 2){
       if(v >= 2 && def.nice && !def.nice(g)) continue;
       let b = null;
       try { b = def.build(g); } catch(e){ b = null; }
+      if(b && v >= 3 && unreducedRatio(b.lead)) continue;
       if(b) return Object.assign(b, { t, s: seed, g });
     }
   }
@@ -7350,7 +7392,7 @@ function decodeCode(code){
   return { seed, items, code: `SD-${m[1]}-${m[2]}` };
 }
 
-const API = { TPL, ORDER, SECS, UNITS, CODEKEYS, itemSeed, encodeCode, decodeCode, make, mulberry32, Q, val };
+const API = { VERSION, TPL, ORDER, SECS, UNITS, CODEKEYS, itemSeed, encodeCode, decodeCode, make, mulberry32, Q, val };
 // 版2の条件：原本の図の形に近い数だけ（2026-12-12 ユーザーの指摘）
 // p11f：BFが辺の0.25〜0.75倍（Fが角に寄りすぎない）。p82・p85：EF÷横が0.5〜0.8（三角形FDEがつぶれない）
 TPL.p11f.nice = ({a, b, u, v}) => { const bf = v * a / (u * b); return bf >= .25 && bf <= .75; };
@@ -7370,7 +7412,7 @@ const rvLabel = it => it.c ? `出題${it.c}回目` : `${it.n}回目`;
 let opt = { rv: 4, nn: 4, sel: ['all'], fill: false };
 const UNIT_OF = {}; for(const u of SG.UNITS) for(const sc of u.secs) UNIT_OF[sc] = u.key;
 const unitOf = t => UNIT_OF[SG.TPL[t].sec];
-let CUR = null, ansShown = false, gradeSel = null;
+let CUR = null, ansShown = false, gradeSel = null, gradeInit = false;
 
 /* ── 保存 ── */
 function load(){ try { const h = JSON.parse(localStorage.getItem(KEY) || 'null'); if(h && Array.isArray(h.tests)) return h; } catch(e){} return { tests: [] }; }
@@ -7442,6 +7484,7 @@ function diagTpl(sc, S){
 }
 const ALLSECS = Object.keys(SG.SECS);
 document.querySelectorAll('.sec-count').forEach(el => el.textContent = ALLSECS.length);
+document.querySelectorAll('.tpl-count').forEach(el => el.textContent = SG.ORDER.length);
 const diagLeft = () => ALLSECS.filter(sc => !SEC[sc]);
 
 /* ── 今日の用紙 ── */
@@ -7564,7 +7607,7 @@ function buildTest(){
   for(const it of items) if(!it.c) it.c = seen(it.t);
   const seed = rnd32() & 0x1FFFFFF;
   items.forEach((it, i) => it.s = SG.itemSeed(seed, i));
-  return { code: items.length ? SG.encodeCode(seed, items.map(x => x.t)) : '', d: P.t0, items, v: 2 };
+  return { code: items.length ? SG.encodeCode(seed, items.map(x => x.t)) : '', d: P.t0, items, v: SG.VERSION };
 }
 
 /* ── 用紙 ── */
@@ -7606,8 +7649,8 @@ function fitAddedCells(box){
     const figs = [...cell.querySelectorAll('.fig svg, .fig img')].map(svg => ({ svg, w: svg.getBoundingClientRect().width, h: svg.getBoundingClientRect().height }));
     for(let i = 0; i < 12 && (work.scrollHeight > work.clientHeight + 1 || cell.scrollHeight > cell.clientHeight + 1); i++){
       const scale = 1 - .025 * (i + 1);
-      lead.style.fontSize = Math.max(10.5, 12 * scale) + 'px';
-      subs.forEach(sub => sub.style.fontSize = Math.max(10.5, 12 * scale) + 'px');
+      lead.style.fontSize = Math.max(10.5, 12.5 * scale) + 'px';
+      subs.forEach(sub => sub.style.fontSize = Math.max(10.5, 12.5 * scale) + 'px');
       work.style.fontSize = Math.max(9.5, 10.5 * scale) + 'px';
       figs.forEach(({svg,w,h}) => { svg.style.width = w * scale + 'px'; svg.style.height = h * scale + 'px'; });
     }
@@ -7618,7 +7661,20 @@ function renderPaper(){
   const box = document.getElementById('paper');
   if(!CUR){ box.innerHTML = ''; return; }
   try { box.innerHTML = sheetHtml(CUR); fitAddedCells(box); if(document.fonts) document.fonts.ready.then(() => fitAddedCells(box)); } catch(e){ box.innerHTML = ''; say('問題を作れませんでした：' + e.message); }
+  drawTarget();
 }
+// 印刷ボタンのそばに「何を印刷するか」を出す（前の用紙・解答つきの取り違えを防ぐ）
+const recorded = () => !!CUR && load().tests.some(t => t.code === CUR.code);
+function drawTarget(){
+  const el = document.getElementById('ptarget');
+  if(!CUR || !CUR.items.length){ el.innerHTML = '印刷するもの：なし'; return; }
+  const n = CUR.items.length, pages = Math.ceil(n / 2);
+  const what = CUR.old ? `前の用紙（${jdate(CUR.d)}・${CUR.code}）` : recorded() ? `今日の用紙（${CUR.code}・もう印刷して記録ずみ）` : `今日の用紙（${CUR.code}）`;
+  el.innerHTML = `印刷するもの：<b>${what}</b>・${n}問・${pages}枚・${ansShown ? '<b class="warn">解答つき（答え合わせ用。記録に残りません）</b>' : '問題だけ'}`;
+  el.classList.toggle('alt', !!CUR.old || ansShown);
+}
+// 採点や設定を変えたら、まだ印刷していない今日の用紙を作り直す（古い予定のまま印刷しないように）
+function refreshCur(){ if(CUR && !CUR.old && !recorded()) make(true); }
 
 /* ── 操作 ── */
 function drawStatus(){
@@ -7650,6 +7706,11 @@ function drawStatus(){
   document.getElementById('dgInfo').textContent = dl ? `（まだ出していない節 ${dl}/${ALLSECS.length}）` : `（${ALLSECS.length}節すべて出した）`;
   drawSum(S, t0);
   drawTags();
+  const sel = opt.sel.includes('all') ? '全範囲' : opt.sel.map(k => (SG.UNITS.find(u => u.key === k) || {}).name || SG.SECS[k]).join('・');
+  const now = `出題範囲：${sel}・解き直し${opt.rv}問＋新しい問題${opt.nn}問${opt.fill ? '（足りなければ予定前の練習で埋める）' : ''}`;
+  document.getElementById('setNow').textContent = now;
+  document.getElementById('setSum').textContent = `出題の設定（${now.replace('出題範囲：', '')}）`;
+  document.getElementById('bAllRange').hidden = opt.sel.includes('all');
 }
 // 節ごとのまとめ：診断・完成・練習中・今日の解き直し・ここ60日の正答
 function drawSum(S, t0){
@@ -7693,8 +7754,8 @@ function toggleTag(k){
   else { sel.delete('all'); if(sel.has(k)) sel.delete(k); else sel.add(k); if(!sel.size) sel.add('all'); }
   opt.sel = [...sel]; saveOpt(); drawStatus();
 }
-function syncAns(){ document.getElementById('bAns').textContent = ansShown ? '解答をかくす' : '解答を表示'; }
-function make(){
+function syncAns(){ document.getElementById('bAns').textContent = ansShown ? '解答をかくす' : '解答を表示'; document.getElementById('bPrint').textContent = ansShown ? '解答つきを印刷する' : '問題を印刷する'; drawTarget(); }
+function make(quiet){
   CUR = buildTest(); ansShown = false; syncAns(); renderPaper();
   const nr = CUR.items.filter(x => x.k === 'rv').length, nn = CUR.items.length - nr;
   if(!CUR.items.length){
@@ -7704,6 +7765,7 @@ function make(){
   }
   const cnt = k => CUR.items.filter(x => x.k === k).length;
   const parts = [['rv', '解き直し'], ['fn', '最後の確認問題'], ['ck', '抜き打ち'], ['dg', '診断'], ['nw', '新しい問題'], ['ex', '予定前の練習']].filter(([k]) => cnt(k)).map(([k, s]) => `${s} ${cnt(k)}問`);
+  if(quiet === true) return;
   say(`今日の用紙：${parts.join('・')}。` + (CUR.items.length < opt.rv + opt.nn ? `（${opt.rv + opt.nn}問より少なくしました。今日はここまでで十分です。もっと出したいときは「予定前の練習で埋める」にしてください）` : ''));
 }
 // 印刷：押した時点で記録し、印刷の画面を閉じたあとに「印刷できたか」を聞く（キャンセルなら記録から外す）
@@ -7722,7 +7784,7 @@ function printNow(){
   if(!CUR || !CUR.items.length) return;
   if(!ansShown && !CUR.old){
     const H = load();
-    if(!H.tests.some(t => t.code === CUR.code)){ H.tests.push({ code: CUR.code, d: CUR.d, items: CUR.items, v: CUR.v }); save(H); printAdded = CUR.code; drawStatus(); drawGrade(); }
+    if(!H.tests.some(t => t.code === CUR.code)){ H.tests.push({ code: CUR.code, d: CUR.d, items: CUR.items, v: CUR.v }); save(H); printAdded = CUR.code; drawStatus(); drawGrade(); drawTarget(); }
   }
   window.print();
 }
@@ -7740,7 +7802,7 @@ function useCode(){
   // 記録がなくても、番号から同じ問題・同じ数値を出せる（記録には残さない）
   const dc = SG.decodeCode(c);
   if(!dc){ say(`${c} はこの端末に記録がなく、番号からも読めませんでした（古い形の番号は、印刷した端末でしか出せません）。`); return; }
-  CUR = { code: dc.code, d: today(), items: dc.items.map(x => ({ ...x, k: '' })), v: 2, old: true };
+  CUR = { code: dc.code, d: today(), items: dc.items.map(x => ({ ...x, k: '' })), v: SG.VERSION, old: true };
   ansShown = false; syncAns(); renderPaper();
   say(`${dc.code} を番号から出しました（この端末には記録がないので、印刷しても記録に残りません）。`);
 }
@@ -7751,24 +7813,33 @@ function drawGrade(){
   const list = H.tests.slice().reverse();
   if(!list.length){ box.innerHTML = '<p class="note">まだ印刷した用紙がありません。</p>'; gradeSel = null; drawGItems(); return; }
   if(!gradeSel || !list.some(t => t.code === gradeSel)) gradeSel = (H.tests.find(t => !t.gd) || list[0]).code;
-  box.innerHTML = list.slice(0, 30).map(t => {
+  // 採点待ちは件数で隠さず先に、採点ずみは新しい順に30枚
+  const pend = list.filter(t => !t.gd), done = list.filter(t => t.gd).slice(0, 30);
+  const gs = document.getElementById('gradeSum'), gd = document.getElementById('grade');
+  gs.textContent = pend.length ? `① 採点する（採点待ち ${pend.length}枚）` : '① 採点する（採点待ちはありません）';
+  if(!gradeInit){ gradeInit = true; gd.open = pend.length > 0; }
+  box.innerHTML = [...pend, ...done].map(t => {
     let tag = t.r && Object.keys(t.r).length ? '<span class="htag go">採点中（未確定）</span>' : '<span class="htag pend">採点待ち</span>';
     if(t.gd){ const ok = t.items.filter((it, i) => ((t.r || {})[i] || []).every(x => x === 'o')).length; tag = `<span class="htag ok">○${ok}/${t.items.length}</span>`; }
-    return `<button class="hrow${t.code === gradeSel ? ' on' : ''}" data-code="${t.code}"><span class="hc">${t.code}</span><span class="hd">${md(t.d)}</span><span class="ht">${t.items.length}問${t.min ? `・${t.min}分` : ''}</span>${tag}</button>`;
+    return `<button class="hrow${t.code === gradeSel ? ' on' : ''}" data-code="${t.code}"><span class="hd">${md(t.d)}</span><span class="ht">${t.items.length}問${t.min ? `・${t.min}分` : ''}<span class="hc">${t.code}</span></span>${tag}</button>`;
   }).join('');
   drawGItems();
 }
 function drawGItems(){
   const t = load().tests.find(x => x.code === gradeSel), box = document.getElementById('gitems');
-  if(!t){ box.innerHTML = ''; return; }
+  const gsel = document.getElementById('gsel'), gc = document.getElementById('gcount');
+  if(!t){ box.innerHTML = ''; gsel.innerHTML = ''; gc.innerHTML = ''; return; }
+  gsel.innerHTML = `${t.gd ? '採点ずみ' : '採点中'}：<b>${jdate(t.d)}の用紙</b>　<span class="hc">${t.code}</span>`;
+  const all = Object.values(t.r || {}).flat(), nx = all.filter(x => x === 'x').length, nt = all.filter(x => x === 't').length;
+  gc.innerHTML = t.gd ? '' : `✗ <b>${nx}</b>個・△ <b>${nt}</b>個／残りの小問は○で確定します`;
   box.innerHTML = t.items.map((it, i) => {
     const p = SG.make(it.t, it.s, t.v || 1), r = (t.r || {})[i] || [];
     const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）', fn: '（最後の確認問題）' }[it.k] || '';
     return `<div class="gitem"><div class="gh">問${i + 1}　${SG.TPL[it.t].name}${kl}</div><div class="gbtns">${
-      p.subs.map((_, j) => { const v = r[j] && r[j] !== 'o' ? r[j] : t.gd ? 'o' : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="mk">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
+      p.subs.map((_, j) => { const v = r[j] && r[j] !== 'o' ? r[j] : t.gd ? 'o' : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="gm${v ? '' : ' none'}">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
     }</div></div>`;
   }).join('') + `<div class="row"><span class="lbl">かかった時間</span><input type="number" id="gmin" min="1" max="300" step="1" value="${t.min || ''}" placeholder="分" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;width:5em"> 分（用紙に書いた時間。${t.items.length}問なら1問あたり約${t.min ? Math.round(t.min / t.items.length) : '－'}分）</div>`
-    + (t.gd ? `<p class="note">${jdate(t.gd)}に採点を確定しました（タップで直せます）。</p>` : '<p class="note"><b>まだ確定していません。</b>まちがえた小問をタップして（✗→△→○）、最後に「採点を確定する」を押してください。タップしなかった小問は、確定したときに○になります。</p>');
+    + (t.gd ? `<p class="note">${jdate(t.gd)}に採点を確定しました（タップで直せます）。</p>` : '');
 }
 function tap(i, j){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
@@ -7777,7 +7848,7 @@ function tap(i, j){
   const n = SG.make(t.items[i].t, t.items[i].s, t.v || 1).subs.length;
   const r = t.r[i] = (t.r[i] || Array(n).fill('o'));
   r[j] = { o: 'x', x: 't', t: 'o' }[r[j] || 'o'];
-  save(H); drawGrade(); drawStatus();
+  save(H); drawGrade(); drawStatus(); refreshCur();
 }
 function fix(){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
@@ -7786,7 +7857,7 @@ function fix(){
   const nx = Object.values(t.r || {}).flat().filter(x => x !== 'o').length;
   if(!nx && !confirm('✗・△が1つもありません。全問○で確定しますか？')) return;
   t.gd = today();
-  save(H); drawGrade(); drawStatus(); say(`${t.code} の採点を確定しました（✗・△ ${nx}個）。`);
+  save(H); drawGrade(); drawStatus(); refreshCur(); say(`${t.code} の採点を確定しました（✗・△ ${nx}個）。`);
 }
 function saveMin(v){
   const H = load(), t = H.tests.find(x => x.code === gradeSel);
@@ -7800,12 +7871,12 @@ function allOk(){
   if(!t) return;
   if(Object.values(t.r || {}).flat().some(x => x !== 'o') && !confirm('つけた✗・△を消して、全問○にしますか？')) return;
   t.r = {}; t.gd = t.gd || today();
-  save(H); drawGrade(); drawStatus(); say(`${t.code} を全問○で採点しました。`);
+  save(H); drawGrade(); drawStatus(); refreshCur(); say(`${t.code} を全問○で採点しました。`);
 }
 function skip(){
   const H = load(), i = H.tests.findIndex(x => x.code === gradeSel);
   if(i < 0 || !confirm(`${gradeSel} を記録から外しますか？`)) return;
-  H.tests.splice(i, 1); save(H); gradeSel = null; drawGrade(); drawStatus();
+  H.tests.splice(i, 1); save(H); gradeSel = null; drawGrade(); drawStatus(); refreshCur();
 }
 function exp(){
   const blob = new Blob([JSON.stringify({ subj: 'std', ...load() }, null, 1)], { type: 'application/json' });
@@ -7826,7 +7897,7 @@ function imp(f){
         else if(t.gd && !o.gd){ o.r = t.r; o.gd = t.gd; if(t.min) o.min = t.min; add++; }
       }
       H.tests.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-      save(H); drawGrade(); drawStatus(); say(`記録を ${add}件 読みこみました。`);
+      save(H); drawGrade(); drawStatus(); refreshCur(); say(`記録を ${add}件 読みこみました。`);
     } catch(e){ say('読みこめませんでした：' + e.message); }
   };
   rd.readAsText(f);
@@ -7835,14 +7906,16 @@ function imp(f){
 /* ── つなぐ ── */
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
-  if(b.dataset.rv !== undefined){ opt.rv = +b.dataset.rv; saveOpt(); drawStatus(); }
-  else if(b.dataset.nn !== undefined){ opt.nn = +b.dataset.nn; saveOpt(); drawStatus(); }
-  else if(b.dataset.fill !== undefined){ opt.fill = !!+b.dataset.fill; saveOpt(); drawStatus(); }
-  else if(b.dataset.only){ opt.sel = [b.dataset.only]; saveOpt(); drawStatus(); say(`出題範囲を「${SG.SECS[b.dataset.only]}」だけにしました。`); document.getElementById('tags').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-  else if(b.dataset.tag){ toggleTag(b.dataset.tag); }
+  if(b.dataset.rv !== undefined){ opt.rv = +b.dataset.rv; saveOpt(); drawStatus(); refreshCur(); }
+  else if(b.dataset.nn !== undefined){ opt.nn = +b.dataset.nn; saveOpt(); drawStatus(); refreshCur(); }
+  else if(b.dataset.fill !== undefined){ opt.fill = !!+b.dataset.fill; saveOpt(); drawStatus(); refreshCur(); }
+  else if(b.dataset.only){ if(!confirm(`出題範囲を「${SG.SECS[b.dataset.only]}」だけにしますか？`)) return; opt.sel = [b.dataset.only]; saveOpt(); drawStatus(); say(`出題範囲を「${SG.SECS[b.dataset.only]}」だけにしました（「全範囲に戻す」で戻せます）。`); document.querySelector('.step').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if(b.dataset.tag){ toggleTag(b.dataset.tag); refreshCur(); }
   else if(b.dataset.gi !== undefined) tap(+b.dataset.gi, +b.dataset.gj);
 });
 document.getElementById('bMake').onclick = make;
+document.getElementById('bOpenSet').onclick = () => { const d = document.getElementById('set'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+document.getElementById('bAllRange').onclick = () => { opt.sel = ['all']; saveOpt(); drawStatus(); refreshCur(); };
 document.getElementById('bAns').onclick = () => { if(!CUR) return; ansShown = !ansShown; syncAns(); renderPaper(); };
 document.getElementById('bPrint').onclick = printNow;
 document.getElementById('bCode').onclick = useCode;

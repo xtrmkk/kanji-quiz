@@ -7062,9 +7062,17 @@ const UNITS = [
 
 /* ── 問題を作る ──
    make(t, seed) → { t, s, g, lead, subs, steps }。原本の数のときは seed = 0 */
-/* v（版）：2026-12-12 から、図が原本とかけはなれる数（nice が false）を出さない。
-   それより前に印刷した用紙（記録に v が無い）は v=1 で作り、数値を変えない。 */
-function make(t, seed, v = 2){
+/* v（版）：2026-12-12 から、図が原本とかけはなれる数（nice が false）を出さない（版2）。
+   版3（2026-12-12 夜から）は、さらに本文の条件に約分していない比（2：2・3：6 など）が出る数を出さない。
+   それより前に印刷した用紙は記録の v（無ければ 1）で作り、数値を変えない。 */
+const gcdN = (a, b) => b ? gcdN(b, a % b) : a;
+function unreducedRatio(html){
+  const txt = String(html).replace(/<[^>]+>/g, '');
+  for(const m of txt.matchAll(/(?<![\d.])(\d+)：(\d+)(?:：(\d+))?(?![\d.])/g)) if(m.slice(1).filter(Boolean).map(Number).reduce(gcdN) > 1) return true;
+  return false;
+}
+const VERSION = 3;
+function make(t, seed, v = VERSION){
   const def = TPL[t];
   if(!def) throw new Error('ひな形がない: ' + t);
   if(seed === 0 || def.fixed){ const b = def.build(def.book); if(!b) throw new Error('原本の数で作れない: ' + t); return Object.assign(b, { t, s: seed, g: def.book }); }
@@ -7077,6 +7085,7 @@ function make(t, seed, v = 2){
       if(v >= 2 && def.nice && !def.nice(g)) continue;
       let b = null;
       try { b = def.build(g); } catch(e){ b = null; }
+      if(b && v >= 3 && unreducedRatio(b.lead)) continue;
       if(b) return Object.assign(b, { t, s: seed, g });
     }
   }
@@ -7126,7 +7135,7 @@ function decodeCode(code){
   return { seed, items, code: `SD-${m[1]}-${m[2]}` };
 }
 
-const API = { TPL, ORDER, SECS, UNITS, CODEKEYS, itemSeed, encodeCode, decodeCode, make, mulberry32, Q, val };
+const API = { VERSION, TPL, ORDER, SECS, UNITS, CODEKEYS, itemSeed, encodeCode, decodeCode, make, mulberry32, Q, val };
 // 版2の条件：原本の図の形に近い数だけ（2026-12-12 ユーザーの指摘）
 // p11f：BFが辺の0.25〜0.75倍（Fが角に寄りすぎない）。p82・p85：EF÷横が0.5〜0.8（三角形FDEがつぶれない）
 TPL.p11f.nice = ({a, b, u, v}) => { const bf = v * a / (u * b); return bf >= .25 && bf <= .75; };

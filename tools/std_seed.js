@@ -1,7 +1,7 @@
 /* ── 算数スタンダードの用紙を、番号から復元する ──
    node tools/std_seed.js SD-K3F9Q-0A1C          … 問題・正解・解き方を文字で出す（採点用）
    node tools/std_seed.js SD-K3F9Q-0A1C --json   … 記録の読みこみ用（items の t・s）
-   node tools/std_seed.js SD-K3F9Q-0A1C --v1     … 2026-12-12 より前に印刷した用紙（版1。記録に v が無い）
+   node tools/std_seed.js SD-K3F9Q-0A1C --v1     … 2026-12-12 より前に印刷した用紙（版1。記録に v が無い）。版2は --v2
 
    用紙の右上の番号（SD-たね5文字-問題ごとに2文字）に、どの種類の問題をどのたねで作ったかが入っている。
    ブラウザ（public/standard/）と同じ std_gen.js を使うので、刷った用紙とまったく同じ数値になる。
@@ -10,7 +10,7 @@
 'use strict';
 const G = require('./std_gen.js');
 
-const code = process.argv[2], asJson = process.argv.includes('--json'), ver = process.argv.includes('--v1') ? 1 : 2;
+const code = process.argv[2], asJson = process.argv.includes('--json'), ver = process.argv.includes('--v1') ? 1 : process.argv.includes('--v2') ? 2 : G.VERSION;
 if(!code){ console.error('使い方: node tools/std_seed.js SD-XXXXX-XXXX [--json]'); process.exit(2); }
 const dc = G.decodeCode(code);
 if(!dc){ console.error(`番号を読めませんでした: ${code}（SD-たね5文字-問題ごとに2文字 の形か確かめる）`); process.exit(1); }
