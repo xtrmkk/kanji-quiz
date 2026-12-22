@@ -25,13 +25,14 @@ function states(tests, order){
   return S;
 }
 
-/* opt = {A,B,C（レベルごとの題数）, rounds:[出す回], fill:true なら足りない分を予定前・完成ずみで埋める} */
+/* opt = {A,B,C（レベルごとの題数）, rounds:[出す回], fields:[出す分野。解き直しもこの分野だけにする], fill:true なら足りない分を予定前・完成ずみで埋める} */
 function choose(tests, TPL, order, opt, today){
   const S = states(tests, order), items = [], short = {}, held = {};
+  const inF = t => !opt.fields || !opt.fields.length || opt.fields.includes(TPL[t].field);
   for(const lv of LV){
-    const all = order.filter(t => TPL[t].level === lv && !S[t].pend), inR = all.filter(t => !opt.rounds || !opt.rounds.length || opt.rounds.includes(TPL[t].round));
-    const due = all.filter(t => S[t].due && S[t].due <= today).sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);   // 解き直しは範囲の外でも出す
-    const list = due.map(t => ({ t, k: S[t].s === 'x' ? 'rv' : 'fn' })).concat(inR.filter(t => S[t].s === 'new').map(t => ({ t, k: 'nw' })));
+    const all = order.filter(t => TPL[t].level === lv && !S[t].pend), inR = all.filter(t => inF(t) && (!opt.rounds || !opt.rounds.length || opt.rounds.includes(TPL[t].round)));
+    const due = all.filter(t => S[t].due && S[t].due <= today).sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);   // 解き直しは、選んだ回の外でも出す（分野の外は出さない）
+    const list = due.filter(inF).map(t => ({ t, k: S[t].s === 'x' ? 'rv' : 'fn' })).concat(inR.filter(t => S[t].s === 'new').map(t => ({ t, k: 'nw' })));
     if(opt.fill) list.push(...inR.filter(t => S[t].due && S[t].due > today).sort((a, b) => S[a].due < S[b].due ? -1 : 1).map(t => ({ t, k: 'ex' })),
       ...inR.filter(t => S[t].s === 'o').sort((a, b) => S[a].hist[S[a].hist.length - 1].d < S[b].hist[S[b].hist.length - 1].d ? -1 : 1).map(t => ({ t, k: 'ex' })));
     const got = list.slice(0, opt[lv]);

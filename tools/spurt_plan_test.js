@@ -22,6 +22,14 @@ A.deepEqual(ch(y, { rounds: [2] }, '2026-12-29').items[0], { t: 'a', k: 'fn', c:
 A.deepEqual(ch(y, {}, '2026-12-26').items.map(i => i.t), ['a2', 'b', 'c']);
 A.equal(ch(y, { fill: true }, '2026-12-26').items[1].k, 'ex');
 A.deepEqual(ch([T('2026-12-23', 'c', x)], { C: 0 }, '2026-12-24').held, { C: 1 });
+// 分野：新しい大問も解き直しも、選んだ分野だけ。ほかの分野の解き直しは held で知らせる
+const TF = {}; O.forEach(t => { TF[t] = { ...TPL[t], field: t === 'a' ? '速さ' : '図形' }; });
+const cf = (q, opt, d) => P.choose(q, TF, O, { A: 2, B: 2, C: 2, ...opt }, d);
+A.deepEqual(cf([], { fields: ['速さ'] }, '2026-12-23').items.map(i => i.t), ['a']);
+A.deepEqual(cf([], { fields: ['図形', '速さ'] }, '2026-12-23').items.length, 4);
+A.deepEqual(cf([T('2026-12-23', 'a', x)], { fields: ['図形'], C: 0 }, '2026-12-24').items.map(i => i.t), ['a2', 'b']);
+A.deepEqual(cf([T('2026-12-23', 'a', x)], { fields: ['図形'] }, '2026-12-24').held, { A: 1 });
+A.equal(cf([T('2026-12-23', 'a', x)], { fields: ['速さ'], rounds: [2] }, '2026-12-24').items[0].k, 'rv');
 const p = { code: 'z', d: '2026-12-23', items: [{ t: 'a', s: 1 }], r: [['', '']] };
 A.deepEqual(ch([p], { B: 0, C: 0 }, '2026-12-24').items.map(i => i.t), ['a2']);         // 採点待ちは出さない
 console.log('予定の決まりのテストは通りました');
