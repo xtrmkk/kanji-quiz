@@ -1,0 +1,27 @@
+'use strict';
+// 答え.json は参照しない。列挙・直線運動区間の交点・円の反射で再現する。
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function fraction(x){for(let d=1;d<100000;d++){let n=Math.round(x*d);if(Math.abs(n/d-x)<1e-9){let z=gcd(n,d);n/=z;d/=z;return d===1?n:(Math.floor(n/d)?Math.floor(n/d)+' ':'')+(n%d)+'/'+d;}}throw Error('分数を確定できない');}
+function need(ok,s){if(!ok)throw Error(s);}
+function compare(a,b,path='答'){let e=[];if(Array.isArray(b)){if(!Array.isArray(a)||a.length!==b.length)return [path+'の個数・形式が違う'];b.forEach((v,i)=>e.push(...compare(a[i],v,path+'['+i+']')));}else if(a!==b)e.push(path+': 独立計算 '+JSON.stringify(b)+' / 提示 '+JSON.stringify(a));return e;}
+function wrap(calc,g){return {book:calc(g),verify(g,ans){try{return compare(ans,calc(g));}catch(e){return ['条件不成立: '+e.message];}}};}
+function a21({start,m,k}){need(Number.isInteger(start)&&Number.isInteger(m)&&m>=1&&m<=9&&Number.isInteger(k)&&k>0&&k<=7,'数字・桁数');let pick=[];for(let n=start;n<start+m;n++)if(n%m===0)pick.push(n);let hits=[];function rec(n,t){if(!t){if(n%m===0)hits.push(n);return;}for(let d=1;d<=m;d++)rec(n*10+d,t-1);}rec(0,k);need(hits.length,'倍数なし');need(pick.length===1,'最初の解の個数');return [pick[0],[hits[0],hits[hits.length-1]],hits.length];}
+function bounce(deg){need(deg>0&&deg<90,'発射角');let x=1,y=0,vx=-Math.cos(deg*Math.PI/180),vy=Math.sin(deg*Math.PI/180);for(let n=1;n<=10000;n++){let t=-2*(x*vx+y*vy);need(t>1e-10,'接線・外向き');x+=t*vx;y+=t*vy;let len=Math.hypot(x,y);x/=len;y/=len;if(Math.hypot(x-1,y)<1e-8)return n;let dot=vx*x+vy*y;vx-=2*dot*x;vy-=2*dot*y;}throw Error('帰還を確認できない');}
+function a22(g){return [bounce(60),bounce(g.angle)];}
+function c21({a,b,d=7}){need(Number.isInteger(a)&&a>=1&&a<=9&&Number.isInteger(b)&&b>=0&&b<=9,'五桁の条件');let all=[],th=[],ne=[];for(let n=10000;n<=99999;n++)if(Math.floor(n/10000)===a&&n%10===b){all.push(n);if(n%3===0)th.push(n);if(n%3&&n%d)ne.push(n);}return [all.length,th.slice(0,3),th.length,ne.length];}
+function repeats(d,count){need(Number.isInteger(d)&&d>0&&Number.isInteger(count)&&count>0,'除数・順位');let rem=Array(10).fill(0),found=[],seen=new Set();for(let len=1;found.length<count;len++){for(let a=1;a<=9;a++){rem[a]=(rem[a]*10+a)%d;if(rem[a]===0)found.push([a,len]);}let state=rem.join(',');if(seen.has(state)&&!found.length)throw Error('同じ数字の正整数の倍数なし');seen.add(state);need(len<100000,'列挙上限');}return found;}
+function c22(g){let {d1,d2,d3,m,k}=g;need(d1%5===0,'(1)の5の倍数という説明');return [5,repeats(d1,1)[0],repeats(d2,m)[m-1],repeats(d3,k)[0],repeats(d3,k)[k-1]];}
+// 折り返し点で区切った相対位置の直線を、水平距離 ±s と交差させる。
+function b22({s,v,N}){need(s>0&&v>0&&Number.isInteger(N)&&N>=3,'長さ・速さ・順位');let L=4*s,T=L/(2*v),roots=[];function tri(t,speed){let z=t*speed%(2*L);return z<=L?z:2*L-z;}for(let j=0;roots.length<N;j++){let lo=j*T,hi=(j+1)*T,d0=tri(lo,2*v)-(L-tri(lo,v)),d1=tri(hi,2*v)-(L-tri(hi,v));for(let target of [-s,s]){if(d0===d1){need(d0!==target,'長さが一定の区間');continue;}let f=(target-d0)/(d1-d0);if(f>=-1e-9&&f<=1+1e-9){let t=lo+f*T;if(t>0&&!roots.slice(-4).some(x=>Math.abs(x-t)<1e-8))roots.push(t);}}need(j<100000,'往復上限');}roots.sort((a,b)=>a-b);return [fraction(roots[0]),fraction(roots[2]),fraction(roots[N-1])];}
+// g の p,q は掲載例から移動時間/長さの比 p:q、停止は h,2h。
+// DE の E からの距離 d=S(2p-q)/(p+q)、二度目は3d。
+function b21({S,p,q,h,minutes}){let d=S*(4*p-2*q-h)/(p+q),d2=S*(8*p-4*q-h)/(p+q);need(S>0&&h>0&&minutes>0&&d>0&&d2>0&&d2<S,'出会う点が辺の内部にない');let A=4*S-d,B=2*S+d,C=8*S-d2,D=4*S+d2;
+// A*x+3h=B*y+4h, C*x+7h=D*y+8h を直接解く。
+let det=B*C-A*D;need(Math.abs(det)>1e-10,'速さが一意でない');let x=(B*h-D*h)/det,y=(A*h-C*h)/det;need(x>0&&y>0,'速さが正でない');let vp=1/x,vq=1/y,end=60*minutes;
+function segments(speed,stop,sign){let out=[],t=0,pos=0;while(t<end+1e-8){let dt=S/speed;out.push([t,t+dt,pos,sign*speed]);t+=dt;pos+=sign*S;out.push([t,t+stop,pos,0]);t+=stop;}return out;}
+let P=segments(vp,h,1),Q=segments(vq,2*h,-1),i=0,j=0,times=[],intervals=[];while(i<P.length&&j<Q.length){let a=P[i],b=Q[j],lo=Math.max(a[0],b[0]),hi=Math.min(a[1],b[1],end),r=a[2]+a[3]*(lo-a[0])-b[2]-b[3]*(lo-b[0]),vel=a[3]-b[3];if(hi>=lo-1e-9){if(Math.abs(vel)<1e-10){if(hi>lo+1e-8&&Math.abs(r/(6*S)-Math.round(r/(6*S)))<1e-8&&lo>1e-8)intervals.push([lo,hi]);}else{let r2=r+vel*(hi-lo);for(let z=Math.ceil(Math.min(r,r2)/(6*S)-1e-9);z<=Math.floor(Math.max(r,r2)/(6*S)+1e-9);z++){let t=lo+(z*6*S-r)/vel;if(t>1e-8&&t<=end+1e-8&&(!times.length||Math.abs(t-times[times.length-1])>1e-7))times.push(t);}}}if(a[1]<b[1]-1e-9)i++;else if(b[1]<a[1]-1e-9)j++;else{i++;j++;}}
+times.sort((a,b)=>a-b);let merged=[];for(let z of [...times.map(t=>[t,t]),...intervals].sort((a,b)=>a[0]-b[0])){if(merged.length&&z[0]<=merged[merged.length-1][1]+1e-7)merged[merged.length-1][1]=Math.max(merged[merged.length-1][1],z[1]);else merged.push(z);}times=merged.map(z=>z[0]);need(times.length>=2,'二度目まで確認不能');need(Math.abs(times[0]-(A*x+3*h))<1e-7&&Math.abs(times[1]-(C*x+7*h))<1e-7,'指定位置が最初・二度目の出会いでない');let ratio=fraction(vp/vq),nn,dd;if(typeof ratio==='number'){nn=ratio;dd=1;}else{let parts=ratio.split(' '),f=parts.pop().split('/').map(Number);dd=f[1];nn=f[0]+(parts.length?Number(parts[0])*dd:0);}return [[nn,dd],fraction(times[0]),times.length];}
+module.exports={a21:wrap(a21,{start:2025,m:7,k:4}),a22:wrap(a22,{angle:65}),b21:wrap(b21,{S:4,p:3,q:5,h:1,minutes:15}),b22:wrap(b22,{s:1,v:1,N:2026}),c21:wrap(c21,{a:2,b:3}),c22:wrap(c22,{m:100,k:100,d1:15,d2:101,d3:18})};
+
+// 解答冊子の答え（書き写し）
+Object.entries({a21:[2030,[1113,7777],343],a22:[6,36],b21:[[5,3],'14 5/8',58],b22:[1,3,2701],c21:[1000,[20013,20043,20073],333,572],c22:[5,[5,3],[1,48],[6,3],[4,153]]}).forEach(([k,b])=>{module.exports[k].book=b;});

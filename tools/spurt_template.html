@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>算数ラストスパート</title>
+<style>
+:root{--ink:#1a1d29;--sub:#6b7280;--line:#e5e7eb;--main:#1d4ed8;--main2:#1e3a8a;--red:#d6243a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Hiragino Kaku Gothic ProN','Hiragino Sans',Arial,sans-serif;background:#eef1f6;color:var(--ink)}
+button,select,input{font-family:inherit}
+.panel{max-width:820px;margin:16px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.panel h1{font-size:20px;display:flex;align-items:center}.panel h1 a{font-size:12px;font-weight:600;color:var(--sub);text-decoration:none;margin-left:auto}
+.panel h2{font-size:15.5px;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.lbl{font-size:12px;font-weight:700;min-width:6em}
+.chip{border:1px solid var(--line);background:#f7f7fb;border-radius:99px;padding:7px 13px;font-size:12.5px;cursor:pointer}
+.chip.on{background:var(--main);border-color:var(--main);color:#fff;font-weight:700}
+.btn{border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;background:#eef0f5;color:#333}
+.btn.main{background:linear-gradient(135deg,#2563eb,var(--main2));color:#fff}.btn.s{padding:6px 11px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12px;color:var(--sub);line-height:1.7}
+.msg{font-size:12.5px;line-height:1.7;background:#fff8e6;border:1px solid #f4dfa8;border-radius:10px;padding:8px 12px;margin:8px 0}.msg:empty{display:none}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step b{padding:0 10px;font-size:15px;min-width:64px;text-align:center}.step button{border:none;background:#eef0f5;width:36px;height:36px;font-size:18px;cursor:pointer}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}summary{font-size:13.5px;font-weight:700;cursor:pointer}
+input[type=text],input[type=number],select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;background:#fff}
+.lv{display:inline-block;min-width:22px;text-align:center;border-radius:6px;color:#fff;font-weight:800;font-size:12px;padding:2px 6px}
+.lv.A{background:#15803d}.lv.B{background:#b45309}.lv.C{background:#b91c1c}
+.gq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.gs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.mk{width:46px;height:42px;border-radius:10px;border:2px solid #cbd2dd;background:#fff;font-size:21px;font-weight:800;cursor:pointer;color:#15803d}
+.mk.x{color:#fff;background:var(--red);border-color:var(--red)}.mk.t{color:#fff;background:#d97706;border-color:#d97706}
+.scroll{overflow-x:auto}table.t{border-collapse:collapse;width:100%;font-size:12.5px}
+.t th,.t td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}.t th{font-size:11.5px;color:var(--sub);white-space:nowrap}
+.hx{color:var(--red);font-weight:800}.ht{color:#b45309;font-weight:800}.ho{color:#15803d}
+.st{white-space:nowrap;font-weight:700}
+
+/* 用紙：原本と同じ位置・同じ大きさ（mm） */
+.pg{position:relative;width:210mm;height:296.8mm;background:#fff;margin:14px auto;box-shadow:0 2px 14px rgba(0,0,0,.13);overflow:hidden;color:#000;font-family:'Hiragino Mincho ProN','Yu Mincho','YuMincho','MS PMincho',serif}
+.wrapPg{overflow-x:auto}
+.pg>*{position:absolute}
+.hd{left:14mm;top:11.6mm;font:500 10pt 'Hiragino Kaku Gothic ProN',sans-serif}
+.hl{left:13mm;top:16.8mm;width:184mm;border-top:.3mm solid #000}
+.cd{right:13mm;top:11.6mm;font:700 10pt ui-monospace,Menlo,monospace}
+.ban{left:14mm;top:19.4mm;width:62mm;height:7.4mm;border-radius:1.6mm;background:#222;color:#fff;font:700 12.5pt/7.4mm 'Hiragino Kaku Gothic ProN',sans-serif;text-align:center;letter-spacing:.08em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.side{left:155mm;top:20mm;width:42mm;font:500 9pt/1.5 'Hiragino Kaku Gothic ProN',sans-serif;text-align:right}
+.side .dt{font-size:14pt;font-weight:800;display:block;line-height:1.35;white-space:nowrap}.side .tm{display:block;margin-top:1.5mm;white-space:nowrap}
+.tx{font-size:10.5pt;line-height:8mm;text-align:justify}.tx b,.un b{font-weight:600}
+.no{display:inline-block;width:5.8mm;height:6mm;border:.3mm solid #000;text-align:center;line-height:5.4mm;font-size:12pt;margin-right:5mm;text-indent:0}
+.bx,.ab{border:.3mm solid #000}
+.ab{display:flex;align-items:center;justify-content:center}.av{font-size:15pt;color:var(--red);visibility:hidden}
+.pre{display:flex;align-items:center;font:600 12.5pt 'Hiragino Kaku Gothic ProN',sans-serif;white-space:nowrap}
+.un{display:flex;align-items:center;font-size:13pt;white-space:nowrap}.un .co{margin-left:0}
+.un sup{font-size:.62em;align-self:flex-start;margin-top:2.6mm}
+.pn{left:0;width:210mm;text-align:center;top:285.5mm;font-size:9.5pt}
+.pg svg{overflow:visible;display:block}.pg svg line,.pg svg path{stroke:#222;stroke-width:.25;fill:none}
+.pg svg path.f,.pg svg circle.f{fill:currentColor;stroke:none}.pg svg text{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;fill:currentColor}
+.pg svg .d{stroke-dasharray:.7 .5}.pg svg .b{stroke-width:.32}
+.sol{display:none;color:var(--red);font:500 8.7pt/1.62 'Hiragino Kaku Gothic ProN',sans-serif;padding:1.6mm 2.4mm}
+.sol svg line,.sol svg path{stroke:var(--red)}.sol sup{font-size:.7em;line-height:0}.sol .rt{float:right;margin-left:3mm}
+.sol .ti{line-height:1.36;margin-top:-.5mm}.sol .hs{display:block;margin-top:2mm;color:#1d4ed8}.sol .an{font-weight:800;text-underline-offset:.8mm}
+.mr{display:inline-block;min-width:1.35em;height:1.35em;line-height:1.28em;border:.2mm solid currentColor;border-radius:50%;text-align:center;font-size:.86em;margin:0 .3mm;vertical-align:.02em;padding:0 .1em}.mr.sq{border-radius:0}
+.pg svg :is(circle,rect){stroke:#222;stroke-width:.25;fill:none}.sol svg :is(circle,rect){stroke:var(--red)}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .5mm;font-size:.92em}.fr .nu{border-bottom:.25mm solid currentColor;padding:0 .7mm}.fr .de{padding:0 .7mm}
+.showA .sol{display:block}.showA .av{visibility:visible}
+@page{size:A4;margin:0}
+@media print{.noprint{display:none!important}body{background:#fff}.wrapPg{overflow:visible}.pg{margin:0;box-shadow:none;break-after:page;break-inside:avoid}.pg:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<div class="noprint">
+<div class="panel"><h1>算数ラストスパート <a href="/">← トップへ</a></h1>
+<p class="note">大問ごとに、原本と同じ枠・同じ図で、数を変えて出します。いま入っている大問：<b id="cnt"></b></p><div class="msg" id="msg"></div></div>
+
+<div class="panel" id="pGrade"><h2>① 採点する</h2><div id="grade"></div></div>
+
+<div class="panel"><h2>② 今日の用紙</h2>
+<div class="row"><span class="lbl">割合</span><span id="presets" class="row" style="margin:0"></span></div>
+<div class="row"><span class="lbl">レベルの題数</span><span id="steps" class="row" style="margin:0"></span></div>
+<div class="row"><span class="lbl">範囲</span><span id="rounds" class="row" style="margin:0"></span></div>
+<div class="row"><span class="lbl">足りないとき</span><button class="chip" data-fill="0">そのまま</button><button class="chip" data-fill="1">予定前・完成した大問で埋める</button></div>
+<div class="msg" id="info"></div>
+<div class="row"><button class="btn main" id="bPrint">印刷する</button><button class="btn" id="bNew">数を変えて作り直す</button><button class="btn" id="bAns">解答・解説を表示</button></div>
+<p class="note">印刷の画面では「用紙 A4・余白 なし（または既定）・倍率 100%」にしてください。枠が原本と同じ大きさになります。印刷したときだけ記録に残ります。</p>
+</div>
+
+<div class="panel"><h2>③ まちがいの一覧</h2>
+<div class="row"><button class="chip" data-f="ng">まちがえた大問</button><button class="chip" data-f="all">全部の大問</button></div>
+<div id="sum" class="note"></div><div class="scroll"><table class="t" id="list"></table></div>
+</div>
+
+<div class="panel"><details style="border:0;margin:0;padding:0"><summary>前の用紙・記録の持ち運び・出題のしくみ</summary>
+<div class="row"><input type="text" id="code" placeholder="LS-XXXXX-0001" size="22"><button class="btn s" id="bCode">この番号の用紙を出す</button></div>
+<div class="row"><button class="btn s" id="bOut">記録を書き出す</button><label class="btn s">記録を読みこむ<input type="file" id="fIn" accept=".json,application/json" hidden></label></div>
+<p class="note">・はじめてで全部○なら完成。✗・△があれば、翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成。<br>・△は「ヒントや解答を見て解けた・説明できなかった」。予定の上では✗と同じです。<br>・各レベルで、予定日が来た解き直しを先に、残りを新しい大問（原本の順）にします。</p>
+</details></div>
+</div>
+<div class="wrapPg"><div id="paper"></div></div>
+
+<script>
+/*__GEN__*/
+</script>
+<script>
+/*__PLAN__*/
+</script>
+<script>
+'use strict';
+const KEY='spurt.tests',OKEY='spurt.opt',$=id=>document.getElementById(id),TPL=LS.TPL;
+const CAUSE=['読みちがい','方針が出ない','とちゅうで止まった','計算・答えの形','数え落とし'];
+const KIND={nw:'新しい大問',rv:'解き直し',fn:'5日後の確かめ',ex:'練習'};
+const PRE=[['標準 A2・B2・C2',2,2,2],['守り AB中心',3,3,0],['守り＋C少し',3,2,1],['攻め BC中心',1,3,2],['Aだけ',6,0,0]];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const md=d=>{const [,m,q]=d.split('-').map(Number);return `${m}/${q}`};
+const jd=d=>{const [y,m,q]=d.split('-').map(Number);return `${m}月${q}日（${'日月火水木金土'[new Date(y,m-1,q).getDay()]}）`};
+function say(s){$('msg').textContent=s}
+const okTest=t=>t&&/^LS-/.test(t.code)&&/^\d{4}-\d\d-\d\d$/.test(t.d)&&Array.isArray(t.items)&&t.items.length&&t.items.every(i=>TPL[i.t]&&Number.isInteger(i.s))
+  &&Array.isArray(t.r)&&t.r.length===t.items.length&&t.r.every((r,i)=>Array.isArray(r)&&r.length===TPL[t.items[i].t].subs&&r.every(x=>['','o','x','t'].includes(x)))&&(!t.gd||/^\d{4}-\d\d-\d\d$/.test(t.gd))
+  &&(t.cs===undefined||(Array.isArray(t.cs)&&t.cs.length===t.items.length&&t.cs.every(c=>Array.isArray(c)&&c.every(x=>x===null||typeof x==='string'))));
+let H={tests:[]};try{const h=JSON.parse(localStorage.getItem(KEY)||'null');if(h&&Array.isArray(h.tests))H=h}catch(e){}
+let opt={A:2,B:2,C:2,rounds:[],fill:false};try{Object.assign(opt,JSON.parse(localStorage.getItem(OKEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){say('この端末に保存できませんでした（プライベートモードなど）。')}};
+const saveOpt=()=>{try{localStorage.setItem(OKEY,JSON.stringify(opt))}catch(e){}};
+let DR=null; // 採点ずみの用紙を直すときの下書き（確定するまで記録に入れない）
+const gq=()=>{const q=H.tests.find(t=>t.code===sel);if(!q||!q.gd)return q;if(!DR||DR.code!==sel)DR=JSON.parse(JSON.stringify(q));return DR};
+let CUR=null,showA=false,filt='ng',sel=null,added=null;
+const RN=[...new Set(LS.ORDER.map(t=>TPL[t].round))];
+
+/* 前に出したのと同じ数にならないたねを選ぶ */
+function build(items){
+  if(!items.length)return null;
+  const used={};H.tests.forEach(q=>q.items.forEach(i=>{(used[i.t]=used[i.t]||[]).push(JSON.stringify(LS.params(i.t,i.s)))}));
+  let best=null,bs=1e9,s0=Math.floor(Math.random()*33554432);
+  for(let k=0;k<300&&bs>0;k++){const seed=(s0+k*7919)%33554432;let sc=0;
+    items.forEach((it,i)=>{const p=JSON.stringify(LS.params(it.t,LS.itemSeed(seed,i))),u=used[it.t]||[],j=u.lastIndexOf(p);if(j>=0&&!TPL[it.t].fixed)sc+=j===u.length-1?50:1});
+    if(sc<bs){bs=sc;best=seed}}
+  return{code:LS.encodeCode(best,items.map(i=>i.t)),d:today(),v:LS.VERSION,items:items.map((it,i)=>({t:it.t,s:LS.itemSeed(best,i),k:it.k,c:it.c})),r:items.map(i=>Array(TPL[i.t].subs).fill('')),cs:items.map(i=>Array(TPL[i.t].subs).fill(''))};
+}
+function fresh(){const c=PL.choose(H.tests,TPL,LS.ORDER,opt,today());CUR=build(c.items);showA=false;
+  const a=[];if(CUR)a.push('出す大問：'+c.items.map(i=>`${TPL[i.t].level}「${TPL[i.t].name}」（${KIND[i.k]}）`).join('、'));
+  else a.push('いま出せる大問がありません。');
+  const s=Object.keys(c.short);if(s.length)a.push(`${s.map(l=>`${l}があと${c.short[l]}題`).join('、')}足りません（出せる大問がもうありません）。`);
+  const h=Object.keys(c.held);if(h.length)a.push(`${h.map(l=>`${l}が${c.held[l]}題`).join('、')}、解き直しの予定日が来ていますが、題数の設定で入っていません。`);
+  $('info').innerHTML=a.map(esc).join('<br>');drawPaper()}
+
+function drawPaper(){
+  $('paper').className=showA?'showA':'';$('bAns').textContent=showA?'問題だけにする':'解答・解説を表示';$('bPrint').disabled=!CUR;$('bAns').disabled=!CUR;
+  if(!CUR){$('paper').innerHTML='';return}
+  let k=0;const out=[];
+  CUR.items.forEach(it=>{const d=TPL[it.t],p=LS.make(it.t,it.s,CUR.v||1);
+    p.pages.forEach((els,j)=>{k++;out.push(`<section class="pg" data-t="${it.t}"><div class="hd">算数ラストスパート Ⅰ　${d.src.replace(/ レベル.*/,'')}</div><div class="cd">${CUR.code}</div><div class="hl"></div>`
+      +(j===0?`<div class="ban">レベル ${d.level}</div>`:'')
+      +`<div class="side"><span class="dt">${jd(CUR.d)}</span>${j===0?`${it.c?`出題${it.c}回目`:''}<span class="tm">かかった時間　　　　分</span>`:''}</div>`
+      +els.join('')+`<div class="pn">— ${k} —</div></section>`)})});
+  $('paper').innerHTML=out.join('');
+}
+
+function drawOpt(){
+  $('cnt').textContent=`${LS.ORDER.length}題（${PL.LV.map(l=>`${l}${LS.ORDER.filter(t=>TPL[t].level===l).length}`).join('・')}）`;
+  $('presets').innerHTML=PRE.map((p,i)=>`<button class="chip ${opt.A===p[1]&&opt.B===p[2]&&opt.C===p[3]?'on':''}" data-p="${i}">${p[0]}</button>`).join('');
+  $('steps').innerHTML=PL.LV.map(l=>`<span class="step"><button data-l="${l}" data-n="-1" aria-label="${l}を減らす">−</button><b>${l} ${opt[l]}題</b><button data-l="${l}" data-n="1" aria-label="${l}を増やす">＋</button></span>`).join('')+`<span class="note">計 ${opt.A+opt.B+opt.C}題</span>`;
+  $('rounds').innerHTML=`<button class="chip ${opt.rounds.length?'':'on'}" data-r="0">全部</button>`+RN.map(r=>`<button class="chip ${opt.rounds.includes(r)?'on':''}" data-r="${r}">第${r}回 ${LS.ROUNDS[r]}</button>`).join('');
+  document.querySelectorAll('[data-fill]').forEach(b=>b.classList.toggle('on',!!+b.dataset.fill===!!opt.fill));
+  document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
+}
+const MK={'':'・',o:'○',x:'✗',t:'△'};
+function drawGrade(){
+  const L=H.tests.slice().reverse(),w=L.filter(t=>!t.gd);
+  if(!L.length){$('grade').innerHTML='<p class="note">印刷した用紙がここに並びます。</p>';return}
+  if(!sel||!L.some(t=>t.code===sel))sel=(w[w.length-1]||L[0]).code;
+  const q=gq();
+  $('grade').innerHTML=`<div class="row"><select id="gSel">${w.concat(L.filter(t=>t.gd)).map(t=>`<option value="${t.code}" ${t.code===sel?'selected':''}>${t.gd?'採点ずみ':'採点待ち'}　${md(t.d)}　${t.code}</option>`).join('')}</select>
+   <button class="btn s" data-g="ans">解答・解説を見る</button><button class="btn s" data-g="q">問題だけで出す</button></div>
+   <p class="note">まちがえた小問をタップ：✗ → △ → ○。最後に「採点を確定する」を押すと、予定と一覧に入ります。</p>`
+   +q.items.map((it,i)=>{const d=TPL[it.t],a=LS.make(it.t,it.s,q.v||1).ans;return `<div class="gq"><span class="lv ${d.level}">${d.level}</span> <b>${d.name}</b> <span class="note">${d.src}・${d.field}</span>`
+     +a.map((v,j)=>`<div class="gs"><button class="mk ${q.r[i][j]}" data-m="${i},${j}" aria-label="${d.name} ${LS.lab(it.t,j)}">${MK[q.r[i][j]||'o']}</button><span>${LS.lab(it.t,j)} 正解 <b>${LS.show(it.t,v,j)}</b></span>${q.r[i][j]&&q.r[i][j]!=='o'?`<select data-c="${i},${j}"><option value="">原因</option>${CAUSE.map(c=>`<option ${q.cs&&q.cs[i]&&q.cs[i][j]===c?'selected':''}>${c}</option>`).join('')}</select>`:''}</div>`).join('')+'</div>'}).join('')
+   +`<div class="row"><label class="note">解いた日 <input type="date" id="gDay" value="${q.gd||today()}" min="${q.d}" max="${today()}"></label><label class="note">かかった時間 <input type="number" id="gMin" min="1" max="300" style="width:5.5em" value="${q.min||''}"> 分</label><button class="btn main" data-g="fix">${q.gd?'採点を直して確定する':'採点を確定する'}</button>${q.gd?`<span class="note">採点ずみ。直したら、確定を押すと記録に入ります</span>`:'<button class="btn s" data-g="del">解かなかった（記録から外す）</button>'}</div>`;
+}
+function drawList(){
+  const S=PL.states(H.tests,LS.ORDER),t0=today(),bad=t=>S[t].hist.some(h=>h.r.some(x=>x!=='o'));
+  const lv={};PL.LV.forEach(l=>lv[l]=[0,0]);const cs={};
+  H.tests.filter(q=>q.gd).forEach(q=>q.items.forEach((it,i)=>q.r[i].forEach((x,j)=>{const a=lv[TPL[it.t].level];a[1]++;if(x==='o')a[0]++;else{const c=q.cs&&q.cs[i]&&q.cs[i][j];if(c)cs[c]=(cs[c]||0)+1}})));
+  $('sum').innerHTML='小問の正解：'+PL.LV.map(l=>`${l} ${lv[l][1]?`${lv[l][0]}/${lv[l][1]}（${Math.round(lv[l][0]/lv[l][1]*100)}%）`:'まだ'}`).join('　')+(Object.keys(cs).length?'<br>原因：'+Object.entries(cs).sort((a,b)=>b[1]-a[1]).map(([c,k])=>`${esc(c)} ${k}`).join('・'):'');
+  const rows=LS.ORDER.filter(t=>filt==='all'||bad(t)).sort((a,b)=>filt==='all'?0:(S[a].due||'9')<(S[b].due||'9')?-1:1);
+  $('list').innerHTML=rows.length?`<tr><th>大問</th><th>小問ごとの記録（古い順）</th><th>原因</th><th>状態</th><th></th></tr>`+rows.map(t=>{const d=TPL[t],z=S[t],cc=[...new Set(z.hist.flatMap(h=>h.cs).filter(Boolean))];
+    const st=z.pend?'採点待ち':z.s==='new'?'まだ':z.s==='o'?'完成':(z.s==='x'?'解き直し ':'5日後の確かめ ')+(z.due<=t0?'今日':md(z.due));
+    return `<tr><td><span class="lv ${d.level}">${d.level}</span> <b>${d.name}</b><br><span class="note">${d.src}・${d.field}</span></td><td>${Array.from({length:d.subs},(_,j)=>`${LS.lab(t,j)} `+(z.hist.map(h=>`<span class="h${h.r[j]}" title="${h.d}">${MK[h.r[j]]}</span>`).join('')||'—')+(n=>n?` <span class="note">✗・△ ${n}回</span>`:'')(z.hist.filter(h=>h.r[j]!=='o').length)).join('<br>')}${z.hist.length?`<br><span class="note">解いた日 ${z.hist.map(h=>md(h.d)).join('・')}</span>`:''}</td><td>${cc.map(esc).join('<br>')||'—'}</td><td class="st">${st}</td><td><button class="btn s" data-one="${t}">この大問を出す</button></td></tr>`}).join('')
+   :'<tr><td class="note">まちがえた大問はまだありません。</td></tr>';
+}
+function all(){drawOpt();drawGrade();drawList()}
+function view(q,a){CUR=q;showA=a;drawPaper();$('info').textContent=`${q.code}（${md(q.d)}）の用紙を出しています。`;$('paper').scrollIntoView({behavior:'smooth'})}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  if(D.p!==undefined){const p=PRE[D.p];opt.A=p[1];opt.B=p[2];opt.C=p[3]}
+  else if(D.l){opt[D.l]=Math.max(0,Math.min(6,opt[D.l]+ +D.n))}
+  else if(D.r!==undefined){const r=+D.r;opt.rounds=!r?[]:opt.rounds.includes(r)?opt.rounds.filter(x=>x!==r):[...opt.rounds,r].sort()}
+  else if(D.fill!==undefined)opt.fill=!!+D.fill;
+  else if(D.f){filt=D.f;drawOpt();drawList();return}
+  else if(D.one){const S=PL.states(H.tests,LS.ORDER)[D.one],k=S.s==='new'?'nw':S.due&&S.due<=today()?(S.s==='x'?'rv':'fn'):'ex';CUR=build([{t:D.one,k,c:S.cnt+1}]);showA=false;$('info').textContent=`「${TPL[D.one].name}」だけの用紙です（${KIND[k]}）。`;drawPaper();$('bPrint').scrollIntoView({behavior:'smooth',block:'center'});return}
+  else if(D.m){const q=gq(),[i,j]=D.m.split(',').map(Number);q.r[i][j]={'':'x',o:'x',x:'t',t:'o'}[q.r[i][j]];if(q.r[i][j]==='o'&&q.cs&&q.cs[i])q.cs[i][j]='';save();drawGrade();return}
+  else if(D.g){const q=H.tests.find(t=>t.code===sel);
+    if(D.g==='ans')return view(q,true);if(D.g==='q')return view(q,false);
+    if(D.g==='del'){if(!confirm(`${q.code} を記録から外しますか？`))return;H.tests=H.tests.filter(t=>t!==q);sel=null}
+    else{const w=gq(),dd=$('gDay').value;if(!/^\d{4}-\d\d-\d\d$/.test(dd)||dd<q.d||dd>today()){say('解いた日は、印刷した日から今日までの日にしてください。');return}
+      q.r=w.r.map(r=>r.map(x=>x||'o'));q.cs=w.cs;q.gd=dd;q.u=Date.now();DR=null;const m=+$('gMin').value;if(m>0)q.min=m;else delete q.min;say(`${q.code} を採点しました。`);sel=null}
+    save();all();fresh();return}
+  else return;
+  saveOpt();drawOpt();fresh()});
+document.addEventListener('change',e=>{const D=e.target.dataset;
+  if(e.target.id==='gSel'){sel=e.target.value;DR=null;drawGrade()}
+  else if(e.target.id==='gMin'){const q=gq(),m=+e.target.value;if(m>0)q.min=m;else delete q.min;save()}
+  else if(D.c){const q=gq(),[i,j]=D.c.split(',').map(Number);q.cs=q.cs||q.items.map(()=>[]);q.cs[i]=q.cs[i]||[];q.cs[i][j]=e.target.value;save()}
+  else if(e.target.id==='fIn'&&e.target.files[0]){const f=new FileReader();f.onload=()=>{try{const j=JSON.parse(f.result);if(j.subj!=='spurt'||!Array.isArray(j.tests)||!j.tests.every(okTest))throw 0;const r=HIST.merge(j.tests);say(`記録を読みこみました（新しく${r.add}枚・更新${r.upd}枚・この端末のほうが新しいのでそのまま${r.keep}枚）。`)}catch(x){say('このファイルは読みこめませんでした（算数ラストスパートの記録ではないか、中身がこわれています）。')}e.target.value=''};f.readAsText(e.target.files[0])}});
+$('bNew').onclick=fresh;$('bAns').onclick=()=>{showA=!showA;drawPaper()};
+$('bPrint').onclick=()=>{if(!CUR)return;sel=null;DR=null;
+  if(!showA&&!H.tests.some(t=>t.code===CUR.code)){H.tests.push(CUR);save();added=CUR.code;all()}
+  window.print()};
+window.addEventListener('afterprint',()=>{const c=added;added=null;if(!c)return;setTimeout(()=>{if(!confirm('印刷できましたか？（キャンセルなら記録に残しません）')){H.tests=H.tests.filter(t=>t.code!==c);save();all()}},200)});
+$('bCode').onclick=()=>{const d=LS.decodeCode($('code').value);if(!d){say('番号を読めませんでした。');return}const q=H.tests.find(t=>t.code===d.code);
+  view(q||{code:d.code,d:today(),v:LS.VERSION,items:d.items,r:d.items.map(i=>Array(TPL[i.t].subs).fill('')),cs:d.items.map(i=>Array(TPL[i.t].subs).fill(''))},false)};
+$('bOut').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({subj:'spurt',tests:H.tests})],{type:'application/json'}));a.download=`算数ラストスパート_記録_${today()}.json`;a.click()};
+window.HIST={clearAll(){localStorage.removeItem(KEY);H={tests:[]};all();fresh()},
+  merge(ts){let add=0,upd=0,keep=0;ts.forEach(t=>{const i=H.tests.findIndex(x=>x.code===t.code);if(i<0){H.tests.push(t);add++}else if(t.gd&&(!H.tests[i].gd||(t.u||0)>(H.tests[i].u||0))){H.tests[i]={...H.tests[i],...t,d:H.tests[i].d};upd++}else keep++});DR=null;H.tests.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);save();all();fresh();return{add,upd,keep}}};
+all();fresh();
+</script>
+</body>
+</html>
