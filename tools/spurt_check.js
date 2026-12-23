@@ -149,7 +149,7 @@ const CH = {
   a11: { book: [2, 6, 6], verify: (g, a) => verify('a11', g, a), all: () => enumerate('a11') },
   b11: { book: [150, [8, 3], 170], verify: (g, a) => verify('b11', g, a), all: () => enumerate('b11') },
 };
-for (let k = 1; k <= 6; k++) { let f; try { f = require.resolve(`./spurt_check_r${k}.js`); } catch (e) { continue; } Object.assign(CH, require(f)); }
+for (const k of ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'k1', 'k2', 'k3', 'k4']) { let f; try { f = require.resolve(`./spurt_check_${k}.js`); } catch (e) { continue; } Object.assign(CH, require(f)); }
 
 if (require.main === module) {
   const G = require('./spurt_gen.js'), J = JSON.stringify, only = process.argv[2];   // node tools/spurt_check.js a2 … 記号の頭で部分だけ

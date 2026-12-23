@@ -42,17 +42,22 @@ const arc = (x1, y1, x2, y2, h, s, z = 3.2) => { const dx = x2 - x1, dy = y2 - y
 const raw = (x, y, w, h, html) => `<div class="fg" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${html}</div>`;
 const H = { n, near, gcd, ratio, fr, cm2, U, disp, txt, box, ans, raw, lead, svg, T, L, circ, maru, shikaku, Tc, arc };
 
-/* 回ごとのファイル（spurt_r1.js〜）から大問を集める */
+/* 回ごとのファイル（spurt_r1.js〜r6.js、夏期編は spurt_k1.js〜k4.js）から大問を集める */
 const TPL = {};
-const mods = typeof module !== 'undefined' && module.exports ? [1, 2, 3, 4, 5, 6].map(k => { try { require.resolve(`./spurt_r${k}.js`); } catch(e){ return null; } return require(`./spurt_r${k}.js`); }).filter(Boolean) : (root.LS_ROUNDS || []);
+const mods = typeof module !== 'undefined' && module.exports ? ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'k1', 'k2', 'k3', 'k4'].map(k => { try { require.resolve(`./spurt_${k}.js`); } catch(e){ return null; } return require(`./spurt_${k}.js`); }).filter(Boolean) : (root.LS_ROUNDS || []);
 mods.forEach(f => Object.assign(TPL, f(H)));
 
 // 名前＝レベル・回・番号（a12 ＝ 第1回 レベルA [2]）。番号の復元に使うので、並びは変えず後ろに足すだけ
 const KEYS = ['a11', 'b11', 'a12', 'b12', 'c11', 'c12', 'a21', 'a22', 'b21', 'b22', 'c21', 'c22', 'a31', 'a32', 'b31', 'b32', 'c31', 'c32', 'a41', 'a42', 'b41', 'b42', 'c41', 'c42', 'a51', 'a52', 'b51', 'b52', 'c51', 'c52', 'a61', 'a62', 'b61', 'b62', 'c61', 'c62'];
-const ORDER = [...KEYS].sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[2] - y[2])).filter(t => TPL[t]);   // 画面・出題の順（原本の順）
+const NK = KEYS.length;   // ここまでが第1〜6回
+// 夏期編：k＋回＋種類（w ウォーミングアップ・a・b・c・t チャレンジテスト。レベルは w＝A、t＝B・C に入れる）＋原本の番号（k1a1 ＝ 夏期第1回 レベルA [1]）。round は 11〜14
+for(const k of [1, 2, 3, 4]) KEYS.push(...['w0', 'a1', 'b2', 'c3', 't1', 't2'].map(x => `k${k}${x}`));
+const ORDER = [...KEYS.slice(0, NK)].sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[2] - y[2])).concat(KEYS.slice(NK)).filter(t => TPL[t]);   // 画面・出題の順（原本の順）
 const lab = (t, j) => (TPL[t].lab || [])[j] || `(${j + 1})`;                                   // 小問の呼び方
 const show = (t, a, j) => Array.isArray(a) ? a.filter(x => x !== '').map(disp).join((TPL[t].sep || [])[j] || '：') : disp(a);   // 答えを1行で
-const ROUNDS = { 1: '麻布の「誘導性」を楽しむ①', 2: '周期を探り、活用する', 3: '事象を「和と差」と「比」で捉える', 4: '麻布の「誘導性」を楽しむ②', 5: '「対称性」という視点', 6: '麻布の「図形」を楽しむ' };
+const ROUNDS = { 1: '麻布の「誘導性」を楽しむ①', 2: '周期を探り、活用する', 3: '事象を「和と差」と「比」で捉える', 4: '麻布の「誘導性」を楽しむ②', 5: '「対称性」という視点', 6: '麻布の「図形」を楽しむ',
+  11: '麻布の「数の世界」を楽しむ', 12: '麻布の「図形」を楽しむ', 13: '麻布の「文章題」を制覇する', 14: '麻布の「誘導問題」を楽しむ' };
+const rname = r => r > 10 ? `夏期 第${r - 10}回` : `第${r}回`;
 
 const mix = s => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
 const pools = {};
@@ -68,6 +73,6 @@ function decodeCode(code){
   const items = []; for(let i = 0; i < m[2].length; i += 2){ const t = KEYS[C32.indexOf(m[2][i]) * 32 + C32.indexOf(m[2][i + 1])]; if(!t || !TPL[t]) return null; items.push({ t, s: itemSeed(seed, i / 2) }); }
   return { code: `LS-${m[1]}-${m[2]}`, seed, items };
 }
-const API = { VERSION, TPL, KEYS, ORDER, ROUNDS, lab, show, disp, params, make, itemSeed, encodeCode, decodeCode };
+const API = { VERSION, TPL, KEYS, ORDER, ROUNDS, rname, lab, show, disp, params, make, itemSeed, encodeCode, decodeCode };
 if(typeof module !== 'undefined' && module.exports) module.exports = API; else root.LS = API;
 })(typeof self !== 'undefined' ? self : this);

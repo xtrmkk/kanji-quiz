@@ -154,7 +154,7 @@ function drawPaper(){
   if(!CUR){$('paper').innerHTML='';return}
   let k=0;const out=[];
   CUR.items.forEach(it=>{const d=TPL[it.t],p=LS.make(it.t,it.s,CUR.v||1);
-    p.pages.forEach((els,j)=>{k++;out.push(`<section class="pg" data-t="${it.t}"><div class="hd">算数ラストスパート Ⅰ<br>${d.src.replace(/ レベル.*/,'')}</div><div class="cd">${CUR.code}</div><div class="hl"></div>`
+    p.pages.forEach((els,j)=>{k++;out.push(`<section class="pg" data-t="${it.t}"><div class="hd">${d.round>10?'ラストスパート教材 Ⅰ':'算数ラストスパート Ⅰ'}<br>${d.round>10?LS.rname(d.round).replace('夏期 ','夏期集中特訓 '):LS.rname(d.round)}</div><div class="cd">${CUR.code}</div><div class="hl"></div>`
       +(j===0?`<div class="ban noprint">レベル ${d.level}</div>`:'')
       +`<div class="top"><span>${jd(CUR.d)}</span>${k===1?'<span class="sc">点数<i></i>点</span>':''}</div>`
       +(j===0?`<div class="side">${it.c?`出題${it.c}回目`:''}<span class="tm">かかった時間　　　　分</span></div>`:'')
@@ -167,7 +167,7 @@ function drawOpt(){
   $('presets').innerHTML=PRE.map((p,i)=>`<button class="chip ${opt.A===p[1]&&opt.B===p[2]&&opt.C===p[3]?'on':''}" data-p="${i}">${p[0]}</button>`).join('');
   $('steps').innerHTML=PL.LV.map(l=>`<span class="step"><button data-l="${l}" data-n="-1" aria-label="${l}を減らす">−</button><b>${l} ${opt[l]}題</b><button data-l="${l}" data-n="1" aria-label="${l}を増やす">＋</button></span>`).join('')+`<span class="note">計 ${opt.A+opt.B+opt.C}題</span>`;
   $('fields').innerHTML=`<button class="chip ${opt.fields.length?'':'on'}" data-fd="">全部</button>`+FN.map(f=>`<button class="chip ${opt.fields.includes(f)?'on':''}" data-fd="${f}">${f}（${PL.LV.map(l=>[l,LS.ORDER.filter(t=>TPL[t].field===f&&TPL[t].level===l).length]).filter(x=>x[1]).map(x=>x.join('')).join('・')}）</button>`).join('');
-  $('rounds').innerHTML=`<button class="chip ${opt.rounds.length?'':'on'}" data-r="0">全部</button>`+RN.map(r=>`<button class="chip ${opt.rounds.includes(r)?'on':''}" data-r="${r}">第${r}回 ${LS.ROUNDS[r]}</button>`).join('');
+  $('rounds').innerHTML=`<button class="chip ${opt.rounds.length?'':'on'}" data-r="0">全部</button>`+RN.map(r=>`<button class="chip ${opt.rounds.includes(r)?'on':''}" data-r="${r}">${LS.rname(r)} ${LS.ROUNDS[r]}</button>`).join('');
   document.querySelectorAll('[data-fill]').forEach(b=>b.classList.toggle('on',!!+b.dataset.fill===!!opt.fill));
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
 }
@@ -201,7 +201,7 @@ function view(q,a){CUR=q;showA=a;drawPaper();$('info').textContent=`${q.code}（
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
   if(D.p!==undefined){const p=PRE[D.p];opt.A=p[1];opt.B=p[2];opt.C=p[3]}
   else if(D.l){opt[D.l]=Math.max(0,Math.min(6,opt[D.l]+ +D.n))}
-  else if(D.r!==undefined){const r=+D.r;opt.rounds=!r?[]:opt.rounds.includes(r)?opt.rounds.filter(x=>x!==r):[...opt.rounds,r].sort()}
+  else if(D.r!==undefined){const r=+D.r;opt.rounds=!r?[]:opt.rounds.includes(r)?opt.rounds.filter(x=>x!==r):[...opt.rounds,r].sort((x,y)=>x-y)}
   else if(D.fd!==undefined)opt.fields=!D.fd?[]:opt.fields.includes(D.fd)?opt.fields.filter(x=>x!==D.fd):[...opt.fields,D.fd];
   else if(D.fill!==undefined)opt.fill=!!+D.fill;
   else if(D.f){filt=D.f;drawOpt();drawList();return}
