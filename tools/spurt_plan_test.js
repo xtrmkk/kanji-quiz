@@ -43,6 +43,12 @@ for(let m = 1; m <= 300; m++){
 }
 A.equal(seen.size, 36);   // どの大問も出る
 A.deepEqual(cm([], { mix: 0 }).items.map(i => i.t), ['A00', 'B00', 'C00']);
+// 解き直しオフ：予定日が来ていても、予定前でも入れない。held で知らせる。完成した大問は「埋める」で出る
+{ const q = [T('2026-12-23', 'a', x), T('2026-12-23', 'b', o)], f = (opt, d) => ch(q, { rv: false, ...opt }, d);
+  A.deepEqual(f({}, '2026-12-24').items.map(i => i.t), ['a2', 'c']); A.deepEqual(f({}, '2026-12-24').held, { A: 1 });
+  A.deepEqual(f({ fill: true }, '2026-12-23').items.map(i => i.t), ['a2', 'b', 'c']);
+  A.equal(ch(q, { rv: true }, '2026-12-24').items[0].t, 'a');
+  for(let m = 1; m <= 50; m++) A.ok(cm([T('2026-12-23', 'C03', x)], { mix: m, rv: false, C: 6 }).items.every(i => i.k === 'nw' && i.t !== 'C03')); }
 const p = { code: 'z', d: '2026-12-23', items: [{ t: 'a', s: 1 }], r: [['', '']] };
 A.deepEqual(ch([p], { B: 0, C: 0 }, '2026-12-24').items.map(i => i.t), ['a2']);         // 採点待ちは出さない
 // 今日のうちの解き直し：今日✗・△のままの大問だけ。今日のうちに○なら、その場で完成
