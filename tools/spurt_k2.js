@@ -136,7 +136,7 @@ TPL.k2a1={
   ],[
    txt(14,22,67,`(2) <b>1</b> 辺が <b>${s}cm</b> の正方形があります．斜線部分の面積を求めなさい．`),
    raw(81,17,60,53,triangleFig(s,h)),
-   box(14,74,130,106,`<div style="position:absolute;left:75mm;top:56mm">${extendedFig(p,q,s,h)}</div><div style="width:73mm">右の図で，平行線や相似を利用すると<br>FG：GC＝BE：EC<br>＝AF：FD＝${p}：${q}<br>${circ(p)}＝${n(h)}cmなので，<br>${exact(h)}×${exact(h)}＝${exact(small)}${cm2}<br>…小正方形の面積<br>(1)の結果を利用して，<br>${exact(small)}×${fr(m,z)}＝${exact(medium)}${cm2}<br>…中正方形の面積<br>${exact(medium)}×${fr(1,2)}＝${exact(tri)}${cm2}<br>…三角形CFBの面積<br>三角形CFBと三角形CGEは相似で，<br>その相似比は${q}：${p+q}ですから<br>面積比は${q*q}：${den}です。<br>よって，求める三角形CGEの面積は<br>${exact(tri)}×${fr(q*q,den)}＝${U(v+cm2)}</div>`,
+   box(14,74,130,106,`<div style="position:absolute;left:75mm;top:56mm">${extendedFig(p,q,s,h)}</div><div style="width:73mm">右の図で，平行線や相似を利用すると<br>FG：GC＝BE：EC<br>＝AF：FD＝${p}：${q}<br>${circ(p)}＝${n(h)}cmなので，<br>${exact(h)}×${exact(h)}＝${exact(small)}${cm2}<br>…小正方形の面積<br>(1)の結果を利用して，<br>${exact(small)}×${fr(m,z)}＝${exact(medium)}${cm2}<br>…中正方形の面積<br>${exact(medium)}×${fr(1,2)}＝${exact(tri)}${cm2}<br>…三角形CFBの面積<br>三角形CGEと三角形CFBは相似で，<br>その相似比は${q}：${p+q}ですから<br>面積比は${q*q}：${den}です。<br>よって，求める三角形CGEの面積は<br>${exact(tri)}×${fr(q*q,den)}＝${U(v+cm2)}</div>`,
     `<div style="position:absolute;left:74mm;top:3.5mm">${triangleFig(s,h,'inner')}</div>`),
    ans(19.5,181.5,33,14.5,'答',cm2,v),
   ]];

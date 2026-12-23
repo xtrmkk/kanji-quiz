@@ -95,7 +95,7 @@ TPL.k3a1 = {
 const cases = M => { const o = []; for(let E = 1; E * M < 100; E++){ const I = E + 3, K = I * M - 100, c = []; if(K <= 0) continue; for(let F = Math.floor(K / 3); F >= 1; F--){ const h = K - 3 * F; if(h < 2 || h % 2) continue; const Hh = h / 2, J = M - F - Hh; if(J >= 1) c.push([F, Hh, J]); } o.push({ E, G: E + 1, I, K, c }); } return o; };
 const bestOf = M => cases(M).filter(q => q.c.length).map(q => ({ E: q.E, r: q.c[0] })).sort((a, b) => b.r[2] - a.r[2]);
 TPL.k3b2 = {
-  round: 13, level: 'B', no: 2, field: '和と差', name: 'テストの問題数', src: '夏期第3回 レベルB [2]', subs: 2, sep: ['，', '，'],
+  round: 13, level: 'B', no: 2, field: '数の性質', name: 'テストの問題数', src: '夏期第3回 レベルB [2]', subs: 2, sep: ['，', '，'],
   book: { A: 29, M: 26 },
   pool(){
     const o = [], okA = [27, 28, 30, 31, 32, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 45, 46], okM = [];
@@ -223,7 +223,7 @@ TPL.k3t1 = {
 
 /* ───── チャレンジテストⅢ [2] くり上がり合格 ───── */
 TPL.k3t2 = {
-  round: 13, level: 'C', no: 2, field: '和と差', name: 'くり上がり合格と平均点', src: '夏期第3回 チャレンジテストⅢ [2]', subs: 1,
+  round: 13, level: 'C', no: 2, field: '割合と比', name: 'くり上がり合格と平均点', src: '夏期第3回 チャレンジテストⅢ [2]', subs: 1,
   book: { S: 960, P: 360, u: 40, f: 2, r: 1 },
   pool(){
     const o = [];

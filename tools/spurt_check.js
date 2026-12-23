@@ -161,6 +161,7 @@ if (require.main === module) {
     const d = G.TPL[t], c = CH[t], pool = d.fixed ? [d.book] : d.pool();
     if (!c) { ng(`${t}：検算が無い`); continue; }
     if (J(d.ans(d.book)) !== J(c.book)) ng(`${t}：原本の数で冊子の答えと一致しない ${J(d.ans(d.book))}（冊子 ${J(c.book)}）`);
+    if (!['速さ', '割合と比', '数の性質', '規則性', '場合の数', '平面図形', '立体図形'].includes(d.field)) ng(`${t}：分野「${d.field}」は7つの中に無い`);
     if (!d.fixed && pool.length < 4) ng(`${t}：数値替えが ${pool.length} 通りしかない`);
     if (!d.fixed && pool.some(g => J(g) === J(d.book))) ng(`${t}：原本の数が入っている`);
     if (new Set(pool.map(g => J(g))).size !== pool.length) ng(`${t}：同じ数が2回入っている`);
@@ -170,6 +171,7 @@ if (require.main === module) {
       if (a.length !== d.subs) ng(`${t}：小問の数 subs=${d.subs} と答えの数 ${a.length} が違う`);
       let e; try { e = c.verify(g, a); } catch (x) { e = ['検算が止まった ' + x.message]; }
       e.forEach(m => ng(`${t} ${J(g)}：${m}`));
+      if (d.make(g).some(p => !p.length)) ng(`${t} ${J(g)}：白紙のページがある`);
       const all = d.make(g).flat().join(''), q = plain(all);
       for (const [k, x] of Object.entries(g)) if (!(d.hide || []).includes(k) && !q.includes(String(x))) ng(`${t} ${J(g)}：問題文に ${k}=${x} が無い`);
       const shown = [...all.matchAll(/<b class="av">([\s\S]*?)<\/b>/g)].map(m => m[1]);
