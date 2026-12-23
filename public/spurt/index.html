@@ -78,6 +78,11 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 
 <div class="panel" id="pGrade"><h2>① 採点する</h2><div id="grade"></div></div>
 
+<div class="panel" id="pSame" hidden><h2>今日まちがえた大問を、今日のうちに解き直す</h2>
+<div class="row" id="same"></div>
+<div class="row"><button class="btn main" id="bSame">今日すぐ解き直す</button></div>
+<p class="note">選んだ大問を、数を変えて出します。全部○なら、その場で完成です。✗・△なら、明日また解き直します。</p></div>
+
 <div class="panel"><h2>② 今日の用紙</h2>
 <div class="row"><span class="lbl">割合</span><span id="presets" class="row" style="margin:0"></span></div>
 <div class="row"><span class="lbl">レベルの題数</span><span id="steps" class="row" style="margin:0"></span></div>
@@ -97,7 +102,7 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 <div class="panel"><details style="border:0;margin:0;padding:0"><summary>前の用紙・記録の持ち運び・出題のしくみ</summary>
 <div class="row"><input type="text" id="code" placeholder="LS-XXXXX-0001" size="22"><button class="btn s" id="bCode">この番号の用紙を出す</button></div>
 <div class="row"><button class="btn s" id="bOut">記録を書き出す</button><label class="btn s">記録を読みこむ<input type="file" id="fIn" accept=".json,application/json" hidden></label></div>
-<p class="note">・はじめてで全部○なら完成。✗・△があれば、翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成。<br>・△は「ヒントや解答を見て解けた・説明できなかった」。予定の上では✗と同じです。<br>・各レベルで、予定日が来た解き直しを先に、残りを新しい大問（原本の順）にします。</p>
+<p class="note">・はじめてで全部○なら完成。✗・△があれば、翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成。<br>・その日のうちに「今日すぐ解き直す」で全部○なら、その場で完成。<br>・△は「ヒントや解答を見て解けた・説明できなかった」。予定の上では✗と同じです。<br>・各レベルで、予定日が来た解き直しを先に、残りを新しい大問（原本の順）にします。</p>
 </details></div>
 </div>
 <div class="wrapPg"><div id="paper"></div></div>
@@ -2270,6 +2275,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = API; else r
    決まり（2026-12-23 ユーザーと決定）
    ・最初から全部○ → 完成。✗・△がある → 翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成
    ・解き直しで✗・△なら、また翌日から。完成した大問がまた出て✗・△でも、翌日から
+   ・✗・△だったその日のうちに解き直して全部○ → その場で完成（翌日・5日後は出さない。2026-12-23 ユーザーの指示）
    ・予定日より前の練習（k:'ex'）で○のときは、予定を変えない
    用紙1枚の記録：{code,d(印刷日),v,items:[{t,s,k,c}],r:[['o','x','t',…]…],cs:[[原因…]…],min,gd(解いた日。採点を確定すると付く),u(採点を確定した時刻)} */
 (function(root){
@@ -2282,10 +2288,11 @@ function states(tests, order){
   tests.forEach(q => q.items.forEach(it => { const z = S[it.t]; if(z){ z.cnt++; if(!q.gd) z.pend = q.code; } }));
   tests.map((q, i) => ({ q, i })).filter(x => x.q.gd).sort((a, b) => a.q.gd < b.q.gd ? -1 : a.q.gd > b.q.gd ? 1 : a.i - b.i).forEach(({ q }) => q.items.forEach((it, i) => {
     const z = S[it.t]; if(!z) return;
-    const r = q.r[i], ok = r.every(x => x === 'o'), early = z.due && q.gd < z.due;
+    const r = q.r[i], ok = r.every(x => x === 'o'), early = z.due && q.gd < z.due, last = z.hist[z.hist.length - 1];
     z.hist.push({ d: q.gd, code: q.code, r, cs: (q.cs || [])[i] || [], k: it.k });
     if(!ok){ z.s = 'x'; z.due = add(q.gd, 1); }
     else if(z.s === 'new' || z.s === 'o'){ z.s = 'o'; z.due = null; }
+    else if(z.s === 'x' && last.d === q.gd){ z.s = 'o'; z.due = null; }   // その日のうちの解き直しで○
     else if(early) return;
     else if(z.s === 'x'){ z.s = 'y'; z.due = add(q.gd, 5); }
     else { z.s = 'o'; z.due = null; }
@@ -2310,7 +2317,12 @@ function choose(tests, TPL, order, opt, today){
   }
   return { items: items.map(x => ({ ...x, c: S[x.t].cnt + 1 })), short, held, S };
 }
-const API = { add, states, choose, LV };
+/* 今日解いて✗・△のままの大問（その日のうちの解き直し用）。採点待ちの大問と、今日の解き直しで○になった大問は入れない。
+   出すときは k:'td'。全部○ならその場で完成、✗・△なら翌日から */
+function sameDay(S, order, today){
+  return order.filter(t => { const z = S[t], h = z.hist[z.hist.length - 1]; return !z.pend && z.s === 'x' && h && h.d === today && h.r.some(x => x !== 'o'); });
+}
+const API = { add, states, choose, sameDay, LV };
 if(typeof module !== 'undefined' && module.exports) module.exports = API; else root.PL = API;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -2319,7 +2331,7 @@ if(typeof module !== 'undefined' && module.exports) module.exports = API; else r
 'use strict';
 const KEY='spurt.tests',OKEY='spurt.opt',$=id=>document.getElementById(id),TPL=LS.TPL;
 const CAUSE=['読みちがい','方針が出ない','とちゅうで止まった','計算・答えの形','数え落とし'];
-const KIND={nw:'新しい大問',rv:'解き直し',fn:'5日後の確かめ',ex:'練習'};
+const KIND={nw:'新しい大問',rv:'解き直し',fn:'5日後の確かめ',ex:'練習',td:'今日の解き直し'};
 const PRE=[['標準 A2・B2・C2',2,2,2],['守り AB中心',3,3,0],['守り＋C少し',3,2,1],['攻め BC中心',1,3,2],['Aだけ',6,0,0]];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -2402,7 +2414,12 @@ function drawList(){
     return `<tr><td><span class="lv ${d.level}">${d.level}</span> <b>${d.name}</b><br><span class="note">${d.src}・${d.field}</span></td><td>${Array.from({length:d.subs},(_,j)=>`${LS.lab(t,j)} `+(z.hist.map(h=>`<span class="h${h.r[j]}" title="${h.d}">${MK[h.r[j]]}</span>`).join('')||'—')+(n=>n?` <span class="note">✗・△ ${n}回</span>`:'')(z.hist.filter(h=>h.r[j]!=='o').length)).join('<br>')}${z.hist.length?`<br><span class="note">解いた日 ${z.hist.map(h=>md(h.d)).join('・')}</span>`:''}</td><td>${cc.map(esc).join('<br>')||'—'}</td><td class="st">${st}</td><td><button class="btn s" data-one="${t}">この大問を出す</button></td></tr>`}).join('')
    :'<tr><td class="note">まちがえた大問はまだありません。</td></tr>';
 }
-function all(){drawOpt();drawGrade();drawList()}
+let sameOff=new Set(); // 今日の解き直しで、外した大問
+const sameList=()=>PL.sameDay(PL.states(H.tests,LS.ORDER),LS.ORDER,today());
+function drawSame(){const L=sameList(),n=L.filter(t=>!sameOff.has(t)).length;$('pSame').hidden=!L.length;
+  $('same').innerHTML=L.map(t=>`<button class="chip ${sameOff.has(t)?'':'on'}" data-sm="${t}" aria-pressed="${!sameOff.has(t)}">${TPL[t].level}「${TPL[t].name}」</button>`).join('');
+  $('bSame').textContent=n?`今日すぐ解き直す（${n}題）`:'大問を選んでください';$('bSame').disabled=!n}
+function all(){drawOpt();drawGrade();drawSame();drawList()}
 function view(q,a){CUR=q;showA=a;drawPaper();$('info').textContent=`${q.code}（${md(q.d)}）の用紙を出しています。`;$('paper').scrollIntoView({behavior:'smooth'})}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
@@ -2410,6 +2427,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(D.l){opt[D.l]=Math.max(0,Math.min(6,opt[D.l]+ +D.n))}
   else if(D.r!==undefined){const r=+D.r;opt.rounds=!r?[]:opt.rounds.includes(r)?opt.rounds.filter(x=>x!==r):[...opt.rounds,r].sort((x,y)=>x-y)}
   else if(D.fd!==undefined)opt.fields=!D.fd?[]:opt.fields.includes(D.fd)?opt.fields.filter(x=>x!==D.fd):[...opt.fields,D.fd];
+  else if(D.sm){sameOff.has(D.sm)?sameOff.delete(D.sm):sameOff.add(D.sm);drawSame();return}
   else if(D.fill!==undefined)opt.fill=!!+D.fill;
   else if(D.f){filt=D.f;drawOpt();drawList();return}
   else if(D.one){const S=PL.states(H.tests,LS.ORDER)[D.one],k=S.s==='new'?'nw':S.due&&S.due<=today()?(S.s==='x'?'rv':'fn'):'ex';CUR=build([{t:D.one,k,c:S.cnt+1}]);showA=false;$('info').textContent=`「${TPL[D.one].name}」だけの用紙です（${KIND[k]}）。`;drawPaper();$('bPrint').scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -2427,6 +2445,9 @@ document.addEventListener('change',e=>{const D=e.target.dataset;
   else if(e.target.id==='gMin'){const q=gq(),m=+e.target.value;if(m>0)q.min=m;else delete q.min;save()}
   else if(D.c){const q=gq(),[i,j]=D.c.split(',').map(Number);q.cs=q.cs||q.items.map(()=>[]);q.cs[i]=q.cs[i]||[];q.cs[i][j]=e.target.value;save()}
   else if(e.target.id==='fIn'&&e.target.files[0]){const f=new FileReader();f.onload=()=>{try{const j=JSON.parse(f.result);if(j.subj!=='spurt'||!Array.isArray(j.tests)||!j.tests.every(okTest))throw 0;const r=HIST.merge(j.tests);say(`記録を読みこみました（新しく${r.add}枚・更新${r.upd}枚・この端末のほうが新しいのでそのまま${r.keep}枚）。`)}catch(x){say('このファイルは読みこめませんでした（算数ラストスパートの記録ではないか、中身がこわれています）。')}e.target.value=''};f.readAsText(e.target.files[0])}});
+$('bSame').onclick=()=>{const S=PL.states(H.tests,LS.ORDER),L=sameList().filter(t=>!sameOff.has(t));if(!L.length){drawSame();return}
+  CUR=build(L.map(t=>({t,k:'td',c:S[t].cnt+1})));showA=false;drawPaper();
+  $('info').textContent=`今日の解き直しの用紙です（${L.map(t=>`${TPL[t].level}「${TPL[t].name}」`).join('、')}）。「印刷する」を押してください。`;$('bPrint').scrollIntoView({behavior:'smooth',block:'center'})};
 $('bNew').onclick=fresh;$('bAns').onclick=()=>{showA=!showA;drawPaper()};
 $('bPrint').onclick=()=>{if(!CUR)return;sel=null;DR=null;
   if(!showA&&!H.tests.some(t=>t.code===CUR.code)){H.tests.push(CUR);save();added=CUR.code;all()}

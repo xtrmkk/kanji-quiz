@@ -2,6 +2,7 @@
    決まり（2026-12-23 ユーザーと決定）
    ・最初から全部○ → 完成。✗・△がある → 翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成
    ・解き直しで✗・△なら、また翌日から。完成した大問がまた出て✗・△でも、翌日から
+   ・✗・△だったその日のうちに解き直して全部○ → その場で完成（翌日・5日後は出さない。2026-12-23 ユーザーの指示）
    ・予定日より前の練習（k:'ex'）で○のときは、予定を変えない
    用紙1枚の記録：{code,d(印刷日),v,items:[{t,s,k,c}],r:[['o','x','t',…]…],cs:[[原因…]…],min,gd(解いた日。採点を確定すると付く),u(採点を確定した時刻)} */
 (function(root){
@@ -14,10 +15,11 @@ function states(tests, order){
   tests.forEach(q => q.items.forEach(it => { const z = S[it.t]; if(z){ z.cnt++; if(!q.gd) z.pend = q.code; } }));
   tests.map((q, i) => ({ q, i })).filter(x => x.q.gd).sort((a, b) => a.q.gd < b.q.gd ? -1 : a.q.gd > b.q.gd ? 1 : a.i - b.i).forEach(({ q }) => q.items.forEach((it, i) => {
     const z = S[it.t]; if(!z) return;
-    const r = q.r[i], ok = r.every(x => x === 'o'), early = z.due && q.gd < z.due;
+    const r = q.r[i], ok = r.every(x => x === 'o'), early = z.due && q.gd < z.due, last = z.hist[z.hist.length - 1];
     z.hist.push({ d: q.gd, code: q.code, r, cs: (q.cs || [])[i] || [], k: it.k });
     if(!ok){ z.s = 'x'; z.due = add(q.gd, 1); }
     else if(z.s === 'new' || z.s === 'o'){ z.s = 'o'; z.due = null; }
+    else if(z.s === 'x' && last.d === q.gd){ z.s = 'o'; z.due = null; }   // その日のうちの解き直しで○
     else if(early) return;
     else if(z.s === 'x'){ z.s = 'y'; z.due = add(q.gd, 5); }
     else { z.s = 'o'; z.due = null; }
@@ -42,6 +44,11 @@ function choose(tests, TPL, order, opt, today){
   }
   return { items: items.map(x => ({ ...x, c: S[x.t].cnt + 1 })), short, held, S };
 }
-const API = { add, states, choose, LV };
+/* 今日解いて✗・△のままの大問（その日のうちの解き直し用）。採点待ちの大問と、今日の解き直しで○になった大問は入れない。
+   出すときは k:'td'。全部○ならその場で完成、✗・△なら翌日から */
+function sameDay(S, order, today){
+  return order.filter(t => { const z = S[t], h = z.hist[z.hist.length - 1]; return !z.pend && z.s === 'x' && h && h.d === today && h.r.some(x => x !== 'o'); });
+}
+const API = { add, states, choose, sameDay, LV };
 if(typeof module !== 'undefined' && module.exports) module.exports = API; else root.PL = API;
 })(typeof self !== 'undefined' ? self : this);

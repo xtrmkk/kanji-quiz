@@ -32,4 +32,19 @@ A.deepEqual(cf([T('2026-12-23', 'a', x)], { fields: ['図形'] }, '2026-12-24').
 A.equal(cf([T('2026-12-23', 'a', x)], { fields: ['速さ'], rounds: [2] }, '2026-12-24').items[0].k, 'rv');
 const p = { code: 'z', d: '2026-12-23', items: [{ t: 'a', s: 1 }], r: [['', '']] };
 A.deepEqual(ch([p], { B: 0, C: 0 }, '2026-12-24').items.map(i => i.t), ['a2']);         // 採点待ちは出さない
+// 今日のうちの解き直し：今日✗・△のままの大問だけ。今日のうちに○なら、その場で完成
+const sd = (d, ...q) => P.sameDay(P.states(q, O), O, d), D = '2026-12-23';
+A.deepEqual(sd(D, T(D, 'a', x), T(D, 'b', o), T(D, 'c', tr)), ['a', 'c']);
+A.deepEqual(sd('2026-12-24', T(D, 'a', x)), []);
+A.deepEqual(sd(D, T(D, 'a', x), T(D, 'a', o, D, 'td')), []);
+A.deepEqual([st(T(D, 'a', x), T(D, 'a', o, D, 'td')).s, st(T(D, 'a', x), T(D, 'a', o, D, 'td')).due], ['o', null]);
+A.deepEqual([st(T(D, 'a', x), T(D, 'a', x, D, 'td')).s, st(T(D, 'a', x), T(D, 'a', x, D, 'td')).due], ['x', '2026-12-24']);
+A.equal(st(T(D, 'a', x), T(D, 'a', x, D, 'td'), T(D, 'a', o, D, 'td')).s, 'o');
+A.equal(st(T(D, 'a', x), T('2026-12-24', 'a', x), T('2026-12-24', 'a', o, '2026-12-24', 'td')).s, 'o');
+// 完成した大問は、新しい大問が残っているあいだは出ず、「埋める」のとき一周のあとにまた出る
+const z1 = [T(D, 'a', x), T(D, 'a', o, D, 'td')];
+A.deepEqual(ch(z1, { A: 1, B: 0, C: 0, fill: true }, '2026-12-24').items.map(i => i.t), ['a2']);
+A.deepEqual(ch([...z1, T('2026-12-24', 'a2', o)], { A: 1, B: 0, C: 0, fill: true }, '2026-12-25').items.map(i => i.t), ['a']);
+A.deepEqual(sd(D, T(D, 'a', x), T(D, 'a', x, D, 'td')), ['a']);
+A.deepEqual(sd(D, T(D, 'a', x), { code: 'w', d: D, items: [{ t: 'a', s: 1 }], r: [['', '']] }), []);
 console.log('予定の決まりのテストは通りました');
