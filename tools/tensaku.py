@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # モノサシ：(−を減らす, ＋を増やす)
 MONO = {'設定理解': (1, 1), '可視化': (1, 1), '誘導性の活用': (0, 1), '視点': (0, 1), '点検': (1, 0), '記述': (1, 0), '1問目': (1, 0)}
 KATA = {'真似る': '同じやり方を使い、変わった所だけ直す', '併せる': '前に出した数や条件を、組み合わせる', 'かき写す': '前の図や表を写して、そこにかき足す'}
+YUDO = json.load(open(os.path.join(HERE, 'spurt_yudo.json'), encoding='utf-8'))   # ラストスパート全60題の誘導の表
 LIMIT = {'できた': 60, '止まった': 70, '入口': 130, '点検': 130, '一行': 60}
 plain = lambda s: re.sub(r'<[^>]+>', '', str(s))
 
@@ -31,6 +32,9 @@ def check(d):
             err.append(f'「{k}」がない')
     if err:
         return err
+    std, spurt = 'スタンダード' in d['教材'], 'スパート' in d['教材']
+    if std and '誘導性の活用' in [d['へらす'][0], d['ふやす'][0]] + [x[0] for x in d['よかった']]:
+        err.append('算数スタンダードに誘導は無い（1ページ目の「誘導性の活用」をほかのモノサシに）')
     front = json.dumps([d['よかった'], d['へらす'], d['ふやす'], d['本番']], ensure_ascii=False)
     for q in d['問']:
         n = f'問{q["番"]}'
@@ -47,8 +51,23 @@ def check(d):
         for k, v in LIMIT.items():
             if len(plain(q.get(k, ''))) > v:
                 err.append(f'{n}：「{k}」が長い（{len(plain(q[k]))}字。{v}字まで）')
-        if q.get('誘導') and q['誘導'][0] not in KATA:
-            err.append(f'{n}：誘導の型は 真似る・併せる・かき写す')
+        Y = q.get('誘導') or []
+        for y in Y:
+            if y.get('型') not in KATA or not all(y.get(k) for k in ('から', 'へ', '文')) or len(plain(y.get('文', ''))) > 130:
+                err.append(f'{n}：誘導は から・へ・型（真似る・併せる・かき写す）・文（130字まで）')
+        if std and (Y or '誘導性の活用' in q.get('モノサシ', [])):
+            err.append(f'{n}：算数スタンダードに誘導は無い（誘導の欄・誘導性の活用は使わない）')
+        if spurt:
+            t = YUDO.get(q.get('記号'))
+            if not t:
+                err.append(f'{n}：「記号」（b11・k3a1 など）がない')
+                continue
+            for y in Y:
+                if not any((x['から'], x['へ'], x['型']) == (y.get('から'), y.get('へ'), y.get('型')) for x in t['つながり']):
+                    err.append(f'{n}：{y.get("から")}→{y.get("へ")}【{y.get("型")}】は誘導の表（tools/spurt_yudo.json）に無い')
+            for s in ng:
+                if any(x['へ'] in (s[0], s[0][:3]) for x in t['つながり']) and not any(y.get('へ') in (s[0], s[0][:3]) for y in Y):
+                    err.append(f'{n}{s[0]}：前とつながる小問なのに、誘導が書いてない')
         card = plain(' '.join(str(q.get(k, '')) for k in ('できた', '止まった', '入口', '誘導', '点検', '一行'))) + plain(front)
         for s in ng:                       # 解き直す前に読むページに正解を書かない
             key = re.sub(r'(番目|通り|cm²|cm³|cm|円|本|個|人|分|秒|％|%|度|点|km|m|枚|日)$', '', plain(s[2]))
@@ -85,7 +104,7 @@ table{border-collapse:collapse;width:100%}th,td{border:.25mm solid #9aa3b0;paddi
 .k{border:.4mm solid #1c2430;border-radius:2mm;margin-bottom:4mm;break-inside:avoid;overflow:hidden}
 .k>h3{display:flex;align-items:center;gap:2mm;font-size:12pt;background:#eef1f5;padding:1.4mm 3mm;line-height:1.5}.k>h3 .j{margin-left:auto;font-size:11pt;white-space:nowrap}
 .k .b{padding:2mm 3mm 2.4mm}.k .row{display:grid;grid-template-columns:25mm 1fr;gap:2.5mm;padding:1.1mm 0}.k .row+.row{border-top:.2mm dashed #c3c9d2}
-.k .row>b{font-size:9.6pt;line-height:1.7}.k .y>b{color:#2f6fd6}.k .t>b{color:#c8202f}
+.k .row>b{font-size:9.6pt;line-height:1.7}.k .y>b,.ar{color:#2f6fd6}.k .t>b{color:#c8202f}
 .k .y small{display:block;font-weight:500;font-size:8pt;line-height:1.4;color:#5b6472}
 .o{color:#2d7a3e;font-weight:800;-webkit-text-stroke:.25mm}.x{color:#c8202f;font-weight:800}.d{color:#b45309;font-weight:800}
 .ok{font-size:10pt}.ok li{margin:1.1mm 0;padding-left:1.2em;text-indent:-1.2em}
@@ -135,8 +154,8 @@ def render(d):
         h.append('<section class="p"><h2>考え方カード<small>正解は書いていない。どう考え始めるかを読む</small></h2>')
         for q in ng:
             r = [('', 'できていた', q['できた']), ('', '止まった所', q['止まった']), ('', '考え方の入口', q['入口'])]
-            if q.get('誘導'):
-                r.append(('y', f'誘導に乗る<small>{q["誘導"][0]}：{KATA[q["誘導"][0]]}</small>', q['誘導'][1]))
+            for v in q.get('誘導') or []:
+                r.append(('y', f'誘導に乗る<small>{v["型"]}：{KATA[v["型"]]}</small>', f'<b class="ar">{e(v["から"])} → {e(v["へ"])}</b>　{v["文"]}'))
             r.append(('t', '指さし点検', q['点検']))
             if not q.get('順'):
                 r.append(('', '最初の1行', f'<b>{q["一行"]}</b>'))
