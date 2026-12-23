@@ -2300,14 +2300,24 @@ function states(tests, order){
   return S;
 }
 
-/* opt = {A,B,C（レベルごとの題数）, rounds:[出す回], fields:[出す分野。解き直しもこの分野だけにする], fill:true なら足りない分を予定前・完成ずみで埋める} */
+/* opt = {A,B,C（レベルごとの題数）, rounds:[出す回], fields:[出す分野。解き直しもこの分野だけにする], fill:true なら足りない分を予定前・完成ずみで埋める,
+   mix:0なら新しい大問を回の順に出す。1以上なら、その数をたねにして分野も回もまぜる（同じ用紙の分野はなるべく散らす。解き直しを先に入れるのは同じ）} */
+// たねと記号から決まる数（同じたねなら、いつも同じ並びになる）
+const mixKey = (seed, t) => { let h = (2166136261 ^ seed) >>> 0; for(const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; h = Math.imul(h ^ h >>> 13, 3266489909) >>> 0; return (h ^ h >>> 16) >>> 0; };
 function choose(tests, TPL, order, opt, today){
-  const S = states(tests, order), items = [], short = {}, held = {};
+  const S = states(tests, order), items = [], short = {}, held = {}, used = {};
   const inF = t => !opt.fields || !opt.fields.length || opt.fields.includes(TPL[t].field);
+  const dueOf = lv => order.filter(t => TPL[t].level === lv && !S[t].pend && S[t].due && S[t].due <= today).sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);   // 解き直しは、選んだ回の外でも出す（分野の外は出さない）
+  const use = t => { used[TPL[t].field] = (used[TPL[t].field] || 0) + 1; };
+  if(opt.mix) LV.forEach(lv => dueOf(lv).filter(inF).slice(0, opt[lv]).forEach(use));   // 解き直しで入る分野も数えて散らす
+  // まぜる：まだ少ない分野から、たねで決まる順に1題ずつえらぶ
+  const mixed = (ts, n) => { const rest = ts.slice().sort((a, b) => mixKey(opt.mix, a) - mixKey(opt.mix, b)), out = [];
+    while(rest.length && out.length < n){ let j = 0; rest.forEach((t, i) => { if((used[TPL[t].field] || 0) < (used[TPL[rest[j]].field] || 0)) j = i; }); const t = rest.splice(j, 1)[0]; use(t); out.push(t); }
+    return out; };
   for(const lv of LV){
     const all = order.filter(t => TPL[t].level === lv && !S[t].pend), inR = all.filter(t => inF(t) && (!opt.rounds || !opt.rounds.length || opt.rounds.includes(TPL[t].round)));
-    const due = all.filter(t => S[t].due && S[t].due <= today).sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);   // 解き直しは、選んだ回の外でも出す（分野の外は出さない）
-    const list = due.filter(inF).map(t => ({ t, k: S[t].s === 'x' ? 'rv' : 'fn' })).concat(inR.filter(t => S[t].s === 'new').map(t => ({ t, k: 'nw' })));
+    const due = dueOf(lv), dueIn = due.filter(inF), news = inR.filter(t => S[t].s === 'new');
+    const list = dueIn.map(t => ({ t, k: S[t].s === 'x' ? 'rv' : 'fn' })).concat((opt.mix ? mixed(news, opt[lv] - dueIn.length) : news).map(t => ({ t, k: 'nw' })));
     if(opt.fill) list.push(...inR.filter(t => S[t].due && S[t].due > today).sort((a, b) => S[a].due < S[b].due ? -1 : 1).map(t => ({ t, k: 'ex' })),
       ...inR.filter(t => S[t].s === 'o').sort((a, b) => S[a].hist[S[a].hist.length - 1].d < S[b].hist[S[b].hist.length - 1].d ? -1 : 1).map(t => ({ t, k: 'ex' })));
     const got = list.slice(0, opt[lv]);
@@ -2342,7 +2352,7 @@ const okTest=t=>t&&/^LS-/.test(t.code)&&/^\d{4}-\d\d-\d\d$/.test(t.d)&&Array.isA
   &&Array.isArray(t.r)&&t.r.length===t.items.length&&t.r.every((r,i)=>Array.isArray(r)&&r.length===TPL[t.items[i].t].subs&&r.every(x=>['','o','x','t'].includes(x)))&&(!t.gd||/^\d{4}-\d\d-\d\d$/.test(t.gd))
   &&(t.cs===undefined||(Array.isArray(t.cs)&&t.cs.length===t.items.length&&t.cs.every(c=>Array.isArray(c)&&c.every(x=>x===null||typeof x==='string'))));
 let H={tests:[]};try{const h=JSON.parse(localStorage.getItem(KEY)||'null');if(h&&Array.isArray(h.tests))H=h}catch(e){}
-let opt={A:2,B:2,C:2,rounds:[],fields:[],fill:false};try{Object.assign(opt,JSON.parse(localStorage.getItem(OKEY)||'{}'))}catch(e){}
+let opt={A:2,B:2,C:2,rounds:[],fields:[],fill:false,mix:0};try{Object.assign(opt,JSON.parse(localStorage.getItem(OKEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){say('この端末に保存できませんでした（プライベートモードなど）。')}};
 const saveOpt=()=>{try{localStorage.setItem(OKEY,JSON.stringify(opt))}catch(e){}};
 let DR=null; // 採点ずみの用紙を直すときの下書き（確定するまで記録に入れない）
@@ -2362,8 +2372,9 @@ function build(items){
   return{code:LS.encodeCode(best,items.map(i=>i.t)),d:today(),v:LS.VERSION,items:items.map((it,i)=>({t:it.t,s:LS.itemSeed(best,i),k:it.k,c:it.c})),r:items.map(i=>Array(TPL[i.t].subs).fill('')),cs:items.map(i=>Array(TPL[i.t].subs).fill(''))};
 }
 function fresh(){const c=PL.choose(H.tests,TPL,LS.ORDER,opt,today());CUR=build(c.items);showA=false;
-  const a=[];if(CUR)a.push('出す大問：'+c.items.map(i=>`${TPL[i.t].level}「${TPL[i.t].name}」（${KIND[i.k]}）`).join('、'));
+  const a=[];if(CUR)a.push('出す大問：'+c.items.map(i=>`${TPL[i.t].level}「${TPL[i.t].name}」（${opt.mix?TPL[i.t].field+'・':''}${KIND[i.k]}）`).join('、'));
   else a.push('いま出せる大問がありません。');
+  if(CUR&&opt.mix)a.push(`単元をまぜて選びました${opt.rounds.length?'（下で選んだ回の中から）':''}。「ランダム」をもう一度押すと、大問を選び直します。`);
   const s=Object.keys(c.short);if(s.length)a.push(`${s.map(l=>`${l}があと${c.short[l]}題`).join('、')}足りません（選んだ範囲に、出せる大問がもうありません）。`);
   const h=Object.keys(c.held);if(h.length)a.push(`${h.map(l=>`${l}が${c.held[l]}題`).join('、')}、解き直しの予定日が来ていますが、題数や分野の設定で入っていません。`);
   $('info').innerHTML=a.map(esc).join('<br>');drawPaper()}
@@ -2385,7 +2396,7 @@ function drawOpt(){
   $('cnt').textContent=`${LS.ORDER.length}題（${PL.LV.map(l=>`${l}${LS.ORDER.filter(t=>TPL[t].level===l).length}`).join('・')}）`;
   $('presets').innerHTML=PRE.map((p,i)=>`<button class="chip ${opt.A===p[1]&&opt.B===p[2]&&opt.C===p[3]?'on':''}" data-p="${i}">${p[0]}</button>`).join('');
   $('steps').innerHTML=PL.LV.map(l=>`<span class="step"><button data-l="${l}" data-n="-1" aria-label="${l}を減らす">−</button><b>${l} ${opt[l]}題</b><button data-l="${l}" data-n="1" aria-label="${l}を増やす">＋</button></span>`).join('')+`<span class="note">計 ${opt.A+opt.B+opt.C}題</span>`;
-  $('fields').innerHTML=`<button class="chip ${opt.fields.length?'':'on'}" data-fd="">全部</button>`+FN.map(f=>`<button class="chip ${opt.fields.includes(f)?'on':''}" data-fd="${f}">${f}（${PL.LV.map(l=>[l,LS.ORDER.filter(t=>TPL[t].field===f&&TPL[t].level===l).length]).filter(x=>x[1]).map(x=>x.join('')).join('・')}）</button>`).join('');
+  $('fields').innerHTML=`<button class="chip ${opt.mix?'on':''}" data-mix="1" aria-pressed="${!!opt.mix}">ランダム（単元をまぜる）</button><button class="chip ${opt.fields.length||opt.mix?'':'on'}" data-fd="">全部（第1回から順に）</button>`+FN.map(f=>`<button class="chip ${opt.fields.includes(f)?'on':''}" data-fd="${f}">${f}（${PL.LV.map(l=>[l,LS.ORDER.filter(t=>TPL[t].field===f&&TPL[t].level===l).length]).filter(x=>x[1]).map(x=>x.join('')).join('・')}）</button>`).join('');
   $('rounds').innerHTML=`<button class="chip ${opt.rounds.length?'':'on'}" data-r="0">全部</button>`+RN.map(r=>`<button class="chip ${opt.rounds.includes(r)?'on':''}" data-r="${r}">${LS.rname(r)} ${LS.ROUNDS[r]}</button>`).join('');
   document.querySelectorAll('[data-fill]').forEach(b=>b.classList.toggle('on',!!+b.dataset.fill===!!opt.fill));
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
@@ -2426,7 +2437,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(D.p!==undefined){const p=PRE[D.p];opt.A=p[1];opt.B=p[2];opt.C=p[3]}
   else if(D.l){opt[D.l]=Math.max(0,Math.min(6,opt[D.l]+ +D.n))}
   else if(D.r!==undefined){const r=+D.r;opt.rounds=!r?[]:opt.rounds.includes(r)?opt.rounds.filter(x=>x!==r):[...opt.rounds,r].sort((x,y)=>x-y)}
-  else if(D.fd!==undefined)opt.fields=!D.fd?[]:opt.fields.includes(D.fd)?opt.fields.filter(x=>x!==D.fd):[...opt.fields,D.fd];
+  else if(D.mix){opt.mix=1+Math.floor(Math.random()*1e9);opt.fields=[]}
+  else if(D.fd!==undefined){opt.mix=0;opt.fields=!D.fd?[]:opt.fields.includes(D.fd)?opt.fields.filter(x=>x!==D.fd):[...opt.fields,D.fd]}
   else if(D.sm){sameOff.has(D.sm)?sameOff.delete(D.sm):sameOff.add(D.sm);drawSame();return}
   else if(D.fill!==undefined)opt.fill=!!+D.fill;
   else if(D.f){filt=D.f;drawOpt();drawList();return}

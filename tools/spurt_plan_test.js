@@ -30,6 +30,19 @@ A.deepEqual(cf([], { fields: ['図形', '速さ'] }, '2026-12-23').items.length,
 A.deepEqual(cf([T('2026-12-23', 'a', x)], { fields: ['図形'], C: 0 }, '2026-12-24').items.map(i => i.t), ['a2', 'b']);
 A.deepEqual(cf([T('2026-12-23', 'a', x)], { fields: ['図形'] }, '2026-12-24').held, { A: 1 });
 A.equal(cf([T('2026-12-23', 'a', x)], { fields: ['速さ'], rounds: [2] }, '2026-12-24').items[0].k, 'rv');
+// ランダム：同じたねなら同じ大問、解き直しが先、同じ用紙の分野は散らす、回の範囲を守る
+const TM = {}, OM = []; '速さ 割合 図形'.split(' ').forEach((f, i) => { for(let j = 0; j < 4; j++) for(const l of P.LV){ const t = l + i + j; TM[t] = { level: l, round: j + 1, field: f }; } });
+P.LV.forEach(l => { for(let i = 0; i < 3; i++) for(let j = 0; j < 4; j++) OM.push(l + i + j); });
+const cm = (q, opt, d = '2026-12-24') => P.choose(q, TM, OM, { A: 1, B: 1, C: 1, ...opt }, d), seen = new Set();
+for(let m = 1; m <= 300; m++){
+  const c = cm([], { mix: m }).items; A.equal(c.length, 3); A.deepEqual(c, cm([], { mix: m }).items);
+  A.equal(new Set(c.map(i => TM[i.t].field)).size, 3); c.forEach(i => seen.add(i.t));
+  A.ok(cm([], { mix: m, A: 3, rounds: [2] }).items.every(i => TM[i.t].round === 2));
+  const v = cm([T('2026-12-23', 'C03', x)], { mix: m }).items; A.equal(v[2].t, 'C03'); A.equal(v[2].k, 'rv'); A.equal(new Set(v.map(i => TM[i.t].field)).size, 3);
+  A.equal(new Set(cm([], { mix: m, A: 6, B: 6, C: 6 }).items.map(i => i.t)).size, 18);
+}
+A.equal(seen.size, 36);   // どの大問も出る
+A.deepEqual(cm([], { mix: 0 }).items.map(i => i.t), ['A00', 'B00', 'C00']);
 const p = { code: 'z', d: '2026-12-23', items: [{ t: 'a', s: 1 }], r: [['', '']] };
 A.deepEqual(ch([p], { B: 0, C: 0 }, '2026-12-24').items.map(i => i.t), ['a2']);         // 採点待ちは出さない
 // 今日のうちの解き直し：今日✗・△のままの大問だけ。今日のうちに○なら、その場で完成

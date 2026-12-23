@@ -27,14 +27,24 @@ function states(tests, order){
   return S;
 }
 
-/* opt = {A,B,C（レベルごとの題数）, rounds:[出す回], fields:[出す分野。解き直しもこの分野だけにする], fill:true なら足りない分を予定前・完成ずみで埋める} */
+/* opt = {A,B,C（レベルごとの題数）, rounds:[出す回], fields:[出す分野。解き直しもこの分野だけにする], fill:true なら足りない分を予定前・完成ずみで埋める,
+   mix:0なら新しい大問を回の順に出す。1以上なら、その数をたねにして分野も回もまぜる（同じ用紙の分野はなるべく散らす。解き直しを先に入れるのは同じ）} */
+// たねと記号から決まる数（同じたねなら、いつも同じ並びになる）
+const mixKey = (seed, t) => { let h = (2166136261 ^ seed) >>> 0; for(const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; h = Math.imul(h ^ h >>> 13, 3266489909) >>> 0; return (h ^ h >>> 16) >>> 0; };
 function choose(tests, TPL, order, opt, today){
-  const S = states(tests, order), items = [], short = {}, held = {};
+  const S = states(tests, order), items = [], short = {}, held = {}, used = {};
   const inF = t => !opt.fields || !opt.fields.length || opt.fields.includes(TPL[t].field);
+  const dueOf = lv => order.filter(t => TPL[t].level === lv && !S[t].pend && S[t].due && S[t].due <= today).sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);   // 解き直しは、選んだ回の外でも出す（分野の外は出さない）
+  const use = t => { used[TPL[t].field] = (used[TPL[t].field] || 0) + 1; };
+  if(opt.mix) LV.forEach(lv => dueOf(lv).filter(inF).slice(0, opt[lv]).forEach(use));   // 解き直しで入る分野も数えて散らす
+  // まぜる：まだ少ない分野から、たねで決まる順に1題ずつえらぶ
+  const mixed = (ts, n) => { const rest = ts.slice().sort((a, b) => mixKey(opt.mix, a) - mixKey(opt.mix, b)), out = [];
+    while(rest.length && out.length < n){ let j = 0; rest.forEach((t, i) => { if((used[TPL[t].field] || 0) < (used[TPL[rest[j]].field] || 0)) j = i; }); const t = rest.splice(j, 1)[0]; use(t); out.push(t); }
+    return out; };
   for(const lv of LV){
     const all = order.filter(t => TPL[t].level === lv && !S[t].pend), inR = all.filter(t => inF(t) && (!opt.rounds || !opt.rounds.length || opt.rounds.includes(TPL[t].round)));
-    const due = all.filter(t => S[t].due && S[t].due <= today).sort((a, b) => S[a].due < S[b].due ? -1 : S[a].due > S[b].due ? 1 : 0);   // 解き直しは、選んだ回の外でも出す（分野の外は出さない）
-    const list = due.filter(inF).map(t => ({ t, k: S[t].s === 'x' ? 'rv' : 'fn' })).concat(inR.filter(t => S[t].s === 'new').map(t => ({ t, k: 'nw' })));
+    const due = dueOf(lv), dueIn = due.filter(inF), news = inR.filter(t => S[t].s === 'new');
+    const list = dueIn.map(t => ({ t, k: S[t].s === 'x' ? 'rv' : 'fn' })).concat((opt.mix ? mixed(news, opt[lv] - dueIn.length) : news).map(t => ({ t, k: 'nw' })));
     if(opt.fill) list.push(...inR.filter(t => S[t].due && S[t].due > today).sort((a, b) => S[a].due < S[b].due ? -1 : 1).map(t => ({ t, k: 'ex' })),
       ...inR.filter(t => S[t].s === 'o').sort((a, b) => S[a].hist[S[a].hist.length - 1].d < S[b].hist[S[b].hist.length - 1].d ? -1 : 1).map(t => ({ t, k: 'ex' })));
     const got = list.slice(0, opt[lv]);
