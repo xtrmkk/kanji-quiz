@@ -17,15 +17,21 @@ const cm2 = 'cm<sup>2</sup>';
 const U = s => `<u class="an">${s}</u>`;
 
 /* 用紙の部品。単位はすべて mm（用紙の左上から） */
-const txt = (x, y, w, h) => `<div class="tx" style="left:${x}mm;top:${y}mm;width:${w}mm">${h}</div>`;
-const box = (x, y, w, h, sol, inner = '') => `<div class="bx" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${inner}<div class="sol">${sol}<!--sol--></div></div>`;
+// 「図 1」は「図1」にそろえる。「答」だけの部品は答えの枠の「答」と同じ字にする
+const zu = s => String(s).replace(/図 (<b>\d<\/b>|\d) ?/g, '図$1');
+const txt = (x, y, w, h) => h === '答' ? `<div class="pre" style="left:${x}mm;top:${y}mm;height:8mm">答</div>` : `<div class="tx" style="left:${x}mm;top:${y}mm;width:${w}mm">${zu(h)}</div>`;
+// 答えの枠の左に置く「答」。x＝字の右はし、(y,h)＝合わせる枠
+const kotae = (x, y, h) => `<div class="pre" style="right:${210 - x}mm;top:${y}mm;height:${h}mm">答</div>`;
+// 解説：答え（下線）の前後の空きはつめる
+const tsume = s => s.replace(/([ぁ-んァ-ヶ一-龠]) (?=<u class="an">)/g, '$1').replace(/<\/u> (?=[ぁ-んァ-ヶ一-龠])/g, '</u>');
+const box = (x, y, w, h, sol, inner = '') => `<div class="bx" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${inner}<div class="sol">${tsume(sol)}<!--sol--></div></div>`;
 const ans = (x, y, w, h, pre, unit, v) => `<div class="pre" style="right:${210 - x + 2.2}mm;top:${y}mm;height:${h}mm">${pre}</div>`
   + `<div class="ab" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm"><b class="av">${disp(v)}</b></div>`
   + (unit ? `<div class="un" style="left:${x + w + 2.6}mm;top:${y}mm;height:${h}mm">${unit}</div>` : '');
 const lead = (y, w, no, h) => txt(14, y, w, `<span class="no">${no}</span>${h}`);
 const r3 = s => s.replace(/-?\d+\.\d{4,}(?:e-?\d+)?/g, m => String(+(+m).toFixed(3)));
 const svg = (w, h, body, cls = '') => r3(`<svg class="${cls}" viewBox="0 0 ${w} ${h}" style="width:${w}mm;height:${h}mm" xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
-const T = (x, y, s, a = 'middle', z = 3.7) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}">${s}</text>`;
+const T = (x, y, s, a = 'middle', z = 3.7) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}">${zu(s)}</text>`;
 const L = (x1, y1, x2, y2, c = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}"/>`;
 
 function circ(k){ return k <= 20 ? String.fromCharCode(0x2460 + k - 1) : k <= 35 ? String.fromCharCode(0x3251 + k - 21) : k <= 50 ? String.fromCharCode(0x32B1 + k - 36) : `(${k})`; }
@@ -40,7 +46,7 @@ const arc = (x1, y1, x2, y2, h, s, z = 3.2) => { const dx = x2 - x1, dy = y2 - y
   return `<path d="M${x1} ${y1}Q${px(.08) + nx} ${py(.08) + ny} ${px(a) + nx} ${py(a) + ny}M${x2} ${y2}Q${px(.92) + nx} ${py(.92) + ny} ${px(b) + nx} ${py(b) + ny}"/>` + T(mx, my + z * .36, s, 'middle', z); };
 // 自由な部品（表・図など）。HTML をそのまま、左上 (x,y) に幅 w で置く
 const raw = (x, y, w, h, html) => `<div class="fg" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${html}</div>`;
-const H = { n, near, gcd, ratio, fr, cm2, U, disp, txt, box, ans, raw, lead, svg, T, L, circ, maru, shikaku, Tc, arc };
+const H = { n, near, gcd, ratio, fr, cm2, U, disp, txt, box, ans, kotae, raw, lead, svg, T, L, circ, maru, shikaku, Tc, arc };
 
 /* 回ごとのファイル（spurt_r1.js〜r6.js、夏期編は spurt_k1.js〜k4.js）から大問を集める */
 const TPL = {};

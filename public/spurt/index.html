@@ -61,7 +61,7 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 .pg svg path.f,.pg svg circle.f{fill:currentColor;stroke:none}.pg svg text{font-family:'Hiragino Mincho ProN','Yu Mincho',serif;fill:currentColor}
 .pg svg .d{stroke-dasharray:.7 .5}.pg svg .b{stroke-width:.32}
 .sol{display:none;color:var(--red);font:500 8.7pt/1.62 'Hiragino Kaku Gothic ProN',sans-serif;padding:1.6mm 2.4mm}
-.sol svg line,.sol svg path{stroke:var(--red)}.sol sup{font-size:.7em;line-height:0}.sol .rt{float:right;margin-left:3mm}
+.sol svg line,.sol svg path{stroke:var(--red)}.sol svg text{paint-order:stroke;stroke:#fff;stroke-width:.7;stroke-linejoin:round}.sol sup{font-size:.7em;line-height:0}.sol .rt{float:right;margin-left:3mm}
 .sol .ti{line-height:1.36;margin-top:-.5mm}.sol .hs{display:block;margin-top:2mm;color:#1d4ed8}.sol .an{font-weight:800;text-underline-offset:.8mm}
 .mr{display:inline-block;min-width:1.35em;height:1.35em;line-height:1.28em;border:.2mm solid currentColor;border-radius:50%;text-align:center;font-size:.86em;margin:0 .3mm;vertical-align:.02em;padding:0 .1em}.mr.sq{border-radius:0}
 .pg svg :is(circle,rect){stroke:#222;stroke-width:.25;fill:none}.sol svg :is(circle,rect){stroke:var(--red)}
@@ -188,7 +188,7 @@ TPL.b11 = {
         + l(A, F, d) + l(A, G, d) + l(A, E, d) + l(B, F, d) + l(E, F, d)
         + T(A[0] - 2.2, A[1] - .4, 'A') + T(D[0] + 2.2, D[1] - .4, 'D') + T(F[0] + 2.4, F[1] + 1.3, 'F') + T(Math.min(G[0] + 1.4, C[0] - 2.3), G[1] + 3.9, 'G')
         + T(B[0] - 2.2, B[1] + 3.4, 'B') + T(E[0], E[1] + 4.2, 'E') + T(C[0] + 2.2, C[1] + 3.4, 'C')
-        + (len ? arc(...A,...D,-3.2,S+'cm') + arc(...A,...B,3.6,S+'cm') + T(C[0]+1.3, (D[1]+F[1])/2+1, f+'cm','start',3) + T(C[0]+1.3, (F[1]+C[1])/2+1, n(S-f)+'cm','start',3) + arc(...B,...C,5.2,S+'cm') : '') + '</g>', 'geo');
+        + (len ? arc(...A,...D,-3.2,S+'cm') + arc(...A,...B,3.6,S+'cm') + T(C[0]+1.3, (D[1]+F[1])/2+1, f+'cm','start',3) + T(C[0]+1.3, (F[1]+C[1])/2+1, n(S-f)+'cm','start',3) + arc(...B,...C,7.6,S+'cm') : '') + '</g>', 'geo');
     };
     return [[
       lead(30, 86, 1, `<b>1</b> 辺 <b>${S}cm</b> の正方形 <b>ABCD</b> を，辺 <b>AB</b> と辺 <b>AD</b> が重なるように <b>AE</b> と <b>AF</b> で折り曲げると，点 <b>B</b> と点 <b>D</b> は右の図の点 <b>G</b> で重なり，<b>DF</b>＝<b>${f}cm</b> となります．`),
@@ -273,9 +273,10 @@ function octR1(mode = 0, S = 8, w = 56){
       + T(...pt(.25,1.13),S/2+'cm','middle',3) + T(...pt(.75,1.13),S/2+'cm','middle',3) + T(...pt(1.1,.79),S/2+'cm','middle',3);
     if(mode===3) b+=`<path d="M${A}L${K}L${P}L${B}Z" style="fill:currentColor;fill-opacity:.09"/>` + `<g style="stroke-width:.5">${segR1(A,B)}${segR1(B,P)}${segR1(P,K)}${segR1(K,A)}${segR1(A,Q)}</g>`;
   }
-  for(const [p,t,dx,dy] of [[A,'A',-2,3.5],[B,'B',2,3.5],[C,'C',2,-1],[D,'D',-2,-1],[K,'K',0,4],[M,'M',0,-1.5],[N,'N',-2.4,1.2],[J,'L',2.4,1.2],[P,'P',2.7,1],[Q,'Q',2,3.5]]){
+  for(const [p,t,dx,dy] of [[A,'A',-2,3.5],[B,'B',2,3.5],[C,'C',2,-1],[D,'D',-2,-1],[K,'K',0,4],[M,'M',0,-1.5],[N,'N',-2.4,1.2],[J,'L',2.4,1.2],[P,'P',mode===1?2.2:2.7,1],[Q,'Q',2,3.5]]){
     if(mode===1 && !['B','K','P'].includes(t)) continue;
-    b+=T(p[0]+dx,p[1]+dy,t,'middle',3.2);
+    const z=mode===1?6.6:mode===3?4.6:3.2,f=mode===1?1.7:mode===3?1.2:1;   // 縮めて置く図は、紙の上で2.8mmくらいになるように字を大きくする
+    b+=T(p[0]+dx*f,p[1]+dy*(dy>0?f:1),t,'middle',z);
   }
   if(mode===2) b=b.replace(/font-size="[^"]+"/g, 'font-size="3.8"');
   return svg(w,w*61/60,`<g transform="scale(${w/60})">${b}</g>`);
@@ -470,12 +471,12 @@ TPL.a21 = {
   make(g){const {start,m,k}=g,[v,[a,b],count]=this.ans(g),lower=+('1'.repeat(k)),upper=+(String(m).repeat(k));return [[
     lead(30,138,1,'以下の問いに答えなさい．'),
     txt(14,42,140,`(1) <b>${Array.from({length:m},(_,i)=>start+i).join('，')}</b> のうちから <b>${m}</b> の倍数をすべて選びなさい．`),
-    box(14,58,130,44,`${start}から順に${m}で割って調べると，${v}÷${m}＝${v/m}となります．連続する${m}個の整数には${m}の倍数がかならず1個あります．答えは${U(v)}です．`),ans(80,104,60,13.3,'答','',v),
+    box(14,58,130,44,`${start}から順に${m}で割って調べると，${v}÷${m}＝${v/m}となります。連続する${m}個の整数には${m}の倍数がかならず1個あります。答えは${U(v)}です。`),ans(80,104,60,13.3,'答','',v),
     txt(14,129,140,`<b>1</b> から <b>${m}</b> までの <b>${m}</b> 個の数字のうち，<b>${k}</b> 個の数字を使って <b>${k}</b> けたの <b>${m}</b> の倍数をつくります．ただし，同じ数字を何回も使ってよいものとします．`),
     txt(14,147,140,`(2) このような <b>${k}</b> けたの <b>${m}</b> の倍数の中で，最も小さい数と最も大きい数を求めなさい．`),
-    box(14,164,130,64,`${lower}から順に調べて，${a}÷${m}＝${a/m}より，最小は${U(a)}です．${upper}から逆に調べて，${b}÷${m}＝${b/m}より，最大は${U(b)}です．`),ans(108,230,32,13.3,'答 最も小さい数','',a),ans(108,252,32,13.3,'最も大きい数','',b)
+    box(14,164,130,64,`${lower}から順に調べて，${a}÷${m}＝${a/m}より，最小は${U(a)}です。${upper}から逆に調べて，${b}÷${m}＝${b/m}より，最大は${U(b)}です。`),ans(108,230,32,13.3,'答 最も小さい数','',a),ans(108,252,32,13.3,'最も大きい数','',b)
   ],[txt(14,18,140,`(3) このような <b>${k}</b> けたの <b>${m}</b> の倍数は全部で何個つくることができますか．`),
-    box(14,29,130,166,`${lower}から${lower+m-1}までの連続する${m}個の整数には，${m}の倍数がかならず1個あります．上の${k-1}けたを決めると，一の位が1から${m}までの連続する${m}個の整数になります（このことに気付いてもらうための(1)です）．<br>したがって，上から${k-1}けたの組み合わせごとに，${m}の倍数が1個ずつあります．<br>${Array(k-1).fill(m).join('×')}＝${U(count+'個')}です．`),ans(30,197,29.5,13.3,'答','個',count)]];}
+    box(14,29,130,166,`${lower}から${lower+m-1}までの連続する${m}個の整数には，${m}の倍数がかならず1個あります。上の${k-1}けたを決めると，一の位が1から${m}までの連続する${m}個の整数になります（このことに気付いてもらうための(1)です）。<br>したがって，上から${k-1}けたの組み合わせごとに，${m}の倍数が1個ずつあります。<br>${Array(k-1).fill(m).join('×')}＝${U(count+'個')}です。`),ans(30,197,29.5,13.3,'答','個',count)]];}
 };
 
 /* ───── レベルA [2] 円の中の玉 ───── */
@@ -491,10 +492,10 @@ function ballFigure(kind,alpha=60,solution=false){
     s+=line(A,[cx,cy],'d')+T(A[0]-1,A[1]+4,'A','end',3.3);
     if(kind===1){ const E=[A[0]+14,A[1]+4];s+=line(A,E)+arrow(...E,14,4)+`<path d="M${A[0]+5} ${A[1]-2.9}Q${A[0]+7} ${A[1]-1} ${A[0]+5.8} ${A[1]+1.7}"/>`+T(A[0]+8,A[1]-.5,'ア','start',3); }
     else {
-      s+=line(A,B)+line(B,C)+arrow(...C,C[0]-B[0],C[1]-B[1])+T(B[0],B[1]+4,solution?'B':'1回目','middle',3)+T(C[0]+1,C[1]+4,solution?'C':'2回目','start',3)+T(A[0]+7,A[1]-.4,solution?'ア':alpha+'°','start',3);
+      s+=line(A,B)+line(B,C)+arrow(...C,C[0]-B[0],C[1]-B[1])+T(B[0],B[1]+4,solution?'B':'1回目','middle',solution?3.6:3)+T(C[0]+1,C[1]+4,solution?'C':'2回目','start',solution?3.6:3)+T(A[0]+7,A[1]-.4,solution?'ア':alpha+'°','start',solution?3.6:3);
       s+=`<path d="M${A[0]+5.196} ${A[1]-3}A6 6 0 0 1 ${A[0]+5.196} ${A[1]+3}"/>`;
       if(!solution){const D=at(start-3*step),E=[C[0]+(D[0]-C[0])*.7,C[1]+(D[1]-C[1])*.7];s+=line(C,E)+arrow(...E,E[0]-C[0],E[1]-C[1]);}
-      if(solution){ let old=A; const count=360/gcd(360,step); for(let k=1;k<=Math.min(count,36);k++){const p=at(start-k*step);s+=line(old,p)+line([cx,cy],p,'d');if(k>=3&&k<=5)s+=T(p[0]+(k===3?2:k===5?-2:0),p[1]+(k===4?-2:0),'ABCDEF'[k],'middle',3);old=p;} s+=T(cx-3,cy+5,'イ','middle',3); }
+      if(solution){ let old=A; const count=360/gcd(360,step); for(let k=1;k<=Math.min(count,36);k++){const p=at(start-k*step);s+=line(old,p)+line([cx,cy],p,'d');if(k>=3&&k<=5)s+=T(p[0]+(k===3?2:k===5?-2:0),p[1]+(k===4?-2:0),'ABCDEF'[k],'middle',3.6);old=p;} s+=T(cx-3,cy+5,'イ','middle',3.6); }
     }
   }
   const result=svg(48,49,s,'geo');
@@ -566,11 +567,11 @@ TPL.b21 = {
     return [[
       lead(30,79,1,`一辺 <b>${S}cm</b> の正六角形 <b>ABCDEF</b> の辺上を，矢印の方向に一定の速さで進む <b>2</b> 点 <b>P，Q</b> があります．点 <b>P</b> は各頂点で <b>${h}</b> 秒ずつ，点 <b>Q</b> は各頂点で <b>${2*h}</b> 秒ずつ停止します．いま，頂点 <b>A</b> を同時に出発したところ，辺 <b>DE</b> 上の <b>E</b> から <b>${n(x)}cm</b> のところではじめて出会い，次に辺 <b>BC</b> 上の <b>C</b> から <b>${n(y)}cm</b> のところで二度目に出会いました．`),raw(101,39,63,69,hexFigure()),
       txt(14,110,140,'(1) <b>P</b> と <b>Q</b> の速さの比をできるだけ簡単な整数の比で表しなさい．'),
-      box(14,120,130,54,`PとQの動きについて整理します．<br>〈出発〜1回目の出会いまで〉<br>P：${S}×3＋（${S}−${n(x)}）＝${n(dp)}cm（${3*h}秒停止）<br>Q：${S}×2＋${n(x)}＝${n(dq)}cm（${4*h}秒停止）<br>〈1回目の出会い〜2回目の出会いまで〉<br>P：${S}×3＋${n(x)}＋${n(S-y)}＝${n(4*S+x-y)}cm（${4*h}秒停止）<br>Q：${n(S-x)}＋${S}＋${n(y)}＝${n(2*S-x+y)}cm（${4*h}秒停止）<br>停止時間が同じなので，速さの比は${n(4*S+x-y)}：${n(2*S-x+y)}＝${U(r.join('：'))}です．`),ans(78,176,29.5,13.3,'答','：',rr[0]),ans(118,176,29.5,13.3,'','',rr[1]),
+      box(14,120,130,54,`PとQの動きについて整理します。<br>〈出発〜1回目の出会いまで〉<br>P：${S}×3＋（${S}−${n(x)}）＝${n(dp)}cm（${3*h}秒停止）<br>Q：${S}×2＋${n(x)}＝${n(dq)}cm（${4*h}秒停止）<br>〈1回目の出会い〜2回目の出会いまで〉<br>P：${S}×3＋${n(x)}＋${n(S-y)}＝${n(4*S+x-y)}cm（${4*h}秒停止）<br>Q：${n(S-x)}＋${S}＋${n(y)}＝${n(2*S-x+y)}cm（${4*h}秒停止）<br>停止時間が同じなので，速さの比は${n(4*S+x-y)}：${n(2*S-x+y)}＝${U(r.join('：'))}です。`),ans(78,176,29.5,13.3,'答','：',rr[0]),ans(118,176,29.5,13.3,'','',rr[1]),
       txt(14,197,140,'(2) 最初に出会ったのは出発してから何秒後ですか．'),
-      box(14,207,130,58,`〈出発〜1回目の出会いまで〉の速さの3要素をまとめます．<br>${table([['','P','Q'],['速さ',r[0],r[1]],['時間','',''],['道のり',n(dp)+'cm',n(dq)+'cm']])}<br>時間の比は${fr(n(dp),r[0])}：${fr(n(dq),r[1])}＝${tr.join('：')}．この差${tr[0]}−${tr[1]}＝${delta}が，${4*h}秒−${3*h}秒＝${h}秒にあたります．<br>${h}×${fr(tr[0],delta)}＋${3*h}＝${U(disp(t)+'秒後')}です．`),ans(108,267,29.5,13.3,'答','秒後',t)
+      box(14,207,130,58,`〈出発〜1回目の出会いまで〉の速さの3要素をまとめます。<br>${table([['','P','Q'],['速さ',r[0],r[1]],['時間','',''],['道のり',n(dp)+'cm',n(dq)+'cm']])}<br>時間の比は${fr(n(dp),r[0])}：${fr(n(dq),r[1])}＝${tr.join('：')}。この差${tr[0]}−${tr[1]}＝${delta}が，${4*h}秒−${3*h}秒＝${h}秒にあたります。<br>${h}×${fr(tr[0],delta)}＋${3*h}＝${U(disp(t)+'秒後')}です。`),ans(108,267,29.5,13.3,'答','秒後',t)
     ],[txt(14,18,140,`(3) 出発してから <b>${minutes}</b> 分間に，<b>P</b> と <b>Q</b> は何回出会いますか．`),
-      box(14,29,130,140,`PとQの情報をまとめます．<br>${table([['','速さ（cm/秒）','1辺を進むのにかかる時間','Aを出発する時間周期'],['P',`${n(dp)}÷${improper(moving,u[1])}＝${improper(S,p)}`,`${S}÷${improper(S,p)}＝${p}秒`,`(${p}＋${h})×6＝${pc}秒`],['Q',`${n(dq)}÷${improper(u[0]-4*h*u[1],u[1])}＝${improper(S,q)}`,`${S}÷${improper(S,q)}＝${q}秒`,`(${q}＋${2*h})×6＝${qc}秒`]])}<br>${minutes}分後のPについては，${minutes}×60÷${pc}＝${pl}周あまり${pr}秒より，${pl}周して${where(pr,p,h,'ABCDEFA')}です．Qについては，${minutes}×60÷${qc}＝${ql}周あまり${qr}秒より，${ql}周して${where(qr,q,2*h,'AFEDCBA')}です．<br>余りに進んだ距離の合計は，${improper(scan.P-pl*6*scan.D,scan.D)}辺分＋${improper(scan.Q-ql*6*scan.D,scan.D)}辺分で，${extra?'6辺分以上，12辺分未満':'6辺分未満'}です．つまり，最後の余りの時間で${extra?'1回出会っています':'は出会っていません'}．<br>P，Qは2点の進んだきょりの合計が正六角形1周分になるたびに1回出会います．2点の合計で${pl}＋${ql}＝${pl+ql}周しているので，全部で${pl+ql}＋${extra}＝${U(count+'回')}出会います．`),ans(16,171,29.5,13.3,'答','回',count)]];
+      box(14,29,130,140,`PとQの情報をまとめます。<br>${table([['','速さ（cm/秒）','1辺を進むのにかかる時間','Aを出発する時間周期'],['P',`${n(dp)}÷${improper(moving,u[1])}＝${improper(S,p)}`,`${S}÷${improper(S,p)}＝${p}秒`,`(${p}＋${h})×6＝${pc}秒`],['Q',`${n(dq)}÷${improper(u[0]-4*h*u[1],u[1])}＝${improper(S,q)}`,`${S}÷${improper(S,q)}＝${q}秒`,`(${q}＋${2*h})×6＝${qc}秒`]])}<br>${minutes}分後のPについては，${minutes}×60÷${pc}＝${pl}周あまり${pr}秒より，${pl}周して${where(pr,p,h,'ABCDEFA')}です。Qについては，${minutes}×60÷${qc}＝${ql}周あまり${qr}秒より，${ql}周して${where(qr,q,2*h,'AFEDCBA')}です。<br>余りに進んだ距離の合計は，${improper(scan.P-pl*6*scan.D,scan.D)}辺分＋${improper(scan.Q-ql*6*scan.D,scan.D)}辺分で，${extra?'6辺分以上，12辺分未満':'6辺分未満'}です。つまり，最後の余りの時間で${extra?'1回出会っています':'は出会っていません'}。<br>P，Qは2点の進んだきょりの合計が正六角形1周分になるたびに1回出会います。2点の合計で${pl}＋${ql}＝${pl+ql}周しているので，全部で${pl+ql}＋${extra}＝${U(count+'回')}出会います。`),ans(16,171,29.5,13.3,'答','回',count)]];
   }
 };
 
@@ -591,9 +592,9 @@ function diagram(s,u){
   [1,4/3,5/3].forEach(t=>body+=L(x(t),9,x(t),49,'d'));
   body+=T(9,54,'0','middle',3)+T(12,38,'P','middle',3)+L(13,36,16,32)+arrow(16,32,3,-4)+T(12,20,'Q','middle',3)+L(13,16,17,20)+arrow(17,20,4,4);
   [1,5/3,3,5,19/3,7].forEach(t=>{const p=(t<=2?2*t:t<=4?8-2*t:t<=6?2*t-8:16-2*t),q=t<=4?4-t:t-4;body+=L(x(t),y(p),x(t),y(q),'b')+arrow(x(t),y(p),0,p>q?-1:1)+arrow(x(t),y(q),0,p>q?1:-1);});
-  body+=T(x(1)-1.5,25,s+'cm','end',2.7)+arc(x(2),y(2),x(2),y(0),4,2*s+'cm',3);
+  body+=T(x(1)-4.8,25,s+'cm','end',2.7)+arc(x(2),y(2),x(2),y(0),4,2*s+'cm',3);
   const mark=(x,y,label,square)=> (square?`<rect x="${x-1.6}" y="${y-2.5}" width="3.2" height="3.2"/>`:`<circle cx="${x}" cy="${y-1}" r="1.8"/>`)+T(x,y,label,'middle',2.6);
-  body+=mark(19,12,'4',true)+mark(22,25,'1',true)+mark(27,36,'2',false)+mark(30,16,'1',false);
+  body+=mark(19,12,'4',true)+mark(x(1)-2.6,25,'1',true)+mark(x(1.5),33.6,'2',false)+mark(x(5/3)+2.2,21.6,'1',false);
   return svg(124,58,body);
 }
 TPL.b22 = {
@@ -671,15 +672,15 @@ TPL.c22 = {
       txt(14,62,140,`と表すことにします．例えば，<b>〈1，4〉＝1111，〈2，6〉＝222222</b> となります．また，<b>${rep(1,len)}</b> は <b>${d2}</b> の倍数で各位の数がすべて同じである最小の整数です．`),
       txt(14,96,140,`(1) <b>${d1}</b> の倍数で各位の数がすべて同じである整数を，記号 <b>〈A，B〉</b> を用いて表します．`),
       txt(14,113,140,`① <b>${d1}＝5×${d1/5}</b> より，<b>〈A，B〉</b> は <b>5</b> の倍数です．このことから <b>A</b> はいくつとわかりますか．`),
-      raw(154,113,45,64,`<div class="sol">① 5の倍数の末尾は0か5ですから，各位の数は5です．<br>② ${d1/5}の倍数でもあるので，各位の和が${d1/5}の倍数となる最小の個数は${b[1]}個です．<!--sol--></div>`),ans(108,132,29.5,13.3,'答','',a),
+      raw(154,113,45,64,`<div class="sol">① 5の倍数の末尾は0か5ですから，各位の数は5です。<br>② ${d1/5}の倍数でもあるので，各位の和が${d1/5}の倍数となる最小の個数は${b[1]}個です。<!--sol--></div>`),ans(108,132,29.5,13.3,'答','',a),
       txt(14,151,140,`② <b>${d1}</b> の倍数で各位の数がすべて同じである整数のうち，最小の整数を記号 <b>〈A，B〉</b> を用いて表しなさい．`),...pairAnswer(68,171,b),
       txt(14,191,140,`(2) <b>${d2}</b> の倍数で各位の数がすべて同じである整数のうち，小さい方から数えて <b>${m}</b> 番目の整数を記号 <b>〈E，F〉</b> を用いて表しなさい．`),
-      box(14,216,130,47,`同じ数が${len}個，${2*len}個，${3*len}個，…と，${len}の倍数個並んでいるとき${d2}の倍数となります．<br>${'1'.repeat(len)}，${'2'.repeat(len)}，…，${'9'.repeat(len)}，${'1'.repeat(2*len)}，…<br>${m}÷9＝${Math.floor(m/9)}あまり${m%9}より，${mq+1}組目の${mr}番目なので，E＝${c[0]}，F＝${len}×${mq+1}＝${c[1]}．<br>答えは${U(rep(...c))}です．`),...pairAnswer(68,265,c)
+      box(14,216,130,47,`同じ数が${len}個，${2*len}個，${3*len}個，…と，${len}の倍数個並んでいるとき${d2}の倍数となります。<br>${'1'.repeat(len)}，${'2'.repeat(len)}，…，${'9'.repeat(len)}，${'1'.repeat(2*len)}，…<br>${m}÷9＝${Math.floor(m/9)}あまり${m%9}より，${mq+1}組目の${mr}番目なので，E＝${c[0]}，F＝${len}×${mq+1}＝${c[1]}。<br>答えは${U(rep(...c))}です。`),...pairAnswer(68,265,c)
     ],[
       txt(14,18,140,'(3) 次の問いに答えなさい．'),txt(14,27,140,`① <b>${d3}</b> の倍数で各位の数がすべて同じである整数のうち，最小の整数を記号 <b>〈G，H〉</b> を用いて表しなさい．`),
-      box(14,44,130,83,`${d3}＝${tail}×${sum}より，末尾の${tail===4?2:tail===8?3:1}けたが${tail}の倍数になる条件で，使える数字は${pat.periods.map(v=>v[0]).join('，')}です．また，${sum}の倍数でもあるので，各位の和が${sum}の倍数になるようにします．<br>${pat.periods.map(([a,b])=>`各位の数が${a}のとき → ${rep(a,b)}`).join('<br>')}<br>このうち，最小なのは${U(rep(...d))}です．`),...pairAnswer(32,129,d),
+      box(14,44,130,83,`${d3}＝${tail}×${sum}より，末尾の${tail===4?2:tail===8?3:1}けたが${tail}の倍数になる条件で，使える数字は${pat.periods.map(v=>v[0]).join('，')}です。また，${sum}の倍数でもあるので，各位の和が${sum}の倍数になるようにします。<br>${pat.periods.map(([a,b])=>`各位の数が${a}のとき → ${rep(a,b)}`).join('<br>')}<br>このうち，最小なのは${U(rep(...d))}です。`),...pairAnswer(32,129,d),
       txt(14,155,140,`② <b>${d3}</b> の倍数で各位の数がすべて同じである整数のうち，小さい方から数えて <b>${k}</b> 番目の整数を記号 <b>〈I，J〉</b> を用いて表しなさい．`),
-      box(14,173,130,89,`小さい方から書いていくと，<br>${group}<br>1グループは${size}個で，次のグループでは各整数のけた数が${pat.cycle}けたずつ増えます．<br>${k}÷${size}＝${Math.floor(k/size)}あまり${k%size}より，${kq+1}グループの${kr}番目なので，I＝${e[0]}，J＝${pat.cycle}×${kq}＋${pat.group[kr-1][1]}＝${e[1]}です．<br>求める答えは${U(rep(...e))}です．`),...pairAnswer(32,264,e)
+      box(14,173,130,89,`小さい方から書いていくと，<br>${group}<br>1グループは${size}個で，次のグループでは各整数のけた数が${pat.cycle}けたずつ増えます。<br>${k}÷${size}＝${Math.floor(k/size)}あまり${k%size}より，${kq+1}グループの${kr}番目なので，I＝${e[0]}，J＝${pat.cycle}×${kq}＋${pat.group[kr-1][1]}＝${e[1]}です。<br>求める答えは${U(rep(...e))}です。`),...pairAnswer(32,264,e)
     ]];
   }
 };
@@ -885,7 +886,7 @@ return TPL;
 /* 算数ラストスパート 第4回「麻布の『誘導性』を楽しむ②」 */
 (function(f){if(typeof module!=='undefined'&&module.exports)module.exports=f;else(self.LS_ROUNDS=self.LS_ROUNDS||[]).push(f);})(function(H){
 'use strict';
-const {n,fr,cm2,U,disp,txt,box,ans,raw,lead,svg,T,L,circ,arc}=H,TPL={};
+const {n,fr,cm2,U,disp,txt,box,ans,kotae,raw,lead,svg,T,L,circ,arc}=H,TPL={};
 const table=rows=>`<table style="border-collapse:collapse;width:100%;text-align:center;font:inherit">${rows.map(r=>`<tr>${r.map(c=>`<td style="border:.2mm solid currentColor;padding:1mm">${c}</td>`).join('')}</tr>`).join('')}</table>`;
 const sol=(x,y,w,h,s)=>raw(x,y,w,h,`<div class="sol">${s}<!--sol--></div>`);
 const dots='<defs><pattern id="r4dots" width="1.4" height="1.4" patternUnits="userSpaceOnUse"><circle cx=".5" cy=".5" r=".13" style="fill:currentColor;stroke:none"/></pattern></defs>';
@@ -938,7 +939,7 @@ TPL.b41={round:4,level:'B',no:1,field:'数の性質',name:'連続するけたと
  ans({N}){const s=suffixes(N),p=parts(N);while(p.length<4)p.push('');return [s.map(x=>x%7),[(s[4]-s[3])%7,(s[6]-s[2])%7],p];},
  make(g){const {N}=g,s=suffixes(N),[r,rr,p]=this.ans(g);let rows='';for(let i=0;i<8;i+=2)rows+=`<tr><td>式</td><td>余り</td><td>式</td><td>余り</td></tr><tr style="height:18mm"><td>${s[i]}÷7</td><td><b class="av">${r[i]}</b></td><td>${s[i+1]}÷7</td><td><b class="av">${r[i+1]}</b></td></tr>`;
  const pairs=[];for(let i=0;i<8;i++)for(let j=0;j<i;j++)if(r[i]===r[j])pairs.push(`${s[i]}−${s[j]}＝${s[i]-s[j]}`);
- return [[lead(30,140,1,'次の問いに答えなさい．'),txt(14,39,140,`(1) <b>8</b> けたの整数 <b>${N}</b> について，下（右）から <b>1</b> けた，<b>2</b> けた，<b>3</b> けた，…，<b>8</b> けたまでをとり，それぞれを <b>7</b> で割ったときの余りを書きなさい．`),raw(38,63,106,99,`<table style="border-collapse:collapse;width:100%;text-align:center;font-size:10.5pt" border="1">${rows}</table>`),sol(151,64,49,100,'<div style="font-size:8pt;white-space:nowrap">'+s.map((v,i)=>`${v}÷7＝${Math.floor(v/7)} 余り${r[i]}`).join('<br>')+'</div>'),txt(14,167,140,`(2) 次の <b>2</b> 数の差を <b>7</b> で割ったときの余りをそれぞれ答えなさい．<br>（ア） <b>${s[4]}</b> と <b>${s[3]}</b><br>（イ） <b>${s[6]}</b> と <b>${s[2]}</b>`),box(14,193,130,62,`（ア） （${s[4]}−${s[3]}）÷7＝${s[4]-s[3]}÷7＝${Math.floor((s[4]-s[3])/7)} 余り${U(rr[0])}<br>（イ） （${s[6]}−${s[2]}）÷7＝${s[6]-s[2]}÷7＝${Math.floor((s[6]-s[2])/7)} 余り${U(rr[1])}`),raw(79,257,65,23,`<table style="border-collapse:collapse;width:100%;text-align:center" border="1"><tr><td>（ア）</td><td>（イ）</td></tr><tr style="height:13.3mm"><td><b class="av">${rr[0]}</b></td><td><b class="av">${rr[1]}</b></td></tr></table>`)],[txt(14,18,140,`(3) 下の（例）のように <b>24682468</b> は <b>7</b> で割り切れませんが，各位の数のうち，<u><b>2</b> 数以上が連続している部分</u>である <b>8246</b> や <b>24682</b> は <b>7</b> で割り切れます．<br><b>8</b> けたの整数 <b>${N}</b> の <u><b>2</b> 数以上が連続している部分</u>を <b>7</b> で割ったとき，割り切れる部分をすべて書きなさい．ただし，答のらんをすべて使うとは限りません．<br>（例） <b>24682468÷7＝3526066</b> 余り <b>6</b><br>　　　 <b>8246÷7＝1178</b> 余り <b>0</b><br>　　　 <b>24682÷7＝3526</b> 余り <b>0</b>`),box(14,89,130,119,`(1)から同じ余りの組み合わせを見つけ出し，その差をとります。<br>これにあてはまるのは，<br>${pairs.join('<br>')}です。<br>末尾の0を取り除いても7で割り切れます。1けただけの部分はあてはまりません。<br>最後に8けた全体も調べて，答えは${U(p.filter(x=>x!=='').join('，'))}となります。`),...p.map((v,i)=>ans(48+i%2*49,210+Math.floor(i/2)*16,47,13.3,i===0?'答':'','',v)),sol(151,94,49,65,svg(46,66,arc(3,12,43,12,-5,'82468')+L(3,12,43,12)+L(3,12,3,36)+L(43,12,43,36,'d')+L(3,36,15,36)+L(15,36,43,36,'d')+arc(3,36,15,36,5,'8')+T(23,19,'余り1','middle',3)+T(4,48,'余り1','start',3)+T(23,56,'82468−8＝82460','middle',3)+T(23,63,'7で割り切れる','middle',3))+ '同じ余りの数の差は7で割り切れます。')]];}
+ return [[lead(30,140,1,'次の問いに答えなさい．'),txt(14,39,140,`(1) <b>8</b> けたの整数 <b>${N}</b> について，下（右）から <b>1</b> けた，<b>2</b> けた，<b>3</b> けた，…，<b>8</b> けたまでをとり，それぞれを <b>7</b> で割ったときの余りを書きなさい．`),kotae(35.8,63,99)+raw(38,63,106,99,`<table style="border-collapse:collapse;width:100%;text-align:center;font-size:10.5pt" border="1">${rows}</table>`),sol(151,64,49,100,'<div style="font-size:8pt;white-space:nowrap">'+s.map((v,i)=>`${v}÷7＝${Math.floor(v/7)} 余り${r[i]}`).join('<br>')+'</div>'),txt(14,167,140,`(2) 次の <b>2</b> 数の差を <b>7</b> で割ったときの余りをそれぞれ答えなさい．<br>（ア） <b>${s[4]}</b> と <b>${s[3]}</b><br>（イ） <b>${s[6]}</b> と <b>${s[2]}</b>`),box(14,193,130,62,`（ア） （${s[4]}−${s[3]}）÷7＝${s[4]-s[3]}÷7＝${Math.floor((s[4]-s[3])/7)} 余り${U(rr[0])}<br>（イ） （${s[6]}−${s[2]}）÷7＝${s[6]-s[2]}÷7＝${Math.floor((s[6]-s[2])/7)} 余り${U(rr[1])}`),kotae(76.8,257,23)+raw(79,257,65,23,`<table style="border-collapse:collapse;width:100%;text-align:center" border="1"><tr><td>（ア）</td><td>（イ）</td></tr><tr style="height:13.3mm"><td><b class="av">${rr[0]}</b></td><td><b class="av">${rr[1]}</b></td></tr></table>`)],[txt(14,18,140,`(3) 下の（例）のように <b>24682468</b> は <b>7</b> で割り切れませんが，各位の数のうち，<u><b>2</b> 数以上が連続している部分</u>である <b>8246</b> や <b>24682</b> は <b>7</b> で割り切れます．<br><b>8</b> けたの整数 <b>${N}</b> の <u><b>2</b> 数以上が連続している部分</u>を <b>7</b> で割ったとき，割り切れる部分をすべて書きなさい．ただし，答のらんをすべて使うとは限りません．<br>（例） <b>24682468÷7＝3526066</b> 余り <b>6</b><br>　　　 <b>8246÷7＝1178</b> 余り <b>0</b><br>　　　 <b>24682÷7＝3526</b> 余り <b>0</b>`),box(14,89,130,119,`(1)から同じ余りの組み合わせを見つけ出し，その差をとります。<br>これにあてはまるのは，<br>${pairs.join('<br>')}です。<br>末尾の0を取り除いても7で割り切れます。1けただけの部分はあてはまりません。<br>最後に8けた全体も調べて，答えは${U(p.filter(x=>x!=='').join('，'))}となります。`),...p.map((v,i)=>ans(48+i%2*49,210+Math.floor(i/2)*16,47,13.3,i===0?'答':'','',v)),sol(151,94,49,65,svg(46,66,arc(3,12,43,12,-5,'82468')+L(3,12,43,12)+L(3,12,3,36)+L(43,12,43,36,'d')+L(3,36,15,36)+L(15,36,43,36,'d')+arc(3,36,15,36,5,'8')+T(23,19,'余り1','middle',3)+T(4,48,'余り1','start',3)+T(23,56,'82468−8＝82460','middle',3)+T(23,63,'7で割り切れる','middle',3))+ '同じ余りの数の差は7で割り切れます。')]];}
 };
 // Pは等辺台形（斜辺＝上底），Qは頂角30度の二等辺三角形。
 function pq(cut=false,labels=false,overlay=false){const h=10,s=20,a=s*Math.sqrt(3)/2,b=a+s,c=2*a+s;
@@ -960,7 +961,7 @@ function Rfig(shade=false,diagonal=false,overlay=false){const s=22,a=s*Math.sqrt
 }
 TPL.b42={round:4,level:'B',no:2,field:'平面図形',name:'切り分けてはりかえる',src:'第4回 レベルB [2]',subs:2,book:{d:10},bookAns:['図',50],
  pool(){return Array.from({length:12},(_,i)=>({d:4+2*i})).filter(g=>g.d!==10);},ans({d}){return ['図',d*d/2];},
- make(g){const {d}=g,[a,b]=this.ans(g);return [[lead(30,140,2,'以下の問いに答えなさい．'),txt(14,40,140,'下の図のような図形 <b>P</b> をまっすぐに <b>2</b> 回切って <b>3</b> つの部分に分けてから，はりかえることによって図形 <b>Q</b> にすることを考えます．●や▲の同じ記号のついた辺は，長さが等しいことを表しています．「まっすぐに <b>2</b> 回切ってはりかえる」とは，下の左の図形 <b>S</b> を右の図形 <b>T</b> にするようなことをいいます．'),raw(18,98,124,61,pq(false,true)),raw(18,160,80,34,svg(80,34,T(10,4,'図形S','middle',3.3)+T(60,4,'図形T','middle',3.3)+'<path d="M2 10H22V30H2ZM40 30L60 10L80 30ZM60 10V30L50 20"/>'+T(33,23,'⇒','middle',5))),txt(14,197,140,'(1) 図形 <b>P</b> を図形 <b>Q</b> にするにはどうすればよいですか．図形 <b>P</b>，図形 <b>Q</b> に切り分け方をかきこみなさい．かきこみ方は図形 <b>S</b> と図形 <b>T</b> を参考にしなさい．'),box(14,219,130,61,'<div style="margin-top:50mm">上の図のようになります。</div>',`<div style="position:absolute;left:2mm;top:0mm">${pq(false)}</div><div class="sol" style="padding:0;position:absolute;left:2mm;top:0mm">${pq(true,false,true)}<!--sol--></div>`),raw(139,278,4,4,'<b class="av" style="font-size:8pt">図</b>')],[txt(14,18,78,`(2) 右の図形 <b>R</b> は，正三角形 <b>2</b> つと正方形を並べてできる六角形です．<b>JF</b> の長さが <b>${d}cm</b> のとき，図形 <b>R</b> の面積は何 <b>${cm2}</b> ですか．`),raw(95,24,73,41,Rfig()),box(14,68,130,126,`<div style="margin-top:57mm">上の図の斜線部分の図形は図形Pと同じです。<br>JF＝${d}cmということは，図形Qの▲が${d}cmということになります。<br>${d}cm÷2＝${d/2}cm … ${d}cmを底辺と見たときの高さ<br>${d}×${d/2}÷2×2＝${U(b+cm2)}</div>`,`<div class="tx" style="position:absolute;left:2mm;top:1mm">（必要であれば，下の図は自由に用いてかまいません．）</div><div style="position:absolute;left:3mm;top:13mm">${Rfig()}</div><div class="sol" style="padding:0;position:absolute;left:3mm;top:13mm">${Rfig(true,false,true)}<!--sol--></div>`),ans(108,196,29.5,13.3,'答',cm2,b),sol(151,76,49,90,svg(46,75,`<path d="M23 4L9.024 56.16L36.976 56.16ZM9.024 56.16L35.104 49.172M34.586 47.24l-1.932 .518 .518 1.932"/>`+T(23,19,'30°','middle',3.2)+T(7,31,d+'cm','middle',3.2)+T(39,31,d+'cm','middle',3.2)+arc(9.024,56.16,35.104,49.172,-3,d/2+'cm')))]];}
+ make(g){const {d}=g,[a,b]=this.ans(g);return [[lead(30,140,2,'以下の問いに答えなさい．'),txt(14,40,140,'下の図のような図形 <b>P</b> をまっすぐに <b>2</b> 回切って <b>3</b> つの部分に分けてから，はりかえることによって図形 <b>Q</b> にすることを考えます．●や▲の同じ記号のついた辺は，長さが等しいことを表しています．「まっすぐに <b>2</b> 回切ってはりかえる」とは，下の左の図形 <b>S</b> を右の図形 <b>T</b> にするようなことをいいます．'),raw(18,98,124,61,pq(false,true)),raw(18,160,80,34,svg(80,34,T(10,4,'図形S','middle',3.3)+T(60,4,'図形T','middle',3.3)+'<path d="M2 10H22V30H2ZM40 30L60 10L80 30ZM60 10V30L50 20"/>'+T(33,23,'⇒','middle',5))),txt(14,197,140,'(1) 図形 <b>P</b> を図形 <b>Q</b> にするにはどうすればよいですか．図形 <b>P</b>，図形 <b>Q</b> に切り分け方をかきこみなさい．かきこみ方は図形 <b>S</b> と図形 <b>T</b> を参考にしなさい．'),kotae(12,219,61),box(14,219,130,61,'<div style="margin-top:50mm">上の図のようになります。</div>',`<div style="position:absolute;left:2mm;top:0mm">${pq(false)}</div><div class="sol" style="padding:0;position:absolute;left:2mm;top:0mm">${pq(true,false,true)}<!--sol--></div>`),raw(139,278,4,4,'<b class="av" style="font-size:8pt">図</b>')],[txt(14,18,78,`(2) 右の図形 <b>R</b> は，正三角形 <b>2</b> つと正方形を並べてできる六角形です．<b>JF</b> の長さが <b>${d}cm</b> のとき，図形 <b>R</b> の面積は何 <b>${cm2}</b> ですか．`),raw(95,24,73,41,Rfig()),box(14,68,130,126,`<div style="margin-top:57mm">上の図の斜線部分の図形は図形Pと同じです。<br>JF＝${d}cmということは，図形Qの▲が${d}cmということになります。<br>${d}cm÷2＝${d/2}cm … ${d}cmを底辺と見たときの高さ<br>${d}×${d/2}÷2×2＝${U(b+cm2)}</div>`,`<div class="tx" style="position:absolute;left:2mm;top:1mm">（必要であれば，下の図は自由に用いてかまいません．）</div><div style="position:absolute;left:3mm;top:13mm">${Rfig()}</div><div class="sol" style="padding:0;position:absolute;left:3mm;top:13mm">${Rfig(true,false,true)}<!--sol--></div>`),ans(108,196,29.5,13.3,'答',cm2,b),sol(151,76,49,90,svg(46,75,`<path d="M23 4L9.024 56.16L36.976 56.16ZM9.024 56.16L35.104 49.172M34.586 47.24l-1.932 .518 .518 1.932"/>`+T(23,19,'30°','middle',3.2)+T(7,31,d+'cm','middle',3.2)+T(39,31,d+'cm','middle',3.2)+arc(9.024,56.16,35.104,49.172,-3,d/2+'cm')))]];}
 };
 // 図3は左下1マス欠け。図4はさらに右上の横線3本分が無い。
 function grid(w,h,type=1,solution=false){const z=Math.min(solution?5:8,(solution?40:62)/w),x=5,y=4,W=w*z,Hh=h*z;let s='';
@@ -983,7 +984,7 @@ TPL.c41={round:4,level:'C',no:1,field:'場合の数',name:'格子の長方形',s
 };
 // 積そのものは作らず，各数に含まれる素数の個数を足す。
 function valuation(a,p){let v=0;for(let x=a;x<a+10;x++){let z=x;while(z%p===0){v++;z/=p;}}return v;}
-const multi=(x,y,w,values,unit='')=>raw(x,y,w,13.3,`<div class="ab" style="width:${w}mm;height:13.3mm">${values.map(v=>`<b class="av">${disp(v)}</b>`).join('<span>，</span>')}</div>`)+(unit?txt(x+w+2.6,y,w,unit):'');
+const multi=(x,y,w,values,unit='')=>kotae(x-2.2,y,13.3)+raw(x,y,w,13.3,`<div class="ab" style="width:${w}mm;height:13.3mm">${values.map(v=>`<b class="av">${disp(v)}</b>`).join('<span>，</span>')}</div>`)+(unit?`<div class="un" style="left:${x+w+2.6}mm;top:${y}mm;height:13.3mm">${unit}</div>`:'');
 const notation=(a,b)=>`〔${a}※${b}〕`;
 TPL.c42={round:4,level:'C',no:2,field:'数の性質',name:'連続する10個の整数の積',src:'第4回 レベルC [2]',subs:4,lab:['(1)','(2)①','(2)②','(3)'],sep:['','，','，','，'],book:{limit:50,a:5},bookAns:[4,[3,4],[42,47,49],[9,21,24,36,48]],
  pool(){const o=[];for(let limit=49;limit<=52;limit++)for(let a=4;a<=14;a++)if(a!==5&&valuation(a,3)===4)o.push({limit,a});return o;},
@@ -1000,14 +1001,14 @@ return TPL;
 /* 算数ラストスパート 第5回「『対称性』という視点」 */
 (function(f){ if(typeof module !== 'undefined' && module.exports) module.exports=f; else (self.LS_ROUNDS=self.LS_ROUNDS||[]).push(f); })(function(H){
 'use strict';
-const {n,gcd,fr,cm2,U,disp,txt,box,ans,raw,lead,svg,T,L,circ,shikaku,arc}=H;
+const {n,gcd,fr,cm2,U,disp,txt,box,ans,kotae,raw,lead,svg,T,L,circ,shikaku,arc}=H;
 const TPL={};
 const path=(ps,c='')=>`<path class="${c}" d="M${ps.join('L')}Z"/>`;
 const dot=p=>`<circle cx="${p[0]}" cy="${p[1]}" r=".65" class="f"/>`;
 const sol=s=>`<div class="sol">${s}<!--sol--></div>`;
 const inner=s=>s.replace('style="','style="position:absolute;');
 const table=rs=>`<table style="border-collapse:collapse;width:100%;text-align:center">${rs.map(r=>'<tr>'+r.map(s=>`<td style="border:.2mm solid;padding:.6mm">${s}</td>`).join('')+'</tr>').join('')}</table>`;
-const listAns=(x,y,w,vs)=>raw(x,y,w,13.3,`<div class="ab" style="width:${w}mm;height:13.3mm">${vs.map(v=>`<b class="av">${disp(v)}</b>`).join('，')}</div>`);
+const listAns=(x,y,w,vs)=>kotae(x-2.2,y,13.3)+raw(x,y,w,13.3,`<div class="ab" style="width:${w}mm;height:13.3mm">${vs.map(v=>`<b class="av">${disp(v)}</b>`).join('，')}</div>`);
 const steps=N=>Array.from({length:Math.floor(N/2)},(_,i)=>i+1).filter(k=>gcd(k,N)===1);
 function polygon(N,k=0,w=43){const r=w*.39,c=w/2,ps=Array.from({length:N},(_,i)=>[c+r*Math.sin(2*Math.PI*i/N),c-r*Math.cos(2*Math.PI*i/N)]);let s=k>1?path(ps,'d'):'';if(k){let p=0;do{const j=(p+k)%N;s+=L(...ps[p],...ps[j]);p=j;}while(p);}s+=ps.map(dot).join('');return svg(w,w,s);}
 /* [1] 描画の9角形は固定。後半の頂点数と探索範囲を変える。 */
@@ -1021,7 +1022,7 @@ TPL.a51={round:5,level:'A',no:1,field:'数の性質',name:'正多角形の頂点
  txt(14,73,140,'例えば，<b>n＝6</b> のとき，頂点 <b>A</b> から始めて，頂点を <b>1</b> 個ごとに結ぶと図形アが，<b>2</b> 個ごとでは図形イが，<b>3</b> 個ごとでは図形ウができますが，①，②の条件に合うものは図形アのみです．'),
  ...[1,2,3].map((k,i)=>raw(22+i*44,109,43,48,svg(43,48,T(21,4,'図形'+'アイウ'[i],'middle',3.4)+`<g transform="translate(0,6)">${polygon(6,0).replace(/^<svg[^>]*>|<\/svg>$/g,'').replace('</g>','')}</g>`+`<g transform="translate(0,6)">${polygon(6,k).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`+T(21,9,'A','middle',3.2)))),
  txt(14,159,140,'(1) <b>n＝9</b> のときにできる図形をかきなさい．解答欄は，すべて使うとは限りません．'),
- box(30,173,130,108,'',inner(raw(0,0,130,108,svg(130,108,`${dots}`)))+`<div class="sol" style="padding:0;position:absolute;left:0;top:0;width:130mm;height:106mm">${svg(130,106,`${draw}`)}<!--sol--></div><b class="av" style="position:absolute;right:2mm;bottom:1mm;font-size:9pt">図</b>`),
+ kotae(27.8,173,108)+box(30,173,130,108,'',inner(raw(0,0,130,108,svg(130,108,`${dots}`)))+`<div class="sol" style="padding:0;position:absolute;left:0;top:0;width:130mm;height:106mm">${svg(130,106,`${draw}`)}<!--sol--></div><b class="av" style="position:absolute;right:2mm;bottom:1mm;font-size:9pt">図</b>`),
  raw(162.5,174,37,104,`<div class="sol" style="padding:0">${polygon(9,3,36)}3個先では三角形になり，全部の頂点を通りません。<br>5個先は4個先，6個先は3個先と同じ図です。逆向きに結ぶと同じなので，1〜4個先だけ調べます。条件に合うのは1，2，4個先の3図です。<!--sol--></div>`),
  ],[
  txt(14,18,140,`(2) <b>n＝${N}</b> のとき，何種類の図形ができますか．`),
@@ -1041,7 +1042,7 @@ function territory(ps,labels,w=60,solution=false,nest=-1,dims=0){const minx=Math
  const offsets=ps===bran?[[0,-3],[0,-2],[-3,1],[-3,3],[0,5],[0,5],[0,5],[3,3],[3,1],[0,-2]]:ps===ell?[[-2,-2],[-3,3],solution?[-3,4]:[3,-1],[0,5],[2,5],[2,-2]]:[[0,-2],[-2,4],[2,4]];
  p.forEach((a,i)=>s+=T(a[0]+offsets[i][0],a[1]+offsets[i][1],labels[i],'middle',3.2));
  if(ps===ell&&!solution)for(const i of [0,1,3,4,5]){const a=p[i],prev=p[(i+5)%6],next=p[(i+1)%6],u=[Math.sign(prev[0]-a[0])*2,Math.sign(prev[1]-a[1])*2],v=[Math.sign(next[0]-a[0])*2,Math.sign(next[1]-a[1])*2];s+=`<path d="M${a[0]+u[0]} ${a[1]+u[1]}l${v[0]} ${v[1]}l${-u[0]} ${-u[1]}"/>`;}
- if(solution&&ps===ell){for(const x of [.5,1,1.5])s+=L(7+x*k,7,7+x*k,7+2*k,'d');for(const y of [.5,1,1.5])s+=L(7+(y>1?1:0)*k,7+y*k,7+2*k,7+y*k,'d');}
+ if(solution&&ps===ell){for(const x of [.5,1,1.5])s+=L(7+x*k,7,7+x*k,7+(x<1?1:2)*k,'d');for(const y of [.5,1,1.5])s+=L(7+(y>1?1:0)*k,7+y*k,7+2*k,7+y*k,'d');}
  if(solution&&ps===bran){for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)for(let l=j+1;l<ps.length;l++){const ids=[i,j,l];if(ids.every((a,q)=>Math.abs(Math.hypot(ps[a][0]-ps[ids[(q+1)%3]][0],ps[a][1]-ps[ids[(q+1)%3]][1])-1)<1e-6)){const center=[(p[i][0]+p[j][0]+p[l][0])/3,(p[i][1]+p[j][1]+p[l][1])/3];for(let q=0;q<3;q++){const a=p[ids[q]],b=p[ids[(q+1)%3]];s+=L(...a,...b,'d')+L(...a,...center,'d')+L((a[0]+b[0])/2,(a[1]+b[1])/2,...center,'d');}}}}
  if(solution&&ps===tri){const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];for(let i=0;i<3;i++)s+=L(...p[i],...mid(p[(i+1)%3],p[(i+2)%3]));}
 
@@ -1060,7 +1061,7 @@ function territory(ps,labels,w=60,solution=false,nest=-1,dims=0){const minx=Math
  return svg(w,height,s);}
 // 原本の図ア〜エ：各辺を1辺とする正方形と，Jを頂点とする4分の1。
 function territoryParts(){const J=[1,1],ends=[[1,2],[2,2],[0,0],[0,1]];
- return svg(46,65,ends.map((e,i)=>{const x=2+(i%2)*23,y=7+Math.floor(i/2)*34,k=7,pt=p=>[x+p[0]*k,y+p[1]*k],v=[e[0]-1,e[1]-1],u=i<2?[v[1],-v[0]]:[-v[1],v[0]],poly=[J,e,[e[0]+u[0],e[1]+u[1]],[1+u[0],1+u[1]]],small=poly.map(p=>[(p[0]+1)/2,(p[1]+1)/2]);return T(x+8,3+Math.floor(i/2)*31,'図'+'アイウエ'[i],'middle',3)+path(ell.map(pt))+path(poly.map(pt))+path(small.map(pt)).replace('/>',' style="fill:url(#r5parts)"/>')+T(...pt(J),'J','end',3);}).join('')+'<defs><pattern id="r5parts" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 0L1.2 1.2"/></pattern></defs>');}
+ return svg(46,67,ends.map((e,i)=>{const x=2+(i%2)*23,y=7+Math.floor(i/2)*36,k=7,pt=p=>[x+p[0]*k,y+p[1]*k],v=[e[0]-1,e[1]-1],u=i<2?[v[1],-v[0]]:[-v[1],v[0]],poly=[J,e,[e[0]+u[0],e[1]+u[1]],[1+u[0],1+u[1]]],small=poly.map(p=>[(p[0]+1)/2,(p[1]+1)/2]);return T(x+8,3+Math.floor(i/2)*31,'図'+'アイウエ'[i],'middle',3)+path(ell.map(pt))+path(poly.map(pt))+path(small.map(pt)).replace('/>',' style="fill:url(#r5parts)"/>')+T(pt(J)[0]-1,pt(J)[1]+3.4,'J','end',3);}).join('')+'<defs><pattern id="r5parts" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 0L1.2 1.2"/></pattern></defs>');}
 TPL.a52={round:5,level:'A',no:2,field:'平面図形',name:'虫のテリトリー',src:'第5回 レベルA [2]',subs:3,sep:['，','','，'],
  book:{S:120,d:6,V:720},bookAns:[['F',40],45,[120,60,30,120,30,120,30,120,30,60]],
  pool(){const o=[];for(const S of [90,150,180])for(const d of [4,8,10])for(const V of [480,960,1200])o.push({S,d,V});return o;},
@@ -1071,7 +1072,7 @@ TPL.a52={round:5,level:'A',no:2,field:'平面図形',name:'虫のテリトリー
  txt(102,40,40,'【図1】'),raw(102,47,48,51,svg(48,51,'<defs><pattern id="r5ex" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0L2 2"/></pattern></defs><path d="M7 7H43V43H7Z M7 25H25V43H7Z"/><path d="M7 25H25V43H7Z" style="fill:url(#r5ex)"/>'+T(6,5,'A')+T(44,5,'D')+T(5,47,'B')+T(44,47,'C')+T(16,31,'ア')+arc(7,7,7,43,5,'12cm')+arc(7,43,43,43,5,'12cm'))),
  txt(14,103,140,'例えば，図<b>1</b>の正方形 <b>ABCD</b> の地点アに置いた虫は頂点 <b>B</b> に巣を作り，動きまわる範囲は斜線部分になります．この範囲をテリトリーと呼びます．虫や巣の大きさは考えません．'),
  txt(14,128,78,`(1) 図<b>2</b>の面積が <b>${S}${cm2}</b> の正三角形 <b>EFG</b> を底面とする水そうの地点イに虫を置いたとき，どの頂点に巣を作りますか．また，その虫のテリトリーの面積は何 <b>${cm2}</b> ですか．`),txt(100,126,40,'【図2】'),raw(100,131,62,58,territory(tri,'EFG',62)),
- ans(54,171,24,13.3,'頂点','',a[0]),ans(54,186,24,13.3,'面積',cm2,a[1]),
+ kotae(38,171,28.3)+ans(54,171,24,13.3,'頂点','',a[0]),ans(54,186,24,13.3,'面積',cm2,a[1]),
 
  raw(14,203,86,26,`<div class="tx" style="line-height:5.6mm">(2) 図<b>3</b>は <b>1</b> 辺 <b>${d}cm</b> の正方形を <b>3</b> つ組み合わせた，<b>H，I，J，K，L，M</b> の <b>6</b> 個の頂点をもつ水そうの底面です．地点ウに置いた虫のテリトリーの面積は何 <b>${cm2}</b> ですか．</div>`),txt(103,201,40,'【図3】'),raw(103,207,54,65,territory(ell,'HIJKLM',54,false,-1,d)),
  box(14,230,86,36,`巣を作るのは頂点Jです。次のページの図ア〜エは，JK，JL（JM），JH，JIを1辺とする正方形の4分の1です。4図を重ねると図オの斜線部分になり，等しい辺が${d/2}cmの直角二等辺三角形10個分です。<br>${d/2}×${d/2}÷2×10＝${U(b+cm2)}`),ans(54,268,29.5,13.3,'答',cm2,b),
@@ -1080,7 +1081,7 @@ TPL.a52={round:5,level:'A',no:2,field:'平面図形',name:'虫のテリトリー
  txt(14,18,140,`(3) 図<b>4</b>は <b>8</b> つの合同な正三角形をつなげた，<b>N，O，P，Q，R，S，T，U，V，W</b> の <b>10</b> 個の頂点をもつ水そうの底面で，面積は <b>${V}${cm2}</b> です．各頂点に <b>1</b> 匹ずつ虫を置きました．それぞれの虫のテリトリーの面積は何 <b>${cm2}</b> ですか．`),
  txt(29,57,40,'【図4】'),raw(29,63,95,66,territory(bran,'NOPQRSTUVW',95)),
  box(14,131,130,66,`(1)の結果を活用し，8つの正三角形をそれぞれ6等分すると，上の図のように全部で6×8＝48か所になります。<br>${V}÷48＝${V/48}${cm2}が1か所の面積です。<br>Oのテリトリー（△）は4か所分，P（□）は2か所分，N（○）は8か所分です。<br>図全体の対称性からOとW，PとVとRとT，QとSとUとNのテリトリーがそれぞれ等しいので，答えは下のようになります。`),
- ...c.map((v,i)=>ans(42+i%2*66,200+Math.floor(i/2)*15,24,13.3,'頂点 '+'NOPQRSTUVW'[i],cm2,v)),
+ kotae(22,200,73.3),...c.map((v,i)=>ans(42+i%2*66,200+Math.floor(i/2)*15,24,13.3,'頂点 '+'NOPQRSTUVW'[i],cm2,v)),
  raw(152,40,47,121,`<div class="sol" style="padding:0">${territoryParts()}図オ${territory(ell,'HIJKLM',44,true,2)}<!--sol--></div>`),
  raw(29,63,95,66,`<div class="sol" style="padding:0">${territory(bran,'NOPQRSTUVW',95,true)}<!--sol--></div>`),
  ]];}
@@ -1174,13 +1175,13 @@ return TPL;
 /* 算数ラストスパート 第6回「麻布の「図形」を楽しむ」 */
 (function(f){if(typeof module!=='undefined'&&module.exports)module.exports=f;else(self.LS_ROUNDS=self.LS_ROUNDS||[]).push(f);})(function(H){
 'use strict';
-const {n,gcd,ratio,fr,cm2,U,txt,box,ans,raw,lead,svg,T,L,circ,arc,shikaku}=H,TPL={};
+const {n,gcd,ratio,fr,cm2,U,txt,box,ans,kotae,raw,lead,svg,T,L,circ,arc,shikaku}=H,TPL={};
 const sol=s=>`<div class="sol">${s}<!--sol--></div>`,inner=s=>s.replace('style="','style="position:absolute;');
 const poly=(ps,c='')=>`<path d="M${ps.map(p=>p.join(',')).join('L')}Z" class="${c}"/>`;
 const pair=(y,a,b,pre)=>[ans(78,y,29.5,13.3,pre,'：',a),ans(118,y,29.5,13.3,'','',b)];
 function grid(mode=0){let s='';for(let x=0;x<=8;x++)s+=L(x*11,0,x*11,55);for(let y=0;y<=5;y++)s+=L(0,y*11,88,y*11);
 if(mode===1){for(const [x,dx,dy,k]of [[1,0,-1,1],[2,1,-1,2],[4,0,-2,3],[5,1,-2,4]])s+=L(x*11,22,(x+dx)*11,(2+dy)*11)+`<circle cx="${x*11}" cy="22" r=".7" class="f"/>`+T(x*11,28,circ(k),'middle',3.4);}
-if(mode===2)for(let y=1;y<5;y++)for(let x=1;x<8;x++){s+=T(x*11,y*11+1.2,'◇','middle',5);if(x>=2&&x<=6&&y>=2&&y<=3)s+=T(x*11,y*11+1.2,'○','middle',6)+T(x*11,y*11+1.2,'△','middle',4);}
+if(mode===2)for(let y=1;y<5;y++)for(let x=1;x<8;x++){s+=T(x*11,y*11+1.9,'◇','middle',5);if(x>=2&&x<=6&&y>=2&&y<=3)s+=T(x*11+4,y*11-1.2,'○','middle',4)+T(x*11+4,y*11+4.2,'△','middle',4);}
 return svg(88,57,s);}
 TPL.a61={round:6,level:'A',no:1,field:'平面図形',name:'格子の中の円',src:'第6回 レベルA [1]',subs:2,book:{S:2},bookAns:[25.12,48],pool(){return Array.from({length:12},(_,i)=>({S:i+1})).filter(g=>g.S!==2);},ans({S}){return [+n(4*S*3.14),48];},make(g){const {S}=g,[a,b]=this.ans(g);return [[lead(30,140,1,`下の図のような長方形の紙の中に，面積が <b>${S}${cm2}</b> である正方形が <b>40</b> 個かかれています．この中に，次のルールで円をかきます．円周率は <b>3.14</b> とします．`),raw(19,49,88,57,grid()),txt(14,108,140,'《ルール》<br>1．円の中心は正方形の頂点である．<br>2．円は正方形の頂点を <b>1</b> つ以上通る．<br>3．円は紙からはみ出さない．'),txt(14,144,140,`(1) かくことのできる円のうち最も大きい円の面積は何 <b>${cm2}</b> ですか．`),box(14,153,130,40,`半径を比べると次のページの上の図のようになります。このうち，④はルール3に当てはまりませんので，最も大きいのは③となります。③の半径を□とすると，□×□＝${S}×4＝${4*S}。したがって，${4*S}×3.14＝${U(a+cm2)}です。`),ans(108,195,29.5,13.3,'答',cm2,a),txt(14,214,140,'(2) 円は全部で何個かけますか．'),box(14,223,130,39,`①の中心を◇，②の中心を○，③の中心を△で示すと次のページの下の図のようになります。<br>全部で円は，28＋10＋10＝${U(b+'個')}かけます。`),ans(108,264,29.5,13.3,'答','個',b)], [txt(14,19,140,'（必要であれば下の図は自由に使いなさい．）'),raw(14,29,88,57,grid()),raw(14,101,88,57,grid()),raw(109,29,88,57,`<div class="sol" style="padding:0">${grid(1)}<!--sol--></div>`),raw(109,101,88,57,`<div class="sol" style="padding:0">${grid(2)}<!--sol--></div>`)]];}};
 /* 半円内では円に内接する正六角形の辺を順に転がる。直線上では120度，両端では30度ずつ回る。 */
@@ -1203,7 +1204,7 @@ for(const y of [18,34])s+=T(42,y,'▲','middle',5.5);
 }
 if(mode!==2&&mode!==3)s+=poly([[22,44],[42,44],[32,44-10*Math.sqrt(3)]])+T(32,24,'A','middle',3.3)+T(20,48,'B','middle',3.3)+T(43,48,'C','middle',3.3)+arc(22,45,42,45,3,r+'cm')+arc(22,3,62,3,-3,2*r+'cm');
 return svg(w,52*k,`<g transform="scale(${k})">${s}</g>`);}
-TPL.a62={round:6,level:'A',no:2,field:'平面図形',name:'正三角形の回転移動',src:'第6回 レベルA [2]',subs:2,book:{r:20},bookAns:['図',[8,10]],pool(){return Array.from({length:12},(_,i)=>({r:10+i*2})).filter(g=>g.r!==20);},ans(){return ['図',[8,10]];},make({r}){return [[lead(30,65,2,`右の図のように，直径 <b>${2*r}cm</b> の <b>2</b> つの半円と <b>1</b> 辺 <b>${2*r}cm</b> の正方形からなる図形の内側に，<b>1</b> 辺 <b>${r}cm</b> の正三角形 <b>ABC</b> がおかれています．正三角形 <b>ABC</b> は図の位置から出発し，矢印の方向に図形の内側をすべることなく回転し，元の位置までもどってくるとき，次の問いに答えなさい．`),raw(82,39,70,44,stadium(r,0,70)),txt(14,101,140,'(1) 正三角形が通った部分を下の図にかき込み，斜線で表しなさい．'),box(14,110,130,74,'',inner(raw(10,4,104,65,stadium(r,2,104)))+`<div class="sol" style="position:absolute;left:10mm;top:4mm;padding:0">${stadium(r,1,104)}<!--sol--></div><b class="av" style="position:absolute;right:1mm;bottom:1mm;font-size:8pt">図</b>`),txt(14,187,140,`(2) (1)の斜線部分の面積は，半径が <b>${r}cm</b> で中心角が <b>30</b> 度のおうぎ形何個分と三角形 <b>ABC</b> 何個分の面積をあわせたものになりますか．`),box(14,211,130,39,`正三角形ABCは右の図の○の数だけあります。求める答えは10個分です。<br>次におうぎ形については，△と▲の2種類あります。<br>△は半径${r}cmで中心角が90−60＝30度，▲は半径${r}cmで中心角が180−60×2＝60度のおうぎ形です。<br>中心角の和は30×4＋60×2＝240度となるので，<br>240÷30＝${U('8個分')}となります。`),raw(152,214,48,31,`<div class="sol" style="padding:0">${stadium(r,3,48)}<!--sol--></div>`),ans(108,252,29.5,13.3,'おうぎ形','個分',8),ans(108,268,29.5,13.3,'三角形ABC','個分',10)]];}};
+TPL.a62={round:6,level:'A',no:2,field:'平面図形',name:'正三角形の回転移動',src:'第6回 レベルA [2]',subs:2,book:{r:20},bookAns:['図',[8,10]],pool(){return Array.from({length:12},(_,i)=>({r:10+i*2})).filter(g=>g.r!==20);},ans(){return ['図',[8,10]];},make({r}){return [[lead(30,65,2,`右の図のように，直径 <b>${2*r}cm</b> の <b>2</b> つの半円と <b>1</b> 辺 <b>${2*r}cm</b> の正方形からなる図形の内側に，<b>1</b> 辺 <b>${r}cm</b> の正三角形 <b>ABC</b> がおかれています．正三角形 <b>ABC</b> は図の位置から出発し，矢印の方向に図形の内側をすべることなく回転し，元の位置までもどってくるとき，次の問いに答えなさい．`),raw(82,39,70,44,stadium(r,0,70)),txt(14,101,140,'(1) 正三角形が通った部分を下の図にかき込み，斜線で表しなさい．'),box(14,110,130,74,'',inner(raw(10,4,104,65,stadium(r,2,104)))+`<div class="sol" style="position:absolute;left:10mm;top:4mm;padding:0">${stadium(r,1,104)}<!--sol--></div><b class="av" style="position:absolute;right:1mm;bottom:1mm;font-size:8pt">図</b>`),txt(14,187,140,`(2) (1)の斜線部分の面積は，半径が <b>${r}cm</b> で中心角が <b>30</b> 度のおうぎ形何個分と三角形 <b>ABC</b> 何個分の面積をあわせたものになりますか．`),box(14,211,130,39,`正三角形ABCは右の図の○の数だけあります。求める答えは10個分です。<br>次におうぎ形については，△と▲の2種類あります。<br>△は半径${r}cmで中心角が90−60＝30度，▲は半径${r}cmで中心角が180−60×2＝60度のおうぎ形です。<br>中心角の和は30×4＋60×2＝240度となるので，<br>240÷30＝${U('8個分')}となります。`),raw(152,214,48,31,`<div class="sol" style="padding:0">${stadium(r,3,48)}<!--sol--></div>`),kotae(78,252,29.3)+ans(108,252,29.5,13.3,'おうぎ形','個分',8),ans(108,268,29.5,13.3,'三角形ABC','個分',10)]];}};
 function circles(solution=false,labels=true){const R=23,d=2*R*Math.cos(Math.PI*75/180),A=[26,29],B=[26+d,29],C=[26+d/2,29-R*Math.sin(Math.PI*75/180)],D=[C[0],58-C[1]];let s=`<circle cx="${A[0]}" cy="29" r="23"/><circle cx="${B[0]}" cy="29" r="23"/>`;if(labels)s+=`<circle cx="${A[0]}" cy="29" r=".5" class="f"/><circle cx="${B[0]}" cy="29" r=".5" class="f"/>`;if(solution)s+=poly([A,C,B,D])+L(...A,...B)+T(31,25,'75°','middle',3);for(const [p,t,dx,dy]of (labels?[[A,'A',-2,0],[B,'B',2,0],[C,'C',0,-2],[D,'D',0,4]]:[]))s+=T(p[0]+dx,p[1]+dy,t,'middle',3.4);return svg(66,59,s);}
 TPL.b61={round:6,level:'B',no:1,field:'平面図形',name:'重なる2つの円',src:'第6回 レベルB [1]',subs:1,lab:['答'],book:{r:6},bookAns:[73.68],pool(){return Array.from({length:12},(_,i)=>({r:3*(i+1)})).filter(g=>g.r!==6);},ans({r}){return [+n(r*r*(1+3.14/3))];},make({r}){const [v]=this.ans({r}),rh=r*r/2,sec=+n(r*r*5/6);return [[lead(30,70,1,`右の図のように点 <b>A</b> と点 <b>B</b> を中心とする半径 <b>${r}cm</b> の <b>2</b> つの円が点 <b>C</b> と <b>D</b> で交わって重なっています．角 <b>CAB</b> の角度が <b>75</b> 度のとき，<b>2</b> つの円が重なっていない部分の面積を求めなさい．ただし，円周率は <b>3.14</b> とします．`),raw(90,34,66,59,circles()),box(14,96,130,163,`<div style="margin-top:64mm">円周上の点は中心と結んで考えます。AD＝DB＝BC＝CA＝半径（${r}cm）で，角ACB＝180−75×2＝30度となります。AからBCに垂直に降ろした線の長さは，${r}÷2＝${r/2}cmとなります。<br>したがって，ひし形ADBCの面積は，${r}×${r/2}＝${rh}${cm2}です。<br>2つの円が重なっている部分の面積は，半径${r}cmで中心角が150度のおうぎ形2つ分から，このひし形を引いた面積です。<br>${r}×${r}×3.14×${fr(150,360)}×2−${rh}＝${sec}×3.14−${rh}（${cm2}）<br>したがって，求める面積は，<br>｛${r}×${r}×3.14−（${sec}×3.14−${rh}）｝×2＝${U(v+cm2)}</div>`,inner(raw(6,10,66,59,circles()))+`<div class="sol" style="position:absolute;left:6mm;top:10mm;padding:0">${circles(true,false)}<!--sol--></div>`),ans(108,263,29.5,13.3,'答',cm2,v)]];}};
 function rectData({e,f}){const [p,q]=ratio(f,e),h=1,w=p/q,b=w-1,t=b/(1+w);return {p,q,h,w,b,t,half:e*w/(b*t)};}
@@ -1219,9 +1220,9 @@ function lightData({h,c,s}){const u=c+s/2,w=u+c,k=gcd(u,w),a=w/k,b=u/k;return {u
 function lightFig(g,extra=false,small=false){const {h,c,s}=g,{w,u}=lightData(g),k=Math.min(82/w,(small?44:65)/h),pt=(x,y)=>[12+x*k,12+(h-y)*k],A=pt(0,0),B=pt(w,0),C=pt(w,h),D=pt(0,h),P=pt(u,h),Q=pt(w,h-h*c/u),R=pt(2*c,0),S=pt(u-s,h),J=pt(0,2*h-h*w/u);const len=Math.min(10,Math.hypot(u*k,h*k)*.3),dx=len*u/Math.hypot(u,h),dy=len*h/Math.hypot(u,h),end=[J[0]+dx,J[1]+dy],ang=Math.atan2(dy,dx);let z=poly([A,B,C,D])+`<path d="M${A}L${P}L${Q}L${R}L${S}L${J}L${end}"/>`+L(...end,end[0]-2.5*Math.cos(ang-.45),end[1]-2.5*Math.sin(ang-.45))+L(...end,end[0]-2.5*Math.cos(ang+.45),end[1]-2.5*Math.sin(ang+.45))+arc(...D,...A,7,h+'cm',3.2)+arc(...S,...P,-5,s+'cm',3.2)+arc(...P,...C,-5,c+'cm',3.2);if(extra)z+=L(...P,...pt(u,0),'d')+L(...Q,...pt(2*u,0),'d')+arc(...pt(w,0),...pt(2*u,0),5,s/2+'cm',3);
 for(const [p,t,dx,dy]of [[A,'A',-2,4],[B,'B',2,4],[C,'C',2,-1],[D,'D',-2,-1],[P,'P',3,5],[Q,'Q',3,1],[R,'R',0,4],[S,'S',-3,5],[J,'T',-3,0]])z+=T(p[0]+dx,p[1]+dy,t,'middle',3.3);return svg(105,20+h*k,z);}
 // PQをABの延長まで延ばした説明図。文字は縮小せず3.2mm。
-function lightReason(g,ratios=false){const {h,c,s}=g,{u,w}=lightData(g),k=26/(2*u),pt=(x,y)=>[10+x*k,12+(h-y)*k],A=pt(0,0),B=pt(w,0),C=pt(w,h),D=pt(0,h),P=pt(u,h),Q=pt(w,h-h*c/u),X=pt(2*u,0),M=pt(u,0);let z=poly([A,B,C,D])+L(...A,...P)+L(...P,...Q)+L(...Q,...X,'d')+L(...B,...X,'d')+L(...P,...M,'d')+arc(...D,...A,6,h+'cm',3.2)+arc(...P,...C,-6,c+'cm',3.2)+L(B[0],B[1]+6,X[0],X[1]+6)+T(41,B[1]+13,s/2+'cm','middle',3.2)+arc(...A,...M,5,'■',3.2)+arc(...M,...X,5,'■',3.2);
+function lightReason(g,ratios=false){const {h,c,s}=g,{u,w}=lightData(g),k=26/(2*u),pt=(x,y)=>[10+x*k,12+(h-y)*k],A=pt(0,0),B=pt(w,0),C=pt(w,h),D=pt(0,h),P=pt(u,h),Q=pt(w,h-h*c/u),X=pt(2*u,0),M=pt(u,0);let z=poly([A,B,C,D])+L(...A,...P)+L(...P,...Q)+L(...Q,...X,'d')+L(...B,...X,'d')+L(...P,...M,'d')+arc(...D,...A,6,h+'cm',3.2)+arc(...P,...C,-6,c+'cm',3.2)+L((B[0]+X[0])/2,B[1]+.4,X[0]+3.6,X[1]+4.6)+T(X[0]+3,X[1]+7.6,s/2+'cm','start',3.2)+arc(...A,...M,7.5,'■',3.2)+arc(...M,...X,7.5,'■',3.2);
 if(ratios){const [p,q]=ratio(c,s/2);z+=arc(C[0]+5,C[1],Q[0]+5,Q[1],-2,circ(p),3.2)+T(B[0]+8,(Q[1]+B[1])/2+2.5,circ(q),'middle',3.2)+T(D[0]+3.5,(D[1]+A[1])/2+1,circ(p+q),'middle',3.2);}
-for(const [v,t,dx,dy] of [[A,'A',-2,4],[B,'B',-2,4],[C,'C',2,-1],[D,'D',-2,-1],[P,'P',-2,4],[Q,'Q',3,-2]])z+=T(v[0]+dx,v[1]+dy,t,'middle',3.2);return svg(48,26+h*k,z);}
+for(const [v,t,dx,dy] of [[A,'A',-2,4],[B,'B',-2,4],[C,'C',2,-1],[D,'D',-2,-1],[P,'P',-2,-1],[Q,'Q',3,-2]])z+=T(v[0]+dx,v[1]+dy,t,'middle',3.2);return svg(48,26+h*k,z);}
 function lightTable(g){const d=lightData(g);let z='';for(const [row,step,last,edges]of [[0,d.u,d.a,['CD','AB']],[1,d.w,d.b,['BC','AD']]]){const y=row*25;z+=T(0,y+4,'交わる回数','start',3)+T(0,y+10,'横に進む距離(cm)','start',3)+T(0,y+16,'交わる辺','start',3);[1,2,3,4,'…',last].forEach((v,i)=>{const x=43+i*13;z+=T(x,y+4,v==='…'?v:circ(v),'middle',3)+T(x,y+10,v==='…'?v:v*step,'middle',3)+T(x,y+16,v==='…'?v:edges[(v-1)%2],'middle',3);});}return svg(120,46,z);}
 TPL.c61={round:6,level:'C',no:1,field:'平面図形',name:'長方形の中の光の反射',src:'第6回 レベルC [1]',subs:3,book:{h:36,c:22,s:4},bookAns:[46,33,['D',33]],pool(){const o=[];for(let h=24;h<=48;h+=6)for(let c=14;c<=28;c+=2)for(let s=4;s<=10;s+=2){const g={h,c,s},d=lightData(g);if(!Number.isInteger(d.cq)||d.count>45||h===36&&c===22&&s===4)continue;o.push(g);}return o.slice(0,100);},ans(g){const d=lightData(g);return [d.w,d.cq,[d.vertex,d.count]];},make(g){const {h,c,s}=g,d=lightData(g),[w,cq,[vertex,count]]=this.ans(g),[p,q]=ratio(c,s/2);return [[lead(30,48,1,`長方形 <b>ABCD</b> のたての長さは <b>${h}cm</b> です．点 <b>A</b> から辺 <b>CD</b> 上の点 <b>P</b> に向かって光線を出します．図は長方形の辺上の点 <b>P</b>，<b>Q</b>，<b>R</b>，<b>S</b>，<b>T</b> で順に反射して進んだものです．光線は入った角度と同じ角度で反射します．`),raw(65,38,105,90,lightFig(g)),txt(14,124,140,'(1) 辺 <b>AB</b> の長さは何 <b>cm</b> ですか．'),box(14,133,130,48,`対称性を利用して，PQを延長すると簡単に求められます。<br>（${c}＋${s}÷2）＋${c}＝${U(w+'cm')}が求める答えです。`),ans(108,183,29.5,13.3,'答','cm',w),raw(152,134,48,65,`<div class="sol" style="padding:0">${lightReason(g)}<!--sol--></div>`),txt(14,206,140,'(2) <b>CQ</b> の長さは何 <b>cm</b> ですか．'),box(14,215,130,43,`延長した部分の横の長さは${s/2}cmですから，相似形を利用すると，${c}：${s/2}＝${circ(p)}：${circ(q)}より，${circ(p+q)}＝${h}cmとわかります。<br>したがって，CQの長さは ${h}×${fr(p,p+q)}＝${U(cq+'cm')}です。`),ans(108,260,29.5,13.3,'答','cm',cq),raw(152,215,48,65,`<div class="sol" style="padding:0">${lightReason(g,true)}<!--sol--></div>`)],[txt(14,19,140,'(3) 光線がこのまま反射しながら進んで，ある頂点で止まりました．その頂点は <b>A</b> から <b>D</b> のどこですか．また，それまでに何回反射しましたか．'),box(14,37,130,106,`光の動きを横方向（AB間やCD間）に注目して見ると，<br>・${d.u}cm進むごとに，上下の辺（CDまたはAB）と交わる<br>・${w}cm進むごとに，左右の辺（ADまたはBC）と交わる<br>ことがわかり，交わった回数が反射の回数と等しくなります。<br>${d.u}cmと${w}cmの最小公倍数（＝${d.dist}cm）になったとき，上下の辺と左右の辺に同時に交わる点，すなわち頂点で止まります。<br>上下の辺は奇数回目がCD，偶数回目がAB，左右の辺は奇数回目がBC，偶数回目がADです。<br>上下の辺との交点は${d.a}回目，左右の辺との交点は${d.b}回目なので，頂点${vertex}です。<br>上下の辺での反射は${d.a}−1＝${d.a-1}回，左右の辺での反射は${d.b}−1＝${d.b-1}回ですから，合わせて${d.a-1}＋${d.b-1}＝${U(count+'回')}です。`),ans(31,146,20,13.3,'答 頂点','',vertex),ans(64,146,29.5,13.3,'','回',count),raw(19,165,120,46,`<div class="sol" style="padding:0">${lightTable(g)}<!--sol--></div>`),raw(24,216,105,64,lightFig(g,false,true))]];}};
 const hexSets=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[-1,1],[1,1]],[[0,0],[0,1],[1,1],[1,2]],[[0,0],[1,0],[2,-1],[1,1]]];
@@ -1237,7 +1238,7 @@ function hexCandidates(which){
  return svg(47,which?36:28,`<g class="d">${candidates.map(([q,r])=>cell(q,r)).join('')}</g>`+base.map(([q,r])=>cell(q,r)).join('')+candidates.map(([q,r,t])=>{const [x,y]=pt(q,r);return T(x,y+1,t,'middle',3);}).join(''));
 }
 // 正三角形の角の二等分線と、その中に入る⑦。
-function hexThirds(){let z='';for(let i=0;i<2;i++){const x=11.5+i*25,y=17,R=12,vs=[-90,30,150].map(t=>[x+R*Math.cos(t*Math.PI/180),y+R*Math.sin(t*Math.PI/180)]);z+=poly(vs,i?'d':'');for(const [a,b]of vs)z+=L(x,y,a+(a-x)*.12,b+(b-y)*.12);if(i){const a=3;z+=`<g transform="rotate(30 ${x} ${y})">`;for(const [q,r]of [[0,0],[0,-1],[-1,1],[1,0]]){const cx=x+Math.sqrt(3)*a*(q+r/2),cy=y+1.5*a*r;z+=poly(Array.from({length:6},(_,j)=>[cx+a*Math.cos((j*60-90)*Math.PI/180),cy+a*Math.sin((j*60-90)*Math.PI/180)]));}z+='</g>'+T(x,30,'⑦','middle',3);}else for(const t of [-30,90,210])z+=T(x+4.2*Math.cos(t*Math.PI/180),y+3.6*Math.sin(t*Math.PI/180)+1,'120°','middle',2.3);}return svg(48,38,z);}
+function hexThirds(){let z='';for(let i=0;i<2;i++){const x=11.5+i*25,y=17,R=12,vs=[-90,30,150].map(t=>[x+R*Math.cos(t*Math.PI/180),y+R*Math.sin(t*Math.PI/180)]);z+=poly(vs,i?'d':'');for(const [a,b]of vs)z+=L(x,y,a+(a-x)*.12,b+(b-y)*.12);if(i){const a=3;z+=`<g transform="rotate(30 ${x} ${y})">`;for(const [q,r]of [[0,0],[0,-1],[-1,1],[1,0]]){const cx=x+Math.sqrt(3)*a*(q+r/2),cy=y+1.5*a*r;z+=poly(Array.from({length:6},(_,j)=>[cx+a*Math.cos((j*60-90)*Math.PI/180),cy+a*Math.sin((j*60-90)*Math.PI/180)]));}z+='</g>'+T(x,30,'⑦','middle',3);}else for(const t of [-30,90,210])z+=T(x+4.2*Math.cos(t*Math.PI/180),y+3.6*Math.sin(t*Math.PI/180)+1,'120°','middle',2.6);}return svg(48,38,z);}
 function hexGrowth(){const ring=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]],base=[[0,0],...ring],tri=[[0,0],[1,0],[0,1]],six=[...tri,[0,-1],[2,0],[-1,2]],sets=[base,[...base,[0,-2],[2,0],[-2,2]],six,[...six,[1,-2],[2,1],[-2,2]]];let z='';sets.forEach((cells,i)=>{const ox=12+(i%2)*24,oy=15+Math.floor(i/2)*35,a=2.3;for(const [q,r]of cells){const x=ox+Math.sqrt(3)*a*(q+r/2),y=oy+1.5*a*r;z+=poly(Array.from({length:6},(_,j)=>[x+a*Math.cos((j*60-90)*Math.PI/180),y+a*Math.sin((j*60-90)*Math.PI/180)]));}z+=T(ox,oy+13,[7,10,6,9][i]+'個','middle',3);for(const t of [-90,30,150])z+=L(ox,oy,ox+11*Math.cos(t*Math.PI/180),oy+11*Math.sin(t*Math.PI/180),'d');});return svg(48,69,z);}
 const marks=['○','×','○','○','×','○','○','×','○','○'];
 function markTable(){let z='<table style="border-collapse:collapse;width:100%;text-align:center"><tr><td style="border:0.25mm solid">正六角形の個数（個）</td><td style="border:0.25mm solid">答</td><td style="border:0.25mm solid">正六角形の個数（個）</td><td style="border:0.25mm solid">答</td></tr>';for(let r=0;r<5;r++){z+='<tr>';for(let j=0;j<2;j++){const i=r*2+j;z+=`<td style="border:0.25mm solid;padding:5mm">${i+1}</td><td style="border:0.25mm solid;width:18mm">${i<3?marks[i]:`<b class="av">${marks[i]}</b>`}</td>`;}z+='</tr>';}return z+'</table>';}
@@ -1249,7 +1250,7 @@ return TPL;
 (function(f){if(typeof module!=='undefined'&&module.exports)module.exports=f;else(self.LS_ROUNDS=self.LS_ROUNDS||[]).push(f);})(function(H){
 'use strict';
 const {fr,U,disp,txt,box,ans,raw,lead,svg,T,L}=H,TPL={};
-function bold(s){let b=0;return s.split(/(<[^>]*>)/).map(t=>{if(t[0]==='<'){if(/^<b(?:\s|>)/.test(t))b++;if(/^<\/b>/.test(t))b--;return t;}return b?t:t.replace(/[A-Z]+|\d+(?:\.\d+)?/g,'<b>$&</b>');}).join('');}
+function bold(s){let b=0;return s.split(/(<[^>]*>)/).map(t=>{if(t[0]==='<'){if(/^<b(?:\s|>)/.test(t))b++;if(/^<\/b>/.test(t))b--;return t;}return b?t:t.replace(/\(\d\)|[A-Z]+|\d+(?:\.\d+)?/g,m=>m[0]==='('?m:'<b>'+m+'</b>');}).join('');}
 const q=(y,s,w=130,x=14)=>txt(x,y,w,bold(s)),head=(s,no=1)=>lead(30,130,no,bold(s));
 const sumDigits=x=>[...String(x)].reduce((s,v)=>s+Number(v),0);
 const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
@@ -1265,10 +1266,10 @@ TPL.k1w0={round:11,level:'A',no:0,field:'数の性質',name:'くり返す小数'
  pool(){const out=[];for(const d of [7,17,23,29])for(const shift of [1,2,3,4]){const g={d,k:2028+shift,pos:d===7?2:7,shift},w=wData(g);let hits=0;for(let i=0;i<w.len;i++)if(w.digits[i]===w.pair[0]&&w.digits[(i+1)%w.len]===w.pair[1])hits++;if(hits===1&&w.num!==12&&w.digit!==4)out.push(g);}return out;},
  ans(g){const w=wData(g);return [w.digit,w.num];},
  make(g){const {d,k,pos,shift}=g,{digits,len,pair,num,digit}=wData(g),r=k%len,place=r||len,basePair=(pos+shift-1)%len+1,power=10**shift;
- return [[head(`${fr(1,d)} を小数で表すと，0.<span>${digits}${digits.slice(0,7)}</span>…となり，${len} 桁ごとに同じ数字をくり返す小数になります．そして，${fr(2,d)}，${fr(3,d)}，……，${fr(d-1,d)} はどれも，${len} 桁ごとに同じ数字をくり返す小数になります．以下の問いに答えなさい．`,0),
+ return [[head(`${fr(1,d)} を小数で表すと，0.<span style="word-break:break-all">${digits}${digits.slice(0,7)}</span>…となり，${len} 桁ごとに同じ数字をくり返す小数になります．そして，${fr(2,d)}，${fr(3,d)}，……，${fr(d-1,d)} はどれも，${len} 桁ごとに同じ数字をくり返す小数になります．以下の問いに答えなさい．`,0),
  q(64,`(1) ${fr(1,d)} を小数で表したとき，小数第 ${k} 位の数はいくつですか．`),
  box(14,74,130,47.5,`「${digits}」の${len}桁がくり返されます。<br>${k}÷${len}＝${Math.floor(k/len)}周期あまり${r}より，${r===0?'1周期の最後':'「'+digits+'」の'+place+'桁目'}の ${U(digit)} が答えです。`),ans(106,122.5,27,14,'答','',digit),
- q(148,`(2) ${fr('n',d)} を小数で表したところ，小数第 ${pos} 位が ${pair[0]}，小数第 ${pos+1} 位が ${pair[1]} になりました．このとき，n に当てはまる最も小さい整数はいくつですか．`),
+ q(148,`(2) ${fr('n',d)} を小数で表したところ，小数第 ${pos} 位が ${pair[0]}，小数第 ${pos+1} 位が ${pair[1]} になりました．このとき，<b>n</b> に当てはまる最も小さい整数はいくつですか．`),
  box(14,166,130,96.5,`循環する「${digits}」の中で，${pair[0]}と${pair[1]}がとなり合うのは第${basePair}位と第${basePair+1}位です。<br>これを第${pos}位，第${pos+1}位にするには，位を${shift}つ左にずらします。<br>そこで，${fr(1,d)}を${power}倍して小数点の位置をずらして考えます。<br>${fr(1,d)}×${power}＝${fr(power,d)}＝${Math.floor(power/d)}${fr(num,d)}<br>整数部分を除いた${fr(num,d)}は，求める2桁を指定の位にもつので，<br>最も小さい整数は ${U('n＝'+num)} です。`),ans(106,263.5,27,14,'答','',num)]];
  }
 };
@@ -1387,13 +1388,14 @@ function starFig(M,Z,solution=false){
   +poly([q.A,q.B,q.C,q.D],'class="b"');
  for(const [a,c] of ['AC','BE','CE','AF','BF'])b+=seg(q[a],q[c]);
  const offsets={A:[-1.5,-1.5],B:[-2,2.8],C:[1.5,3.5],D:[2,-1.2],E:[0,-2.2],F:[3,1.4],P:[-3.5,-3],Q:[-4.5,1],R:[-5,7],S:[6,4],T:[4,-2.5]};
+ if(solution)Object.assign(offsets,{P:[-1,-1.3],S:[4.2,2.8]});
  for(const [k,v] of Object.entries(q)){const [dx,dy]=offsets[k];b+=T(v[0]+dx,v[1]+dy,k,'middle',3.1);}
  if(solution){
-  for(const [s,ks] of [['ア','APQ'],['イ','BQR'],['ウ','CRS'],['エ','FST'],['オ','ETP'],['○','AEP'],['△','ABQ'],['□','BCR'],['●','CFS'],['▲','EDFT']])b+=T(...mid(ks.split('').map(k=>q[k])),s,'middle',3.2);
+  for(const [s,ks] of [['ア','APQ'],['イ','BQR'],['ウ','CRS'],['エ','FST'],['オ','ETP'],['○','AEP'],['△','ABQ'],['□','BCR'],['●','CFS'],['▲','EDFT']]){const m=mid(ks.split('').map(k=>q[k])),[dx,dy]={'○':[-2.2,1],'●':[2.6,1.6]}[s]||[0,s==='ア'?1.2:0];b+=T(m[0]+dx,m[1]+dy,s,'middle',3.2);}
   const c=mid('PQRST'.split('').map(k=>q[k]));b+=T(c[0],c[1]+1,Z+'cm²','middle',3.1);
   // 冊子の小さな囲みは図の下に並べ、点名・領域の記号との衝突を避ける。
   b+=`<rect x="3" y="55" width="37" height="6"/><rect x="45" y="55" width="37" height="6"/>`
-   +T(21.5,59.2,`△：${Z}cm²，オ，ウ`,'middle',2.6)+T(63.5,59.2,`□：${Z}cm²，ア，エ`,'middle',2.6);
+   +T(21.5,59.2,`△：${Z}cm²，オ，ウ`,'middle',3.1)+T(63.5,59.2,`□：${Z}cm²，ア，エ`,'middle',3.1);
  }
  const h=solution?63:54,w=solution?76:83.5;
  return svg(w,h*w/90,`<g transform="scale(${w/90})">${b}</g>`);
@@ -1403,7 +1405,7 @@ function fanFig(r){
  return svg(40,27,'<g transform="scale(.92)">'+seg(O,A)+seg(A,B)+seg(B,O)+seg(A,F)
   +`<path d="M12 23A8 8 0 0 0 ${4+8*Math.cos(Math.PI/6)} 19"/>`
   +T(16,22,'30°','middle',2.7)+arc(...O,...A,-3,r+'cm',2.8)
-  +arc(...O,...B,3,r+'cm',2.8)+arc(...A,...F,-3,n(r/2)+'cm',2.8)+'</g>');
+  +arc(...O,...B,3,r+'cm',2.8)+arc(...A,...F,-7,n(r/2)+'cm',2.8)+'</g>');
 }
 TPL.k2w0={
  round:12,level:'A',no:0,field:'平面図形',name:'正多角形と重なり',src:'夏期第2回 ウォーミングアップ [0]',subs:2,
@@ -1464,18 +1466,20 @@ function triangleFig(s,h,kind='question'){
 function extendedFig(p,q,s,h){
  const W=39,k=W/(s+h),A=[0,0],D=[s+h,0],F=[h,0],C=[s+h,h],B=[0,s],J=[s,s+h],K=[h,s],N=[s+h,s],E=[h,(s*s+h*h)/(s+h)];
  const v=sub(C,F),u=sub(E,F),t=(u[0]*v[0]+u[1]*v[1])/(v[0]*v[0]+v[1]*v[1]),G=F.map((z,i)=>z+t*v[i]);
- const at=P=>[5+P[0]*k,5+P[1]*k],a=Object.fromEntries(Object.entries({A,D,F,C,B,E,G}).map(([n,v])=>[n,at(v)]));
+ const at=P=>[7+P[0]*k,8+P[1]*k],a=Object.fromEntries(Object.entries({A,D,F,C,B,E,G}).map(([n,v])=>[n,at(v)]));
  let b=`<defs><pattern id="k2a1solhatch" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V1" style="stroke-width:.2"/></pattern></defs>`
   +poly([at(A),at(D),at([s+h,s+h]),at([0,s+h])])
   +poly([at(F),at(D),at(N),at(K)],'style="stroke-width:.55"')
   +seg(at([0,h]),at([h,h]))+seg(at([h,h]),at(F))
   +poly([at(F),at(C),at(J),at(B)])+seg(at(B),at(C))+seg(at(E),at(G))
   +poly([at(C),at(G),at(E)],'style="fill:url(#k2a1solhatch);stroke:none"')+rightAngle(at(G),at(F),at(E),1);
- for(const [name,dx,dy] of [['A',-1.5,-1],['D',1.3,-1],['F',0,-1.2],['C',7,1],['B',-1.7,1],['E',-3.5,-.8],['G',1.7,-.7]])b+=T(a[name][0]+dx,a[name][1]+dy,name,'middle',2.6);
- b+=arc(...at(A),...at(F),-3,circ(p),2.5)+arc(...at(F),...at(D),-3,circ(q),2.5)
-  +arc(...at(A),...at(B),3,circ(q),2.5)+arc(...at(B),...at([0,s+h]),3,circ(p),2.5)
-  +arc(...at(D),...at(C),-3,circ(p),2.5)+arc(...at(C),...at(N),-3,circ(q-p),2.5)+arc(...at(N),...at([s+h,s+h]),-3,circ(p),2.5);
- return svg(53,49,b);
+ for(const [name,dx,dy] of [['A',-1.5,-1],['D',1.3,-1],['F',0,-1],['C',2,1],['B',-1.9,1],['E',-3.5,-.8],['G',1.7,-.7]])b+=T(a[name][0]+dx,a[name][1]+dy,name,'middle',2.8);
+ // 寸法の弧は点の名前の外側に置く
+ const up=P=>[at(P)[0],at(P)[1]-3.6],lf=P=>[at(P)[0]-3.6,at(P)[1]],rt=P=>[at(P)[0]+3.8,at(P)[1]],LB=[0,s+h],RB=[s+h,s+h];
+ b+=arc(...up(A),...up(F),-2.4,circ(p),2.8)+arc(...up(F),...up(D),-2.4,circ(q),2.8)
+  +arc(...lf(A),...lf(B),2.4,circ(q),2.8)+arc(...lf(B),...lf(LB),2.4,circ(p),2.8)
+  +arc(...rt(D),...rt(C),-2.4,circ(p),2.8)+arc(...rt(C),...rt(N),-2.4,circ(q-p),2.8)+arc(...rt(N),...rt(RB),-2.4,circ(p),2.8);
+ return svg(55,49,b);
 }
 TPL.k2a1={
  round:12,level:'A',no:1,field:'平面図形',name:'重なる正方形',src:'夏期第2回 レベルA [1]',subs:2,
@@ -1523,10 +1527,10 @@ function bFig(mode=0){const p=bPoints(),k=21,at=v=>[27+v[0]*k,5+v[1]*k],{P,Q,R,T
    if(mode===3)s+=`<path d="M${P}L${V}A${rr} ${rr} 0 0 0 ${U}Z" style="fill:currentColor;fill-opacity:.12"/>`;
    if(mode===4||mode===5){s+=`<defs><pattern id="b2${mode}lines" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 1H2"/></pattern><pattern id="b2${mode}dots" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".32" style="fill:currentColor;stroke:none"/></pattern><pattern id="b2${mode}grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0H1V1H0Z M1 1H2V2H1Z" style="fill:currentColor;stroke:none"/></pattern></defs>`;for(let i=0;i<(mode===5?1:3);i++)s+=`<g transform="rotate(${120*i},27,${5+Math.sqrt(3)*k*2/3})"><path d="M${P}L${Q}L${U}A${rr} ${rr} 0 0 1 ${V}Z" style="fill:url(#b2${mode}${['lines','dots','grid'][i]});stroke:none"/></g>`;}
   }
-  for(const [N,label,dx,dy] of [[V,'T',4,-1],[U,'U',-4,-1],[S,'S',0,5]])s+=T(N[0]+dx,N[1]+dy,label,'middle',3);
+  for(const [N,label,dx,dy] of [[V,'T',4,-1],[U,'U',-4,-1],[S,'S',0,5]])s+=T(N[0]+dx,N[1]+dy,label,'middle',mode>=3?3.9:3);
   if(mode===1)s+=T(14,9,'15°','middle',3)+seg([17,10],[P[0]-1.5,P[1]+7]);
  }
- for(const [N,label,dx,dy] of [[P,'P',0,-1.5],[Q,'Q',-2,3],[R,'R',2,3]])s+=T(N[0]+dx,N[1]+dy,label,'middle',3.3);
+ for(const [N,label,dx,dy] of [[P,'P',0,-1.5],[Q,'Q',-2,3],[R,'R',2,3]])s+=T(N[0]+dx,N[1]+dy,label,'middle',mode>=3?4.1:3.3);
  return svg(55,48,s);
 }
 function diagonalFig(){const P=[14,4],Q=[14,32],R=[42,32],S=[42,4],O=[28,18],W=[0,18];let s=poly([P,Q,R,S])+seg(P,R)+seg(Q,S)+poly([P,O,Q,W],'style="fill:currentColor;fill-opacity:.12"');for(const pt of [[28,9],[35,18],[28,27],[21,18],[7,18]])s+=T(...pt,'○','middle',3);return svg(46,38,s+T(14,3,'P')+T(14,36,'Q'));}
@@ -1543,7 +1547,7 @@ TPL.k2b2={round:12,level:'B',no:2,field:'平面図形',name:'正三角形と円�
  ],[
  txt(14,22,130,`(3) おうぎ形PTUの面積は何${cm2}ですか．`),box(14,32,130,49,`(2)より角TPUは30度，角QUPは直角です。三角形QUPは，(1)の「PQを対角線とする正方形」の半分の直角二等辺三角形です。<br>${a}＝${r}×${r}より，PU（QU）は${r}cmです。<br>${r}×${r}×3.14×${fr(30,360)}＝${U(c+cm2)}`),ans(21,82,31,14,'答',cm2,c),
  txt(14,100,70,`(4) 右の図3において，ぬりつぶした部分の面積は何${cm2}ですか．`),raw(89,100,55,48,caption('図3')+bFig(2)),
- box(14,156,130,96,`<div class="rt">${[3,5,4].map(m=>bFig(m).replace('width:55mm;height:48mm','width:35mm;height:30.55mm')).join('')}</div>(1)(2)で面積がわかる三角形QUPと，(3)で求めたおうぎ形PTUを描き写します。その差の斜線部分の面積がわかります。<br>対称性を使って合同な3か所に分けると，問われている面積になります。<br>（${a}÷2−${c}）×3<br>＝${U(d+cm2)}`),ans(21,253,31,14,'答',cm2,d),
+ box(14,156,130,96,`<div class="rt">${[3,5,4].map(m=>bFig(m).replace('viewBox="0 0 55 48" style="width:55mm;height:48mm','viewBox="2 0 50 46" style="width:33.4mm;height:30.7mm')).join('')}</div>(1)(2)で面積がわかる三角形QUPと，(3)で求めたおうぎ形PTUを描き写します。その差の斜線部分の面積がわかります。<br>対称性を使って合同な3か所に分けると，問われている面積になります。<br>（${a}÷2−${c}）×3<br>＝${U(d+cm2)}`),ans(21,253,31,14,'答',cm2,d),
  ]];}
 };
 const fanVertices=()=>Array.from({length:6},(_,i)=>[Math.cos(-i*Math.PI/3),Math.sin(-i*Math.PI/3)]);
@@ -1578,7 +1582,7 @@ function rollFig(kind,solution=false,side=10,difference=1.5){
    s+=T((O[0]+cc[0])/2, O[1]-1,'②','middle',2.6);
   }else{
    feet.forEach((f,i)=>s+=squareNum((cc[0]+f[0])/2+(i?3:1.7),(cc[1]+f[1])/2+(i?0:-1.7),'1'));
-   s+=squareNum((O[0]+cc[0])/2,(O[1]+cc[1])/2-2,'2');
+   s+=squareNum(O[0]+(cc[0]-O[0])*.66-1.4,O[1]+(cc[1]-O[1])*.66-1.4,'2');
   }
   s=T(3,5,'図'+kind,'start',3)+s;
  }
@@ -1595,7 +1599,7 @@ function overlapRoll(){
   +heavy(A,B,true)+heavy(D,B)+rightAngle(B,A,C,1.5)+angleMark(A,B,C,4)+angleMark(C,A,D,5)+angleMark(C,D,B,8)+angleMark(D,B,C,4)
   +T(24,33,'ア＝②','middle',3)+T(46.2,33,'①','middle',3)
   +squareNum(53,23,'1')+squareNum(24,18,'2')+T(39,23,'②','middle',3)
-  +T(12,33,'30°','middle',2.7)+T(42.5,17.5,'30°','middle',2.4)+T(46,23.5,'30°','middle',2.4)+T(41,31,'60°','middle',2.4));
+  +T(12,33,'30°','middle',2.7)+T(42.5,17.5,'30°','middle',2.7)+T(46,23.5,'30°','middle',2.7)+T(41.2,31,'60°','middle',2.7));
 }
 TPL.k2c3={round:12,level:'C',no:3,field:'平面図形',name:'図形に沿って動く円',src:'夏期第2回 レベルC [3]',subs:1,book:{s:10,d:1.5},bookAns:[65.5],pool(){const out=[];for(const s of [6,12,18,24])for(const d of [s/6,s/4])out.push({s,d});return out;},ans({s,d}){return [7*s-3*d];},
  make(g){const {s,d}=g,[a]=this.ans(g);return [[
@@ -1610,15 +1614,15 @@ function hexData(a,b){const z=Math.sqrt(3)/2,A=[-.5,-z],B=[-1,0],C=[-.5,z],D=[.5
 function hexFig(a,b,mode=0){const p=hexData(a,b),at=v=>[37+31*v[0],mode===1?58+31*v[1]:33+31*v[1]],q=Object.fromEntries(Object.entries(p).map(([k,v])=>[k,at(v)]));let s=poly('ABCDEF'.split('').map(k=>q[k]),'class="b"')+seg(q.G,q.I)+seg(q.G,q.J)+seg(q.H,q.K);
  if(mode===1)s+=seg(q.R,q.G,'d')+seg(q.R,q.J,'d');if(mode===2)s+=poly([q.G,q.I,q.J])+poly([q.K,q.H,q.S]);
  const off={A:[-1,-2],B:[-3,1],C:[-1,4],D:[1,4],E:[3,1],F:[1,-2],G:[-3,-1],H:[-3,3],I:[0,4],J:[3,1],K:[0,-3],P:[3,4],Q:[-3,-4],R:[0,-2],S:[4,2]};
- for(const name of [...'ABCDEFGHIJKPQ'.replace('L',''),...(mode===1?['R']:[]),...(mode===2?['S']:[])])if(q[name]){const v=q[name],o=off[name];s+=T(v[0]+o[0],v[1]+o[1],name,'middle',3);}
- if(mode===1){s+=T(q.A[0]+1,q.A[1]-8,a+b,'middle',2.7)+T(q.F[0]-1,q.F[1]-8,a+b,'middle',2.7)+T(q.G[0]+3,q.G[1]-1,b,'middle',2.7)+T(q.J[0]-3,q.J[1]-2,a,'middle',2.7);}
+ for(const name of [...'ABCDEFGHIJKPQ'.replace('L',''),...(mode===1?['R']:[]),...(mode===2?['S']:[])])if(q[name]){const v=q[name],o=off[name];s+=T(v[0]+o[0],v[1]+o[1],name,'middle',mode?3.9:3);}
+ if(mode===1)for(const [u,v,dx,t] of [['R','A',-2.8,a+b],['R','F',2.8,a+b],['A','G',2.4,b],['F','J',-2.4,a]])s+=T((q[u][0]+q[v][0])/2+dx,(q[u][1]+q[v][1])/2+1.2,t,'middle',3.6);
  return svg(75,mode===1?91:65,s);
 }
 TPL.k2t1={round:12,level:'C',no:1,field:'平面図形',name:'六角形の中の交点',src:'夏期第2回 チャレンジテストⅡ [1]',subs:2,book:{a:2,b:1},bookAns:['11/54','7/162'],pool(){return [[1,1],[3,1],[4,1],[3,2],[4,3],[5,3],[5,2],[5,4]].map(([a,b])=>({a,b}));},ans({a,b}){const A=a*a+3*a*b+b*b,D=6*(a+b)**2;return [mixed(A,D),mixed(D-3*A,9*D)];},
  make(g){const {a,b}=g,[v,w]=this.ans(g),u=a+b,N=u*u,D=(a+2*b)*(2*a+b),diff=D-N,full=6*N;return [[
  lead(30,58,1,`右図のような正六角形ABCDEFがあります．各辺上に，<br>AK：KF＝FJ：JE<br>＝DI：IC＝CH：HB<br>＝BG：GA＝${a}：${b}<br>となる点があり，直線GIとHKの交点をP，直線GJとHKの交点をQとします．次の問いに答えなさい．`),raw(75,30,75,65,hexFig(a,b)),
  txt(14,124,130,'(1) 四角形AGJFの面積は正六角形ABCDEFの面積の何倍ですか．'),
- box(14,142,130,72,`<div class="rt">${hexFig(a,b,1).replace('width:75mm;height:91mm','width:47mm;height:57.03mm')}</div>右のように角出しをして正三角形を作り，三角形RAFと三角形RGJの面積の比を求めます。<br>RAF＝RGJ×${fr(u,a+2*b)}×${fr(u,2*a+b)}<br>＝RGJ×${fr(N,D)}<br>RAF：AGJF＝${N}：${D}−${N}<br>＝${N}：${diff}<br>正六角形はRAFの6倍なので，<br>${diff}÷（${N}×6）＝${U(disp(v)+'倍')}`),ans(105,215,31,14,'答','倍',v),
+ box(14,142,130,72,`<div class="rt">${hexFig(a,b,1).replace('width:75mm;height:91mm','width:54mm;height:65.52mm')}</div>右のように角出しをして正三角形を作り，三角形RAFと三角形RGJの面積の比を求めます。<br>RAF＝RGJ×${fr(u,a+2*b)}×${fr(u,2*a+b)}<br>＝RGJ×${fr(N,D)}<br>RAF：AGJF＝${N}：${D}−${N}<br>＝${N}：${diff}<br>正六角形はRAFの6倍なので，<br>${diff}÷（${N}×6）＝${U(disp(v)+'倍')}`),ans(105,215,31,14,'答','倍',v),
  ],[
  txt(14,22,130,'(2) 三角形GPQの面積は正六角形ABCDEFの面積の何倍ですか．'),box(14,40,130,127,`<div class="rt">${hexFig(a,b,2).replace('width:75mm;height:65mm','width:52mm;height:45.07mm')}</div>辺を${a}：${b}に分けるもう1点Sを付け加え，1点おきに直線で結ぶと，合同な正三角形が2つ現れます。<br>これから，三角形GPQの面積は正三角形GIJ（＝正三角形KHS）の${fr(1,9)}とわかります。<div style="clear:both"></div>また，正六角形と正三角形GIJの面積の比は，(1)より，<br>${full}：（${full}−${diff}×3）＝${full}：${full-3*diff}<br>以上より，三角形GPQは正六角形の<br>${fr(full-3*diff,full)}×${fr(1,9)}＝${U(disp(w)+'倍')}`),ans(19,168,32,15,'答','倍',w),
  ]];}
@@ -1654,8 +1658,11 @@ function boldQuestion(html){
  let inBold=0;
  return html.split(/(<[^>]*>)/).map(t=>{
   if(t.startsWith('<')){if(/^<b(?:\s|>)/.test(t))inBold++;if(/^<\/b>/.test(t))inBold--;return t;}
-  return inBold?t:t.replace(/(?:[A-Z]+|[0-9]+(?:\.[0-9]+)?(?:cm)?|cm|度)/g,'<b>$&</b>');
- }).join('');
+  return inBold?t:t.replace(/\(\d\)|[A-Z]+|[0-9]+(?:\.[0-9]+)?(?:cm)?|cm/g,m=>m[0]==='('?m:'<b>'+m+'</b>');
+ }).join('')
+  // 英字・数字の前後は、第1〜6回と同じく少しあける（「図1」はつめる）
+  .replace(/([ぁ-んァ-ヶ一-龠々])<b>/g,(m,c)=>c==='図'?m:c+' <b>').replace(/(図<b>\d<\/b>)|(<\/b>(?:<sup>(?:<b>)?2(?:<\/b>)?<\/sup>)?)(?=[ぁ-んァ-ヶ一-龠々])/g,(m,z)=>z?m:m+' ')
+  .replace(/(<span class="no">)<b>(\d)<\/b>/,'$1$2');
 }
 for(const key of ['k2b2','k2c3','k2t1','k2t2']){
  const make=TPL[key].make;
@@ -2191,15 +2198,21 @@ const cm2 = 'cm<sup>2</sup>';
 const U = s => `<u class="an">${s}</u>`;
 
 /* 用紙の部品。単位はすべて mm（用紙の左上から） */
-const txt = (x, y, w, h) => `<div class="tx" style="left:${x}mm;top:${y}mm;width:${w}mm">${h}</div>`;
-const box = (x, y, w, h, sol, inner = '') => `<div class="bx" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${inner}<div class="sol">${sol}<!--sol--></div></div>`;
+// 「図 1」は「図1」にそろえる。「答」だけの部品は答えの枠の「答」と同じ字にする
+const zu = s => String(s).replace(/図 (<b>\d<\/b>|\d) ?/g, '図$1');
+const txt = (x, y, w, h) => h === '答' ? `<div class="pre" style="left:${x}mm;top:${y}mm;height:8mm">答</div>` : `<div class="tx" style="left:${x}mm;top:${y}mm;width:${w}mm">${zu(h)}</div>`;
+// 答えの枠の左に置く「答」。x＝字の右はし、(y,h)＝合わせる枠
+const kotae = (x, y, h) => `<div class="pre" style="right:${210 - x}mm;top:${y}mm;height:${h}mm">答</div>`;
+// 解説：答え（下線）の前後の空きはつめる
+const tsume = s => s.replace(/([ぁ-んァ-ヶ一-龠]) (?=<u class="an">)/g, '$1').replace(/<\/u> (?=[ぁ-んァ-ヶ一-龠])/g, '</u>');
+const box = (x, y, w, h, sol, inner = '') => `<div class="bx" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${inner}<div class="sol">${tsume(sol)}<!--sol--></div></div>`;
 const ans = (x, y, w, h, pre, unit, v) => `<div class="pre" style="right:${210 - x + 2.2}mm;top:${y}mm;height:${h}mm">${pre}</div>`
   + `<div class="ab" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm"><b class="av">${disp(v)}</b></div>`
   + (unit ? `<div class="un" style="left:${x + w + 2.6}mm;top:${y}mm;height:${h}mm">${unit}</div>` : '');
 const lead = (y, w, no, h) => txt(14, y, w, `<span class="no">${no}</span>${h}`);
 const r3 = s => s.replace(/-?\d+\.\d{4,}(?:e-?\d+)?/g, m => String(+(+m).toFixed(3)));
 const svg = (w, h, body, cls = '') => r3(`<svg class="${cls}" viewBox="0 0 ${w} ${h}" style="width:${w}mm;height:${h}mm" xmlns="http://www.w3.org/2000/svg">${body}</svg>`);
-const T = (x, y, s, a = 'middle', z = 3.7) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}">${s}</text>`;
+const T = (x, y, s, a = 'middle', z = 3.7) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="${z}">${zu(s)}</text>`;
 const L = (x1, y1, x2, y2, c = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}"/>`;
 
 function circ(k){ return k <= 20 ? String.fromCharCode(0x2460 + k - 1) : k <= 35 ? String.fromCharCode(0x3251 + k - 21) : k <= 50 ? String.fromCharCode(0x32B1 + k - 36) : `(${k})`; }
@@ -2214,7 +2227,7 @@ const arc = (x1, y1, x2, y2, h, s, z = 3.2) => { const dx = x2 - x1, dy = y2 - y
   return `<path d="M${x1} ${y1}Q${px(.08) + nx} ${py(.08) + ny} ${px(a) + nx} ${py(a) + ny}M${x2} ${y2}Q${px(.92) + nx} ${py(.92) + ny} ${px(b) + nx} ${py(b) + ny}"/>` + T(mx, my + z * .36, s, 'middle', z); };
 // 自由な部品（表・図など）。HTML をそのまま、左上 (x,y) に幅 w で置く
 const raw = (x, y, w, h, html) => `<div class="fg" style="left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm">${html}</div>`;
-const H = { n, near, gcd, ratio, fr, cm2, U, disp, txt, box, ans, raw, lead, svg, T, L, circ, maru, shikaku, Tc, arc };
+const H = { n, near, gcd, ratio, fr, cm2, U, disp, txt, box, ans, kotae, raw, lead, svg, T, L, circ, maru, shikaku, Tc, arc };
 
 /* 回ごとのファイル（spurt_r1.js〜r6.js、夏期編は spurt_k1.js〜k4.js）から大問を集める */
 const TPL = {};

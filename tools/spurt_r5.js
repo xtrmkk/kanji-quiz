@@ -1,14 +1,14 @@
 /* 算数ラストスパート 第5回「『対称性』という視点」 */
 (function(f){ if(typeof module !== 'undefined' && module.exports) module.exports=f; else (self.LS_ROUNDS=self.LS_ROUNDS||[]).push(f); })(function(H){
 'use strict';
-const {n,gcd,fr,cm2,U,disp,txt,box,ans,raw,lead,svg,T,L,circ,shikaku,arc}=H;
+const {n,gcd,fr,cm2,U,disp,txt,box,ans,kotae,raw,lead,svg,T,L,circ,shikaku,arc}=H;
 const TPL={};
 const path=(ps,c='')=>`<path class="${c}" d="M${ps.join('L')}Z"/>`;
 const dot=p=>`<circle cx="${p[0]}" cy="${p[1]}" r=".65" class="f"/>`;
 const sol=s=>`<div class="sol">${s}<!--sol--></div>`;
 const inner=s=>s.replace('style="','style="position:absolute;');
 const table=rs=>`<table style="border-collapse:collapse;width:100%;text-align:center">${rs.map(r=>'<tr>'+r.map(s=>`<td style="border:.2mm solid;padding:.6mm">${s}</td>`).join('')+'</tr>').join('')}</table>`;
-const listAns=(x,y,w,vs)=>raw(x,y,w,13.3,`<div class="ab" style="width:${w}mm;height:13.3mm">${vs.map(v=>`<b class="av">${disp(v)}</b>`).join('，')}</div>`);
+const listAns=(x,y,w,vs)=>kotae(x-2.2,y,13.3)+raw(x,y,w,13.3,`<div class="ab" style="width:${w}mm;height:13.3mm">${vs.map(v=>`<b class="av">${disp(v)}</b>`).join('，')}</div>`);
 const steps=N=>Array.from({length:Math.floor(N/2)},(_,i)=>i+1).filter(k=>gcd(k,N)===1);
 function polygon(N,k=0,w=43){const r=w*.39,c=w/2,ps=Array.from({length:N},(_,i)=>[c+r*Math.sin(2*Math.PI*i/N),c-r*Math.cos(2*Math.PI*i/N)]);let s=k>1?path(ps,'d'):'';if(k){let p=0;do{const j=(p+k)%N;s+=L(...ps[p],...ps[j]);p=j;}while(p);}s+=ps.map(dot).join('');return svg(w,w,s);}
 /* [1] 描画の9角形は固定。後半の頂点数と探索範囲を変える。 */
@@ -22,7 +22,7 @@ TPL.a51={round:5,level:'A',no:1,field:'数の性質',name:'正多角形の頂点
  txt(14,73,140,'例えば，<b>n＝6</b> のとき，頂点 <b>A</b> から始めて，頂点を <b>1</b> 個ごとに結ぶと図形アが，<b>2</b> 個ごとでは図形イが，<b>3</b> 個ごとでは図形ウができますが，①，②の条件に合うものは図形アのみです．'),
  ...[1,2,3].map((k,i)=>raw(22+i*44,109,43,48,svg(43,48,T(21,4,'図形'+'アイウ'[i],'middle',3.4)+`<g transform="translate(0,6)">${polygon(6,0).replace(/^<svg[^>]*>|<\/svg>$/g,'').replace('</g>','')}</g>`+`<g transform="translate(0,6)">${polygon(6,k).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>`+T(21,9,'A','middle',3.2)))),
  txt(14,159,140,'(1) <b>n＝9</b> のときにできる図形をかきなさい．解答欄は，すべて使うとは限りません．'),
- box(30,173,130,108,'',inner(raw(0,0,130,108,svg(130,108,`${dots}`)))+`<div class="sol" style="padding:0;position:absolute;left:0;top:0;width:130mm;height:106mm">${svg(130,106,`${draw}`)}<!--sol--></div><b class="av" style="position:absolute;right:2mm;bottom:1mm;font-size:9pt">図</b>`),
+ kotae(27.8,173,108)+box(30,173,130,108,'',inner(raw(0,0,130,108,svg(130,108,`${dots}`)))+`<div class="sol" style="padding:0;position:absolute;left:0;top:0;width:130mm;height:106mm">${svg(130,106,`${draw}`)}<!--sol--></div><b class="av" style="position:absolute;right:2mm;bottom:1mm;font-size:9pt">図</b>`),
  raw(162.5,174,37,104,`<div class="sol" style="padding:0">${polygon(9,3,36)}3個先では三角形になり，全部の頂点を通りません。<br>5個先は4個先，6個先は3個先と同じ図です。逆向きに結ぶと同じなので，1〜4個先だけ調べます。条件に合うのは1，2，4個先の3図です。<!--sol--></div>`),
  ],[
  txt(14,18,140,`(2) <b>n＝${N}</b> のとき，何種類の図形ができますか．`),
@@ -42,7 +42,7 @@ function territory(ps,labels,w=60,solution=false,nest=-1,dims=0){const minx=Math
  const offsets=ps===bran?[[0,-3],[0,-2],[-3,1],[-3,3],[0,5],[0,5],[0,5],[3,3],[3,1],[0,-2]]:ps===ell?[[-2,-2],[-3,3],solution?[-3,4]:[3,-1],[0,5],[2,5],[2,-2]]:[[0,-2],[-2,4],[2,4]];
  p.forEach((a,i)=>s+=T(a[0]+offsets[i][0],a[1]+offsets[i][1],labels[i],'middle',3.2));
  if(ps===ell&&!solution)for(const i of [0,1,3,4,5]){const a=p[i],prev=p[(i+5)%6],next=p[(i+1)%6],u=[Math.sign(prev[0]-a[0])*2,Math.sign(prev[1]-a[1])*2],v=[Math.sign(next[0]-a[0])*2,Math.sign(next[1]-a[1])*2];s+=`<path d="M${a[0]+u[0]} ${a[1]+u[1]}l${v[0]} ${v[1]}l${-u[0]} ${-u[1]}"/>`;}
- if(solution&&ps===ell){for(const x of [.5,1,1.5])s+=L(7+x*k,7,7+x*k,7+2*k,'d');for(const y of [.5,1,1.5])s+=L(7+(y>1?1:0)*k,7+y*k,7+2*k,7+y*k,'d');}
+ if(solution&&ps===ell){for(const x of [.5,1,1.5])s+=L(7+x*k,7,7+x*k,7+(x<1?1:2)*k,'d');for(const y of [.5,1,1.5])s+=L(7+(y>1?1:0)*k,7+y*k,7+2*k,7+y*k,'d');}
  if(solution&&ps===bran){for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)for(let l=j+1;l<ps.length;l++){const ids=[i,j,l];if(ids.every((a,q)=>Math.abs(Math.hypot(ps[a][0]-ps[ids[(q+1)%3]][0],ps[a][1]-ps[ids[(q+1)%3]][1])-1)<1e-6)){const center=[(p[i][0]+p[j][0]+p[l][0])/3,(p[i][1]+p[j][1]+p[l][1])/3];for(let q=0;q<3;q++){const a=p[ids[q]],b=p[ids[(q+1)%3]];s+=L(...a,...b,'d')+L(...a,...center,'d')+L((a[0]+b[0])/2,(a[1]+b[1])/2,...center,'d');}}}}
  if(solution&&ps===tri){const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];for(let i=0;i<3;i++)s+=L(...p[i],...mid(p[(i+1)%3],p[(i+2)%3]));}
 
@@ -61,7 +61,7 @@ function territory(ps,labels,w=60,solution=false,nest=-1,dims=0){const minx=Math
  return svg(w,height,s);}
 // 原本の図ア〜エ：各辺を1辺とする正方形と，Jを頂点とする4分の1。
 function territoryParts(){const J=[1,1],ends=[[1,2],[2,2],[0,0],[0,1]];
- return svg(46,65,ends.map((e,i)=>{const x=2+(i%2)*23,y=7+Math.floor(i/2)*34,k=7,pt=p=>[x+p[0]*k,y+p[1]*k],v=[e[0]-1,e[1]-1],u=i<2?[v[1],-v[0]]:[-v[1],v[0]],poly=[J,e,[e[0]+u[0],e[1]+u[1]],[1+u[0],1+u[1]]],small=poly.map(p=>[(p[0]+1)/2,(p[1]+1)/2]);return T(x+8,3+Math.floor(i/2)*31,'図'+'アイウエ'[i],'middle',3)+path(ell.map(pt))+path(poly.map(pt))+path(small.map(pt)).replace('/>',' style="fill:url(#r5parts)"/>')+T(...pt(J),'J','end',3);}).join('')+'<defs><pattern id="r5parts" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 0L1.2 1.2"/></pattern></defs>');}
+ return svg(46,67,ends.map((e,i)=>{const x=2+(i%2)*23,y=7+Math.floor(i/2)*36,k=7,pt=p=>[x+p[0]*k,y+p[1]*k],v=[e[0]-1,e[1]-1],u=i<2?[v[1],-v[0]]:[-v[1],v[0]],poly=[J,e,[e[0]+u[0],e[1]+u[1]],[1+u[0],1+u[1]]],small=poly.map(p=>[(p[0]+1)/2,(p[1]+1)/2]);return T(x+8,3+Math.floor(i/2)*31,'図'+'アイウエ'[i],'middle',3)+path(ell.map(pt))+path(poly.map(pt))+path(small.map(pt)).replace('/>',' style="fill:url(#r5parts)"/>')+T(pt(J)[0]-1,pt(J)[1]+3.4,'J','end',3);}).join('')+'<defs><pattern id="r5parts" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 0L1.2 1.2"/></pattern></defs>');}
 TPL.a52={round:5,level:'A',no:2,field:'平面図形',name:'虫のテリトリー',src:'第5回 レベルA [2]',subs:3,sep:['，','','，'],
  book:{S:120,d:6,V:720},bookAns:[['F',40],45,[120,60,30,120,30,120,30,120,30,60]],
  pool(){const o=[];for(const S of [90,150,180])for(const d of [4,8,10])for(const V of [480,960,1200])o.push({S,d,V});return o;},
@@ -72,7 +72,7 @@ TPL.a52={round:5,level:'A',no:2,field:'平面図形',name:'虫のテリトリー
  txt(102,40,40,'【図1】'),raw(102,47,48,51,svg(48,51,'<defs><pattern id="r5ex" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0L2 2"/></pattern></defs><path d="M7 7H43V43H7Z M7 25H25V43H7Z"/><path d="M7 25H25V43H7Z" style="fill:url(#r5ex)"/>'+T(6,5,'A')+T(44,5,'D')+T(5,47,'B')+T(44,47,'C')+T(16,31,'ア')+arc(7,7,7,43,5,'12cm')+arc(7,43,43,43,5,'12cm'))),
  txt(14,103,140,'例えば，図<b>1</b>の正方形 <b>ABCD</b> の地点アに置いた虫は頂点 <b>B</b> に巣を作り，動きまわる範囲は斜線部分になります．この範囲をテリトリーと呼びます．虫や巣の大きさは考えません．'),
  txt(14,128,78,`(1) 図<b>2</b>の面積が <b>${S}${cm2}</b> の正三角形 <b>EFG</b> を底面とする水そうの地点イに虫を置いたとき，どの頂点に巣を作りますか．また，その虫のテリトリーの面積は何 <b>${cm2}</b> ですか．`),txt(100,126,40,'【図2】'),raw(100,131,62,58,territory(tri,'EFG',62)),
- ans(54,171,24,13.3,'頂点','',a[0]),ans(54,186,24,13.3,'面積',cm2,a[1]),
+ kotae(38,171,28.3)+ans(54,171,24,13.3,'頂点','',a[0]),ans(54,186,24,13.3,'面積',cm2,a[1]),
 
  raw(14,203,86,26,`<div class="tx" style="line-height:5.6mm">(2) 図<b>3</b>は <b>1</b> 辺 <b>${d}cm</b> の正方形を <b>3</b> つ組み合わせた，<b>H，I，J，K，L，M</b> の <b>6</b> 個の頂点をもつ水そうの底面です．地点ウに置いた虫のテリトリーの面積は何 <b>${cm2}</b> ですか．</div>`),txt(103,201,40,'【図3】'),raw(103,207,54,65,territory(ell,'HIJKLM',54,false,-1,d)),
  box(14,230,86,36,`巣を作るのは頂点Jです。次のページの図ア〜エは，JK，JL（JM），JH，JIを1辺とする正方形の4分の1です。4図を重ねると図オの斜線部分になり，等しい辺が${d/2}cmの直角二等辺三角形10個分です。<br>${d/2}×${d/2}÷2×10＝${U(b+cm2)}`),ans(54,268,29.5,13.3,'答',cm2,b),
@@ -81,7 +81,7 @@ TPL.a52={round:5,level:'A',no:2,field:'平面図形',name:'虫のテリトリー
  txt(14,18,140,`(3) 図<b>4</b>は <b>8</b> つの合同な正三角形をつなげた，<b>N，O，P，Q，R，S，T，U，V，W</b> の <b>10</b> 個の頂点をもつ水そうの底面で，面積は <b>${V}${cm2}</b> です．各頂点に <b>1</b> 匹ずつ虫を置きました．それぞれの虫のテリトリーの面積は何 <b>${cm2}</b> ですか．`),
  txt(29,57,40,'【図4】'),raw(29,63,95,66,territory(bran,'NOPQRSTUVW',95)),
  box(14,131,130,66,`(1)の結果を活用し，8つの正三角形をそれぞれ6等分すると，上の図のように全部で6×8＝48か所になります。<br>${V}÷48＝${V/48}${cm2}が1か所の面積です。<br>Oのテリトリー（△）は4か所分，P（□）は2か所分，N（○）は8か所分です。<br>図全体の対称性からOとW，PとVとRとT，QとSとUとNのテリトリーがそれぞれ等しいので，答えは下のようになります。`),
- ...c.map((v,i)=>ans(42+i%2*66,200+Math.floor(i/2)*15,24,13.3,'頂点 '+'NOPQRSTUVW'[i],cm2,v)),
+ kotae(22,200,73.3),...c.map((v,i)=>ans(42+i%2*66,200+Math.floor(i/2)*15,24,13.3,'頂点 '+'NOPQRSTUVW'[i],cm2,v)),
  raw(152,40,47,121,`<div class="sol" style="padding:0">${territoryParts()}図オ${territory(ell,'HIJKLM',44,true,2)}<!--sol--></div>`),
  raw(29,63,95,66,`<div class="sol" style="padding:0">${territory(bran,'NOPQRSTUVW',95,true)}<!--sol--></div>`),
  ]];}

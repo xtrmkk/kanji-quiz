@@ -2,7 +2,7 @@
 (function(f){if(typeof module!=='undefined'&&module.exports)module.exports=f;else(self.LS_ROUNDS=self.LS_ROUNDS||[]).push(f);})(function(H){
 'use strict';
 const {fr,U,disp,txt,box,ans,raw,lead,svg,T,L}=H,TPL={};
-function bold(s){let b=0;return s.split(/(<[^>]*>)/).map(t=>{if(t[0]==='<'){if(/^<b(?:\s|>)/.test(t))b++;if(/^<\/b>/.test(t))b--;return t;}return b?t:t.replace(/[A-Z]+|\d+(?:\.\d+)?/g,'<b>$&</b>');}).join('');}
+function bold(s){let b=0;return s.split(/(<[^>]*>)/).map(t=>{if(t[0]==='<'){if(/^<b(?:\s|>)/.test(t))b++;if(/^<\/b>/.test(t))b--;return t;}return b?t:t.replace(/\(\d\)|[A-Z]+|\d+(?:\.\d+)?/g,m=>m[0]==='('?m:'<b>'+m+'</b>');}).join('');}
 const q=(y,s,w=130,x=14)=>txt(x,y,w,bold(s)),head=(s,no=1)=>lead(30,130,no,bold(s));
 const sumDigits=x=>[...String(x)].reduce((s,v)=>s+Number(v),0);
 const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
@@ -18,10 +18,10 @@ TPL.k1w0={round:11,level:'A',no:0,field:'数の性質',name:'くり返す小数'
  pool(){const out=[];for(const d of [7,17,23,29])for(const shift of [1,2,3,4]){const g={d,k:2028+shift,pos:d===7?2:7,shift},w=wData(g);let hits=0;for(let i=0;i<w.len;i++)if(w.digits[i]===w.pair[0]&&w.digits[(i+1)%w.len]===w.pair[1])hits++;if(hits===1&&w.num!==12&&w.digit!==4)out.push(g);}return out;},
  ans(g){const w=wData(g);return [w.digit,w.num];},
  make(g){const {d,k,pos,shift}=g,{digits,len,pair,num,digit}=wData(g),r=k%len,place=r||len,basePair=(pos+shift-1)%len+1,power=10**shift;
- return [[head(`${fr(1,d)} を小数で表すと，0.<span>${digits}${digits.slice(0,7)}</span>…となり，${len} 桁ごとに同じ数字をくり返す小数になります．そして，${fr(2,d)}，${fr(3,d)}，……，${fr(d-1,d)} はどれも，${len} 桁ごとに同じ数字をくり返す小数になります．以下の問いに答えなさい．`,0),
+ return [[head(`${fr(1,d)} を小数で表すと，0.<span style="word-break:break-all">${digits}${digits.slice(0,7)}</span>…となり，${len} 桁ごとに同じ数字をくり返す小数になります．そして，${fr(2,d)}，${fr(3,d)}，……，${fr(d-1,d)} はどれも，${len} 桁ごとに同じ数字をくり返す小数になります．以下の問いに答えなさい．`,0),
  q(64,`(1) ${fr(1,d)} を小数で表したとき，小数第 ${k} 位の数はいくつですか．`),
  box(14,74,130,47.5,`「${digits}」の${len}桁がくり返されます。<br>${k}÷${len}＝${Math.floor(k/len)}周期あまり${r}より，${r===0?'1周期の最後':'「'+digits+'」の'+place+'桁目'}の ${U(digit)} が答えです。`),ans(106,122.5,27,14,'答','',digit),
- q(148,`(2) ${fr('n',d)} を小数で表したところ，小数第 ${pos} 位が ${pair[0]}，小数第 ${pos+1} 位が ${pair[1]} になりました．このとき，n に当てはまる最も小さい整数はいくつですか．`),
+ q(148,`(2) ${fr('n',d)} を小数で表したところ，小数第 ${pos} 位が ${pair[0]}，小数第 ${pos+1} 位が ${pair[1]} になりました．このとき，<b>n</b> に当てはまる最も小さい整数はいくつですか．`),
  box(14,166,130,96.5,`循環する「${digits}」の中で，${pair[0]}と${pair[1]}がとなり合うのは第${basePair}位と第${basePair+1}位です。<br>これを第${pos}位，第${pos+1}位にするには，位を${shift}つ左にずらします。<br>そこで，${fr(1,d)}を${power}倍して小数点の位置をずらして考えます。<br>${fr(1,d)}×${power}＝${fr(power,d)}＝${Math.floor(power/d)}${fr(num,d)}<br>整数部分を除いた${fr(num,d)}は，求める2桁を指定の位にもつので，<br>最も小さい整数は ${U('n＝'+num)} です。`),ans(106,263.5,27,14,'答','',num)]];
  }
 };

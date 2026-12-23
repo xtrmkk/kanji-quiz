@@ -83,7 +83,7 @@ TPL.b11 = {
         + l(A, F, d) + l(A, G, d) + l(A, E, d) + l(B, F, d) + l(E, F, d)
         + T(A[0] - 2.2, A[1] - .4, 'A') + T(D[0] + 2.2, D[1] - .4, 'D') + T(F[0] + 2.4, F[1] + 1.3, 'F') + T(Math.min(G[0] + 1.4, C[0] - 2.3), G[1] + 3.9, 'G')
         + T(B[0] - 2.2, B[1] + 3.4, 'B') + T(E[0], E[1] + 4.2, 'E') + T(C[0] + 2.2, C[1] + 3.4, 'C')
-        + (len ? arc(...A,...D,-3.2,S+'cm') + arc(...A,...B,3.6,S+'cm') + T(C[0]+1.3, (D[1]+F[1])/2+1, f+'cm','start',3) + T(C[0]+1.3, (F[1]+C[1])/2+1, n(S-f)+'cm','start',3) + arc(...B,...C,5.2,S+'cm') : '') + '</g>', 'geo');
+        + (len ? arc(...A,...D,-3.2,S+'cm') + arc(...A,...B,3.6,S+'cm') + T(C[0]+1.3, (D[1]+F[1])/2+1, f+'cm','start',3) + T(C[0]+1.3, (F[1]+C[1])/2+1, n(S-f)+'cm','start',3) + arc(...B,...C,7.6,S+'cm') : '') + '</g>', 'geo');
     };
     return [[
       lead(30, 86, 1, `<b>1</b> 辺 <b>${S}cm</b> の正方形 <b>ABCD</b> を，辺 <b>AB</b> と辺 <b>AD</b> が重なるように <b>AE</b> と <b>AF</b> で折り曲げると，点 <b>B</b> と点 <b>D</b> は右の図の点 <b>G</b> で重なり，<b>DF</b>＝<b>${f}cm</b> となります．`),
@@ -168,9 +168,10 @@ function octR1(mode = 0, S = 8, w = 56){
       + T(...pt(.25,1.13),S/2+'cm','middle',3) + T(...pt(.75,1.13),S/2+'cm','middle',3) + T(...pt(1.1,.79),S/2+'cm','middle',3);
     if(mode===3) b+=`<path d="M${A}L${K}L${P}L${B}Z" style="fill:currentColor;fill-opacity:.09"/>` + `<g style="stroke-width:.5">${segR1(A,B)}${segR1(B,P)}${segR1(P,K)}${segR1(K,A)}${segR1(A,Q)}</g>`;
   }
-  for(const [p,t,dx,dy] of [[A,'A',-2,3.5],[B,'B',2,3.5],[C,'C',2,-1],[D,'D',-2,-1],[K,'K',0,4],[M,'M',0,-1.5],[N,'N',-2.4,1.2],[J,'L',2.4,1.2],[P,'P',2.7,1],[Q,'Q',2,3.5]]){
+  for(const [p,t,dx,dy] of [[A,'A',-2,3.5],[B,'B',2,3.5],[C,'C',2,-1],[D,'D',-2,-1],[K,'K',0,4],[M,'M',0,-1.5],[N,'N',-2.4,1.2],[J,'L',2.4,1.2],[P,'P',mode===1?2.2:2.7,1],[Q,'Q',2,3.5]]){
     if(mode===1 && !['B','K','P'].includes(t)) continue;
-    b+=T(p[0]+dx,p[1]+dy,t,'middle',3.2);
+    const z=mode===1?6.6:mode===3?4.6:3.2,f=mode===1?1.7:mode===3?1.2:1;   // 縮めて置く図は、紙の上で2.8mmくらいになるように字を大きくする
+    b+=T(p[0]+dx*f,p[1]+dy*(dy>0?f:1),t,'middle',z);
   }
   if(mode===2) b=b.replace(/font-size="[^"]+"/g, 'font-size="3.8"');
   return svg(w,w*61/60,`<g transform="scale(${w/60})">${b}</g>`);

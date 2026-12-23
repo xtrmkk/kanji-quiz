@@ -27,13 +27,14 @@ function starFig(M,Z,solution=false){
   +poly([q.A,q.B,q.C,q.D],'class="b"');
  for(const [a,c] of ['AC','BE','CE','AF','BF'])b+=seg(q[a],q[c]);
  const offsets={A:[-1.5,-1.5],B:[-2,2.8],C:[1.5,3.5],D:[2,-1.2],E:[0,-2.2],F:[3,1.4],P:[-3.5,-3],Q:[-4.5,1],R:[-5,7],S:[6,4],T:[4,-2.5]};
+ if(solution)Object.assign(offsets,{P:[-1,-1.3],S:[4.2,2.8]});
  for(const [k,v] of Object.entries(q)){const [dx,dy]=offsets[k];b+=T(v[0]+dx,v[1]+dy,k,'middle',3.1);}
  if(solution){
-  for(const [s,ks] of [['ア','APQ'],['イ','BQR'],['ウ','CRS'],['エ','FST'],['オ','ETP'],['○','AEP'],['△','ABQ'],['□','BCR'],['●','CFS'],['▲','EDFT']])b+=T(...mid(ks.split('').map(k=>q[k])),s,'middle',3.2);
+  for(const [s,ks] of [['ア','APQ'],['イ','BQR'],['ウ','CRS'],['エ','FST'],['オ','ETP'],['○','AEP'],['△','ABQ'],['□','BCR'],['●','CFS'],['▲','EDFT']]){const m=mid(ks.split('').map(k=>q[k])),[dx,dy]={'○':[-2.2,1],'●':[2.6,1.6]}[s]||[0,s==='ア'?1.2:0];b+=T(m[0]+dx,m[1]+dy,s,'middle',3.2);}
   const c=mid('PQRST'.split('').map(k=>q[k]));b+=T(c[0],c[1]+1,Z+'cm²','middle',3.1);
   // 冊子の小さな囲みは図の下に並べ、点名・領域の記号との衝突を避ける。
   b+=`<rect x="3" y="55" width="37" height="6"/><rect x="45" y="55" width="37" height="6"/>`
-   +T(21.5,59.2,`△：${Z}cm²，オ，ウ`,'middle',2.6)+T(63.5,59.2,`□：${Z}cm²，ア，エ`,'middle',2.6);
+   +T(21.5,59.2,`△：${Z}cm²，オ，ウ`,'middle',3.1)+T(63.5,59.2,`□：${Z}cm²，ア，エ`,'middle',3.1);
  }
  const h=solution?63:54,w=solution?76:83.5;
  return svg(w,h*w/90,`<g transform="scale(${w/90})">${b}</g>`);
@@ -43,7 +44,7 @@ function fanFig(r){
  return svg(40,27,'<g transform="scale(.92)">'+seg(O,A)+seg(A,B)+seg(B,O)+seg(A,F)
   +`<path d="M12 23A8 8 0 0 0 ${4+8*Math.cos(Math.PI/6)} 19"/>`
   +T(16,22,'30°','middle',2.7)+arc(...O,...A,-3,r+'cm',2.8)
-  +arc(...O,...B,3,r+'cm',2.8)+arc(...A,...F,-3,n(r/2)+'cm',2.8)+'</g>');
+  +arc(...O,...B,3,r+'cm',2.8)+arc(...A,...F,-7,n(r/2)+'cm',2.8)+'</g>');
 }
 TPL.k2w0={
  round:12,level:'A',no:0,field:'平面図形',name:'正多角形と重なり',src:'夏期第2回 ウォーミングアップ [0]',subs:2,
@@ -104,18 +105,20 @@ function triangleFig(s,h,kind='question'){
 function extendedFig(p,q,s,h){
  const W=39,k=W/(s+h),A=[0,0],D=[s+h,0],F=[h,0],C=[s+h,h],B=[0,s],J=[s,s+h],K=[h,s],N=[s+h,s],E=[h,(s*s+h*h)/(s+h)];
  const v=sub(C,F),u=sub(E,F),t=(u[0]*v[0]+u[1]*v[1])/(v[0]*v[0]+v[1]*v[1]),G=F.map((z,i)=>z+t*v[i]);
- const at=P=>[5+P[0]*k,5+P[1]*k],a=Object.fromEntries(Object.entries({A,D,F,C,B,E,G}).map(([n,v])=>[n,at(v)]));
+ const at=P=>[7+P[0]*k,8+P[1]*k],a=Object.fromEntries(Object.entries({A,D,F,C,B,E,G}).map(([n,v])=>[n,at(v)]));
  let b=`<defs><pattern id="k2a1solhatch" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V1" style="stroke-width:.2"/></pattern></defs>`
   +poly([at(A),at(D),at([s+h,s+h]),at([0,s+h])])
   +poly([at(F),at(D),at(N),at(K)],'style="stroke-width:.55"')
   +seg(at([0,h]),at([h,h]))+seg(at([h,h]),at(F))
   +poly([at(F),at(C),at(J),at(B)])+seg(at(B),at(C))+seg(at(E),at(G))
   +poly([at(C),at(G),at(E)],'style="fill:url(#k2a1solhatch);stroke:none"')+rightAngle(at(G),at(F),at(E),1);
- for(const [name,dx,dy] of [['A',-1.5,-1],['D',1.3,-1],['F',0,-1.2],['C',7,1],['B',-1.7,1],['E',-3.5,-.8],['G',1.7,-.7]])b+=T(a[name][0]+dx,a[name][1]+dy,name,'middle',2.6);
- b+=arc(...at(A),...at(F),-3,circ(p),2.5)+arc(...at(F),...at(D),-3,circ(q),2.5)
-  +arc(...at(A),...at(B),3,circ(q),2.5)+arc(...at(B),...at([0,s+h]),3,circ(p),2.5)
-  +arc(...at(D),...at(C),-3,circ(p),2.5)+arc(...at(C),...at(N),-3,circ(q-p),2.5)+arc(...at(N),...at([s+h,s+h]),-3,circ(p),2.5);
- return svg(53,49,b);
+ for(const [name,dx,dy] of [['A',-1.5,-1],['D',1.3,-1],['F',0,-1],['C',2,1],['B',-1.9,1],['E',-3.5,-.8],['G',1.7,-.7]])b+=T(a[name][0]+dx,a[name][1]+dy,name,'middle',2.8);
+ // 寸法の弧は点の名前の外側に置く
+ const up=P=>[at(P)[0],at(P)[1]-3.6],lf=P=>[at(P)[0]-3.6,at(P)[1]],rt=P=>[at(P)[0]+3.8,at(P)[1]],LB=[0,s+h],RB=[s+h,s+h];
+ b+=arc(...up(A),...up(F),-2.4,circ(p),2.8)+arc(...up(F),...up(D),-2.4,circ(q),2.8)
+  +arc(...lf(A),...lf(B),2.4,circ(q),2.8)+arc(...lf(B),...lf(LB),2.4,circ(p),2.8)
+  +arc(...rt(D),...rt(C),-2.4,circ(p),2.8)+arc(...rt(C),...rt(N),-2.4,circ(q-p),2.8)+arc(...rt(N),...rt(RB),-2.4,circ(p),2.8);
+ return svg(55,49,b);
 }
 TPL.k2a1={
  round:12,level:'A',no:1,field:'平面図形',name:'重なる正方形',src:'夏期第2回 レベルA [1]',subs:2,
@@ -163,10 +166,10 @@ function bFig(mode=0){const p=bPoints(),k=21,at=v=>[27+v[0]*k,5+v[1]*k],{P,Q,R,T
    if(mode===3)s+=`<path d="M${P}L${V}A${rr} ${rr} 0 0 0 ${U}Z" style="fill:currentColor;fill-opacity:.12"/>`;
    if(mode===4||mode===5){s+=`<defs><pattern id="b2${mode}lines" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 1H2"/></pattern><pattern id="b2${mode}dots" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".32" style="fill:currentColor;stroke:none"/></pattern><pattern id="b2${mode}grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0H1V1H0Z M1 1H2V2H1Z" style="fill:currentColor;stroke:none"/></pattern></defs>`;for(let i=0;i<(mode===5?1:3);i++)s+=`<g transform="rotate(${120*i},27,${5+Math.sqrt(3)*k*2/3})"><path d="M${P}L${Q}L${U}A${rr} ${rr} 0 0 1 ${V}Z" style="fill:url(#b2${mode}${['lines','dots','grid'][i]});stroke:none"/></g>`;}
   }
-  for(const [N,label,dx,dy] of [[V,'T',4,-1],[U,'U',-4,-1],[S,'S',0,5]])s+=T(N[0]+dx,N[1]+dy,label,'middle',3);
+  for(const [N,label,dx,dy] of [[V,'T',4,-1],[U,'U',-4,-1],[S,'S',0,5]])s+=T(N[0]+dx,N[1]+dy,label,'middle',mode>=3?3.9:3);
   if(mode===1)s+=T(14,9,'15°','middle',3)+seg([17,10],[P[0]-1.5,P[1]+7]);
  }
- for(const [N,label,dx,dy] of [[P,'P',0,-1.5],[Q,'Q',-2,3],[R,'R',2,3]])s+=T(N[0]+dx,N[1]+dy,label,'middle',3.3);
+ for(const [N,label,dx,dy] of [[P,'P',0,-1.5],[Q,'Q',-2,3],[R,'R',2,3]])s+=T(N[0]+dx,N[1]+dy,label,'middle',mode>=3?4.1:3.3);
  return svg(55,48,s);
 }
 function diagonalFig(){const P=[14,4],Q=[14,32],R=[42,32],S=[42,4],O=[28,18],W=[0,18];let s=poly([P,Q,R,S])+seg(P,R)+seg(Q,S)+poly([P,O,Q,W],'style="fill:currentColor;fill-opacity:.12"');for(const pt of [[28,9],[35,18],[28,27],[21,18],[7,18]])s+=T(...pt,'○','middle',3);return svg(46,38,s+T(14,3,'P')+T(14,36,'Q'));}
@@ -183,7 +186,7 @@ TPL.k2b2={round:12,level:'B',no:2,field:'平面図形',name:'正三角形と円�
  ],[
  txt(14,22,130,`(3) おうぎ形PTUの面積は何${cm2}ですか．`),box(14,32,130,49,`(2)より角TPUは30度，角QUPは直角です。三角形QUPは，(1)の「PQを対角線とする正方形」の半分の直角二等辺三角形です。<br>${a}＝${r}×${r}より，PU（QU）は${r}cmです。<br>${r}×${r}×3.14×${fr(30,360)}＝${U(c+cm2)}`),ans(21,82,31,14,'答',cm2,c),
  txt(14,100,70,`(4) 右の図3において，ぬりつぶした部分の面積は何${cm2}ですか．`),raw(89,100,55,48,caption('図3')+bFig(2)),
- box(14,156,130,96,`<div class="rt">${[3,5,4].map(m=>bFig(m).replace('width:55mm;height:48mm','width:35mm;height:30.55mm')).join('')}</div>(1)(2)で面積がわかる三角形QUPと，(3)で求めたおうぎ形PTUを描き写します。その差の斜線部分の面積がわかります。<br>対称性を使って合同な3か所に分けると，問われている面積になります。<br>（${a}÷2−${c}）×3<br>＝${U(d+cm2)}`),ans(21,253,31,14,'答',cm2,d),
+ box(14,156,130,96,`<div class="rt">${[3,5,4].map(m=>bFig(m).replace('viewBox="0 0 55 48" style="width:55mm;height:48mm','viewBox="2 0 50 46" style="width:33.4mm;height:30.7mm')).join('')}</div>(1)(2)で面積がわかる三角形QUPと，(3)で求めたおうぎ形PTUを描き写します。その差の斜線部分の面積がわかります。<br>対称性を使って合同な3か所に分けると，問われている面積になります。<br>（${a}÷2−${c}）×3<br>＝${U(d+cm2)}`),ans(21,253,31,14,'答',cm2,d),
  ]];}
 };
 const fanVertices=()=>Array.from({length:6},(_,i)=>[Math.cos(-i*Math.PI/3),Math.sin(-i*Math.PI/3)]);
@@ -218,7 +221,7 @@ function rollFig(kind,solution=false,side=10,difference=1.5){
    s+=T((O[0]+cc[0])/2, O[1]-1,'②','middle',2.6);
   }else{
    feet.forEach((f,i)=>s+=squareNum((cc[0]+f[0])/2+(i?3:1.7),(cc[1]+f[1])/2+(i?0:-1.7),'1'));
-   s+=squareNum((O[0]+cc[0])/2,(O[1]+cc[1])/2-2,'2');
+   s+=squareNum(O[0]+(cc[0]-O[0])*.66-1.4,O[1]+(cc[1]-O[1])*.66-1.4,'2');
   }
   s=T(3,5,'図'+kind,'start',3)+s;
  }
@@ -235,7 +238,7 @@ function overlapRoll(){
   +heavy(A,B,true)+heavy(D,B)+rightAngle(B,A,C,1.5)+angleMark(A,B,C,4)+angleMark(C,A,D,5)+angleMark(C,D,B,8)+angleMark(D,B,C,4)
   +T(24,33,'ア＝②','middle',3)+T(46.2,33,'①','middle',3)
   +squareNum(53,23,'1')+squareNum(24,18,'2')+T(39,23,'②','middle',3)
-  +T(12,33,'30°','middle',2.7)+T(42.5,17.5,'30°','middle',2.4)+T(46,23.5,'30°','middle',2.4)+T(41,31,'60°','middle',2.4));
+  +T(12,33,'30°','middle',2.7)+T(42.5,17.5,'30°','middle',2.7)+T(46,23.5,'30°','middle',2.7)+T(41.2,31,'60°','middle',2.7));
 }
 TPL.k2c3={round:12,level:'C',no:3,field:'平面図形',name:'図形に沿って動く円',src:'夏期第2回 レベルC [3]',subs:1,book:{s:10,d:1.5},bookAns:[65.5],pool(){const out=[];for(const s of [6,12,18,24])for(const d of [s/6,s/4])out.push({s,d});return out;},ans({s,d}){return [7*s-3*d];},
  make(g){const {s,d}=g,[a]=this.ans(g);return [[
@@ -250,15 +253,15 @@ function hexData(a,b){const z=Math.sqrt(3)/2,A=[-.5,-z],B=[-1,0],C=[-.5,z],D=[.5
 function hexFig(a,b,mode=0){const p=hexData(a,b),at=v=>[37+31*v[0],mode===1?58+31*v[1]:33+31*v[1]],q=Object.fromEntries(Object.entries(p).map(([k,v])=>[k,at(v)]));let s=poly('ABCDEF'.split('').map(k=>q[k]),'class="b"')+seg(q.G,q.I)+seg(q.G,q.J)+seg(q.H,q.K);
  if(mode===1)s+=seg(q.R,q.G,'d')+seg(q.R,q.J,'d');if(mode===2)s+=poly([q.G,q.I,q.J])+poly([q.K,q.H,q.S]);
  const off={A:[-1,-2],B:[-3,1],C:[-1,4],D:[1,4],E:[3,1],F:[1,-2],G:[-3,-1],H:[-3,3],I:[0,4],J:[3,1],K:[0,-3],P:[3,4],Q:[-3,-4],R:[0,-2],S:[4,2]};
- for(const name of [...'ABCDEFGHIJKPQ'.replace('L',''),...(mode===1?['R']:[]),...(mode===2?['S']:[])])if(q[name]){const v=q[name],o=off[name];s+=T(v[0]+o[0],v[1]+o[1],name,'middle',3);}
- if(mode===1){s+=T(q.A[0]+1,q.A[1]-8,a+b,'middle',2.7)+T(q.F[0]-1,q.F[1]-8,a+b,'middle',2.7)+T(q.G[0]+3,q.G[1]-1,b,'middle',2.7)+T(q.J[0]-3,q.J[1]-2,a,'middle',2.7);}
+ for(const name of [...'ABCDEFGHIJKPQ'.replace('L',''),...(mode===1?['R']:[]),...(mode===2?['S']:[])])if(q[name]){const v=q[name],o=off[name];s+=T(v[0]+o[0],v[1]+o[1],name,'middle',mode?3.9:3);}
+ if(mode===1)for(const [u,v,dx,t] of [['R','A',-2.8,a+b],['R','F',2.8,a+b],['A','G',2.4,b],['F','J',-2.4,a]])s+=T((q[u][0]+q[v][0])/2+dx,(q[u][1]+q[v][1])/2+1.2,t,'middle',3.6);
  return svg(75,mode===1?91:65,s);
 }
 TPL.k2t1={round:12,level:'C',no:1,field:'平面図形',name:'六角形の中の交点',src:'夏期第2回 チャレンジテストⅡ [1]',subs:2,book:{a:2,b:1},bookAns:['11/54','7/162'],pool(){return [[1,1],[3,1],[4,1],[3,2],[4,3],[5,3],[5,2],[5,4]].map(([a,b])=>({a,b}));},ans({a,b}){const A=a*a+3*a*b+b*b,D=6*(a+b)**2;return [mixed(A,D),mixed(D-3*A,9*D)];},
  make(g){const {a,b}=g,[v,w]=this.ans(g),u=a+b,N=u*u,D=(a+2*b)*(2*a+b),diff=D-N,full=6*N;return [[
  lead(30,58,1,`右図のような正六角形ABCDEFがあります．各辺上に，<br>AK：KF＝FJ：JE<br>＝DI：IC＝CH：HB<br>＝BG：GA＝${a}：${b}<br>となる点があり，直線GIとHKの交点をP，直線GJとHKの交点をQとします．次の問いに答えなさい．`),raw(75,30,75,65,hexFig(a,b)),
  txt(14,124,130,'(1) 四角形AGJFの面積は正六角形ABCDEFの面積の何倍ですか．'),
- box(14,142,130,72,`<div class="rt">${hexFig(a,b,1).replace('width:75mm;height:91mm','width:47mm;height:57.03mm')}</div>右のように角出しをして正三角形を作り，三角形RAFと三角形RGJの面積の比を求めます。<br>RAF＝RGJ×${fr(u,a+2*b)}×${fr(u,2*a+b)}<br>＝RGJ×${fr(N,D)}<br>RAF：AGJF＝${N}：${D}−${N}<br>＝${N}：${diff}<br>正六角形はRAFの6倍なので，<br>${diff}÷（${N}×6）＝${U(disp(v)+'倍')}`),ans(105,215,31,14,'答','倍',v),
+ box(14,142,130,72,`<div class="rt">${hexFig(a,b,1).replace('width:75mm;height:91mm','width:54mm;height:65.52mm')}</div>右のように角出しをして正三角形を作り，三角形RAFと三角形RGJの面積の比を求めます。<br>RAF＝RGJ×${fr(u,a+2*b)}×${fr(u,2*a+b)}<br>＝RGJ×${fr(N,D)}<br>RAF：AGJF＝${N}：${D}−${N}<br>＝${N}：${diff}<br>正六角形はRAFの6倍なので，<br>${diff}÷（${N}×6）＝${U(disp(v)+'倍')}`),ans(105,215,31,14,'答','倍',v),
  ],[
  txt(14,22,130,'(2) 三角形GPQの面積は正六角形ABCDEFの面積の何倍ですか．'),box(14,40,130,127,`<div class="rt">${hexFig(a,b,2).replace('width:75mm;height:65mm','width:52mm;height:45.07mm')}</div>辺を${a}：${b}に分けるもう1点Sを付け加え，1点おきに直線で結ぶと，合同な正三角形が2つ現れます。<br>これから，三角形GPQの面積は正三角形GIJ（＝正三角形KHS）の${fr(1,9)}とわかります。<div style="clear:both"></div>また，正六角形と正三角形GIJの面積の比は，(1)より，<br>${full}：（${full}−${diff}×3）＝${full}：${full-3*diff}<br>以上より，三角形GPQは正六角形の<br>${fr(full-3*diff,full)}×${fr(1,9)}＝${U(disp(w)+'倍')}`),ans(19,168,32,15,'答','倍',w),
  ]];}
@@ -294,8 +297,11 @@ function boldQuestion(html){
  let inBold=0;
  return html.split(/(<[^>]*>)/).map(t=>{
   if(t.startsWith('<')){if(/^<b(?:\s|>)/.test(t))inBold++;if(/^<\/b>/.test(t))inBold--;return t;}
-  return inBold?t:t.replace(/(?:[A-Z]+|[0-9]+(?:\.[0-9]+)?(?:cm)?|cm|度)/g,'<b>$&</b>');
- }).join('');
+  return inBold?t:t.replace(/\(\d\)|[A-Z]+|[0-9]+(?:\.[0-9]+)?(?:cm)?|cm/g,m=>m[0]==='('?m:'<b>'+m+'</b>');
+ }).join('')
+  // 英字・数字の前後は、第1〜6回と同じく少しあける（「図1」はつめる）
+  .replace(/([ぁ-んァ-ヶ一-龠々])<b>/g,(m,c)=>c==='図'?m:c+' <b>').replace(/(図<b>\d<\/b>)|(<\/b>(?:<sup>(?:<b>)?2(?:<\/b>)?<\/sup>)?)(?=[ぁ-んァ-ヶ一-龠々])/g,(m,z)=>z?m:m+' ')
+  .replace(/(<span class="no">)<b>(\d)<\/b>/,'$1$2');
 }
 for(const key of ['k2b2','k2c3','k2t1','k2t2']){
  const make=TPL[key].make;
