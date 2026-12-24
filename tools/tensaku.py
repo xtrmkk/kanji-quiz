@@ -7,6 +7,8 @@
   1ページ目    今日やること … 日付・点数・正答率（○÷書いた数）・減点と加点・直すこと2つ・解き直す問題と「最初の1行」
   2〜3ページ目  考え方カード … ✗・△の問題だけ。入口・誘導の乗り方・指さし点検。**正解は書かない**
   最後のページ  正解と解き方 … 冊子と同じ解き方。解き直したあとに、必要な所だけ見る
+点数（2026-12-24 ユーザーの指示）：本番と同じ60点満点・部分点ありで採点する。小問は ["(1)", 答え, 正解, 正誤, 得点, 配点]、
+  ✗・△のある問には「部分点」（もらえた・もらえなかった理由）を書く。12/24より前のデータには無くてよい。
 データの形は下の check() と CLAUDE.md「添削PDF」を見る。文の中に <b> などの簡単なHTMLを書いてよい。
 """
 import html
@@ -21,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MONO = {'設定理解': (1, 1), '可視化': (1, 1), '誘導性の活用': (0, 1), '視点': (0, 1), '点検': (1, 0), '記述': (1, 0), '1問目': (1, 0)}
 KATA = {'真似る': '同じやり方を使い、変わった所だけ直す', '併せる': '前に出した数や条件を、組み合わせる', 'かき写す': '前の図や表を写して、そこにかき足す'}
 YUDO = json.load(open(os.path.join(HERE, 'spurt_yudo.json'), encoding='utf-8'))   # ラストスパート全60題の誘導の表
-LIMIT = {'できた': 60, '止まった': 70, '入口': 130, '点検': 130, '一行': 60}
+LIMIT = {'できた': 60, '止まった': 70, '入口': 130, '点検': 130, '一行': 60, '部分点': 46}
 plain = lambda s: re.sub(r'<[^>]+>', '', str(s))
 
 
@@ -36,6 +38,17 @@ def check(d):
     if std and '誘導性の活用' in [d['へらす'][0], d['ふやす'][0]] + [x[0] for x in d['よかった']]:
         err.append('算数スタンダードに誘導は無い（1ページ目の「誘導性の活用」をほかのモノサシに）')
     front = json.dumps([d['よかった'], d['へらす'], d['ふやす'], d['本番']], ensure_ascii=False)
+    if d['日付'] >= '2026-12-24':          # 本番と同じ60点満点・部分点あり
+        if any(len(s) != 6 for q in d['問'] for s in q['小問']):
+            return err + ['小問に得点と配点がない（["(1)", 答え, 正解, 正誤, 得点, 配点]）']
+        if sum(s[5] for q in d['問'] for s in q['小問']) != 60:
+            err.append(f'配点の合計が60点でない（{sum(s[5] for q in d["問"] for s in q["小問"])}点）')
+        for q in d['問']:
+            for s in q['小問']:
+                if not (s[4] == s[5] if s[3] == '○' else 0 <= s[4] < s[5]):
+                    err.append(f'問{q["番"]}{s[0]}：得点がおかしい（○は満点、✗・△は0点以上で配点より小さく）')
+            if any(s[3] != '○' for s in q['小問']) and not q.get('部分点'):
+                err.append(f'問{q["番"]}：「部分点」（もらえた・もらえなかった理由）がない')
     for q in d['問']:
         n = f'問{q["番"]}'
         ng = [s for s in q['小問'] if s[3] != '○']
@@ -68,7 +81,7 @@ def check(d):
             for s in ng:
                 if any(x['へ'] in (s[0], s[0][:3]) for x in t['つながり']) and not any(y.get('へ') in (s[0], s[0][:3]) for y in Y):
                     err.append(f'{n}{s[0]}：前とつながる小問なのに、誘導が書いてない')
-        card = plain(' '.join(str(q.get(k, '')) for k in ('できた', '止まった', '入口', '誘導', '点検', '一行'))) + plain(front)
+        card = plain(' '.join(str(q.get(k, '')) for k in ('できた', '止まった', '入口', '誘導', '点検', '一行', '部分点'))) + plain(front)
         for s in ng:                       # 解き直す前に読むページに正解を書かない
             key = re.sub(r'(番目|通り|cm²|cm³|cm|円|本|個|人|分|秒|％|%|度|点|km|m|枚|日)$', '', plain(s[2]))
             if len(key) >= 2 and re.search(r'(?<![\d.])' + re.escape(key) + r'(?![\d.])', card):
@@ -122,14 +135,18 @@ def render(d):
     sub = [s for q in Q for s in q['小問']]
     ok = sum(s[3] == '○' for s in sub)
     wrote = sum('空らん' not in str(s[1]) for s in sub)
+    pts = all(len(s) == 6 for s in sub)     # 60点満点の点数があるか
+    got, part = (sum(s[4] for s in sub), sum(s[4] for s in sub if s[3] != '○')) if pts else (0, 0)
+    head = (f'<div class="n">{got}<small>／60点</small></div><div class="r">小問 {ok}／{len(sub)}・部分点 {part}点<br>正答率 <b>{round(ok / wrote * 100) if wrote else 0}%</b>　目標 90%</div>' if pts else
+            f'<div class="n">{ok}<small>／{len(sub)}</small></div><div class="r">正答率（○÷書いた数）<br><b>{round(ok / wrote * 100) if wrote else 0}%</b>　目標 90%</div>')
     lost = {k: sum(s[3] != '○' for q in Q if q.get('種類') == k for s in q['小問']) for k in '−＋'}
     ng = [q for q in Q if any(s[3] != '○' for s in q['小問'])]
     good = [q for q in Q if q not in ng]
     y, m, dd = d['日付'].split('-')
     seg = lambda c, n, s: f'<i class="{c}" style="flex:{n}">{s}</i>' if n else ''
     h = [f'<section class="p"><div class="date">{int(y)}年{int(m)}月{int(dd)}日</div>'
-         f'<div class="meta">{e(d["教材"])}　添削　番号 {e(d["番号"])}　かかった時間 {e(str(d.get("時間") or "記入なし"))}{"<br>これまで " + e(d["推移"]) if d.get("推移") else ""}</div>',
-         f'<div class="sc"><div class="n">{ok}<small>／{len(sub)}</small></div><div class="r">正答率（○÷書いた数）<br><b>{round(ok / wrote * 100) if wrote else 0}%</b>　目標 90%</div>'
+         f'<div class="meta">{e(d["教材"])}　添削　番号 {e(d["番号"])}　かかった時間 {e(str(d.get("時間") or "記入なし"))}{"　配点は仮のもの" if pts else ""}{"<br>これまで " + e(d["推移"]) if d.get("推移") else ""}</div>',
+         f'<div class="sc">{head}'
          f'<div class="bar">{seg("a", ok, f"取れた {ok}")}{seg("m", lost["−"], "取れたはず " + str(lost["−"]))}{seg("q", lost["＋"], "これから取る " + str(lost["＋"]))}</div></div>',
          '<div class="cap">赤＝考え方は合っていて、読み方や点検で取れる小問。まず赤をなくす。青＝考え方を身につけて、これから増やす小問。</div>' if ng else '',
          '<h2>よかったところ</h2><ul class="good">' + ''.join(f'<li>{tag(a)}{b}</li>' for a, b in d['よかった']) + '</ul>']
@@ -156,6 +173,8 @@ def render(d):
             r = [('', 'できていた', q['できた']), ('', '止まった所', q['止まった']), ('', '考え方の入口', q['入口'])]
             for v in q.get('誘導') or []:
                 r.append(('y', f'誘導に乗る<small>{v["型"]}：{KATA[v["型"]]}</small>', f'<b class="ar">{e(v["から"])} → {e(v["へ"])}</b>　{v["文"]}'))
+            if q.get('部分点'):
+                r.append(('', 'もらえた点', q['部分点']))
             r.append(('t', '指さし点検', q['点検']))
             if not q.get('順'):
                 r.append(('', '最初の1行', f'<b>{q["一行"]}</b>'))
@@ -166,11 +185,11 @@ def render(d):
         h.append('</section>')
 
     h.append('<section class="p a"><h2>正解と解き方<small>解き直したあとに見る。解く前は、この紙をふせておく</small></h2>'
-             '<table><tr><th>問</th><th>問題</th><th>小問</th><th>きみの答え</th><th>正解</th><th>判定</th><th>まちがいの原因</th></tr>')
+             '<table><tr><th>問</th><th>問題</th><th>小問</th><th>きみの答え</th><th>正解</th><th>判定</th>' + ('<th>点</th>' if pts else '') + '<th>まちがいの原因</th></tr>')
     for q in Q:
         for i, s in enumerate(q['小問']):
             n = len(q['小問'])
-            h.append('<tr>' + (f'<td rowspan="{n}">{q["番"]}</td><td rowspan="{n}">{e(q["名前"])}</td>' if not i else '') + f'<td>{e(s[0])}</td><td>{s[1]}</td><td><b>{s[2]}</b></td><td>{mk(s[3])}</td>'
+            h.append('<tr>' + (f'<td rowspan="{n}">{q["番"]}</td><td rowspan="{n}">{e(q["名前"])}</td>' if not i else '') + f'<td>{e(s[0])}</td><td>{s[1]}</td><td><b>{s[2]}</b></td><td>{mk(s[3])}</td>' + (f'<td style="white-space:nowrap">{s[4]}／{s[5]}</td>' if pts else '')
                      + (f'<td rowspan="{n}">{q.get("原因", "")}</td>' if not i else '') + '</tr>')
     h.append('</table>')
     for q in ng:
