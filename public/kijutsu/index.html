@@ -106,7 +106,7 @@ summary{cursor:pointer;padding:10px 0}
       <details><summary>日ごとの記録</summary><table class="days" id="days"></table></details>
       <details id="resetbox"><summary>記録をリセットする</summary><label class="cap" for="pass">パスワード（おうちの人用）</label>
         <div class="num"><input id="pass" class="pass" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="reset">リセット</button></div><p id="resetmsg" role="status"></p></details></div>
-    <p class="note">答え終わって6秒だまると判定します。わからないときは「パス」、聞きのがしたときは「もう一度」と言えます。前に✗だった問題から先に出します。別の日に2回続けて○になったら習得です（記録はこの端末だけ）。</p>
+    <p class="note">答え終わって11秒だまると判定します。わからないときは「パス」、聞きのがしたときは「もう一度」と言えます。前に✗だった問題から先に出します。別の日に2回続けて○になったら習得です（記録はこの端末だけ）。</p>
     <button class="quit" id="voicetest">読み上げの声をためす</button><span class="note" id="voicename" role="status"></span>
     <p class="note">マイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
   </section>
@@ -858,7 +858,7 @@ summary{cursor:pointer;padding:10px 0}
 <script>
 (function(){
 'use strict';
-var THINK=30, QUIET=6, NEXT_OK=4, NEXT_ALT=9, NEXT_NG=8;   // 秒：答え始めるまで／だまったら判定／次へ進むまで（○・解答例とちがう○・✗）
+var THINK=30, QUIET=11, NEXT_OK=4, NEXT_ALT=9, NEXT_NG=8;   // 秒：答え始めるまで／だまったら判定／次へ進むまで（○・解答例とちがう○・✗）
 var UNITS=[['chiri','地理編'],['rekishi','歴史編'],['komin','公民編']];
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var $=function(i){return document.getElementById(i)};
