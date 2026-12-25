@@ -1,7 +1,7 @@
 /* 判定の検算：答えの例ごとに、言えた要点の並びが思ったとおりか確かめる。
  *   node tools/kijutsu_check.js
  * 「紙○／紙△／紙✗」は、息子さんが紙に書いた答えと、その採点。 */
-const { Q, judge, isPass, pick, yomi } = require('./kijutsu_data.js');
+const { Q, judge, isPass, isAgain, isFiller, pick, mark, mastered, stat, yomi } = require('./kijutsu_data.js');
 const T = {
   'c1-1': [['生産量がとても多くなったので減反政策によって転作させた', '111'/*紙○*/], ['米が余ったから減反政策をした', '110'], ['米が足りなくなったから', '000']],
   'c1-2': [['土砂崩れを防ぐ働きがあるから', '1'], ['洪水が起きにくくなるから', '1'], ['とても数が少ないことに加え様々な機能があるから', '0'/*紙△*/], ['観光客が来るから', '0']],
@@ -322,11 +322,36 @@ eq('2つ答える問題：1つだけ', judge(Q.find(q => q.id === 'c4-1'), '守�
 eq('候補をまたぐ', judge(Q.find(q => q.id === 'c1-3'), ['炭素を入れて根を張る', '酸素を入れて音がする']).ok, true);
 for (const s of ['パス', 'わかりません。', '分からない', 'えーと、パス']) eq('パス ' + s, isPass(s), true);
 eq('答えの中の「わからない」', isPass('理由はわからないけど酸素'), false);
-for (let i = 0; i < 200; i++) {
-  const seen = {}; Q.forEach((q, k) => { if (k % 3 === 1) seen[q.id] = false; if (k % 3 === 2) seen[q.id] = true; });
-  const a = pick(Q.slice(0, 45), 20, seen); eq('出す数', a.length, 20); eq('重なりなし', new Set(a).size, 20);
-  eq('まだの問題が先', a.filter(q => !(q.id in seen)).length, 15); eq('つぎに✗の問題', a.filter(q => seen[q.id] === false).length, 5);
+/* 言い直し・打ち消し・話し言葉（2026-12-25 使用感のレビュー） */
+const X=[['c4-4','守護は荘園、あ、違った、国ごとに置かれて軍事や警察をして、地頭は荘園にいて年具を集めました',1],['c3-10','男のほうが税が軽い、あ、反対です、女のほうが税が軽いから',1],['c4-4','守護は国ごとに置かれて警察、地頭は荘園じゃなくて、えっと荘園で合ってて年貢を集めた',1],
+['c1-11','値段を見ながらちょっとずつ出します。それまでは凍らせてとっておく',1],['c4-3','もともと持っていた土地を取られないようにしてくれて手柄を立てたら新しい土地をくれる',1],['c6-11','物の値段は高くなるけど、働いてもらうお金は同じくらいだから',1],['c7-13','お父さんもお母さんも仕事に行く家が増えて、預けたい人数に空いている場所が追いつかない',1],['c1-2','昔から続く農村の美しさを後世に残すため',1],
+['c1-18','温泉には影響しないし、自然も壊さないから、問題はない',0],['c1-2','昔の景色を守るためではありません。わからないです',0],['c1-2','景観を壊すため',0],['c7-10','賛成は住民の意思を尊重できる。反対は、議会のことはよくわかりません',0],['c4-10','船の帆に使いました。肌触りがいいから',0],
+['c2-12','木を減らすため',0],['c5-2','キリシタンじゃないことを証明',1],['c7-7','憲法を守るのは国じゃなくて映画館',0],['c4-1','守りやすくて、あ、間違えた',0]];
+X.forEach(x=>{const j=judge(Q.find(q=>q.id==x[0]),x[1]);eq(`${x[0]}「${x[1]}」正解か`,j.ok,!!x[2])});
+['パスします','わかんない','わかんないです','知りません','えーと、ちょっとわかりません','うーん、わからないのでパスします','パス','わからない','ちょっとわかりません','もうパスで'].forEach(t=>eq('isPass '+t,isPass(t),true));
+['パスしません','','です','えーと','わからないけど酸素','知らない人に配る','もう','で'].forEach(t=>eq('isPass '+t,isPass(t),false));
+['もう一回言って','もう一度','問題をもう一度お願いします','えっと、もう一回','聞こえなかった'].forEach(t=>eq('isAgain '+t,isAgain(t),true));
+['もう一度作り直すため','もう一度'+'使う'].forEach(t=>eq('isAgain '+t,isAgain(t),false));
+['えーと','えーっと','うーん','えっと、なんだっけ','','あのー'].forEach(t=>eq('isFiller '+t,isFiller(t),true));['えーと土器'].forEach(t=>eq('isFiller '+t,isFiller(t),false));
+/* 習得：別の日に2回続けて○。同じ日の○は1回、✗なら最初から */
+{
+  const D = ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28'];
+  let r = mark(null, true, D[0]); eq('1回○', mastered(r), false); r = mark(r, true, D[0]); eq('同じ日に2回○', mastered(r), false);
+  r = mark(r, true, D[1]); eq('別の日に2回○', mastered(r), true); r = mark(r, false, D[2]); eq('習得のあと✗', mastered(r), false);
+  r = mark(r, true, D[2]); eq('✗と同じ日の○は数えない', r.s, 0); eq('✗のまま残る', r.l, false); eq('その日はもう先に出さない', pick(Q.slice(0, 2), 1, { [Q[0].id]: r }, D[2])[0], Q[1]); eq('つぎの日は先に出す', pick(Q.slice(0, 2), 1, { [Q[0].id]: r }, D[3])[0], Q[0]);
+  r = mark(r, true, D[3]); eq('✗のあと1回○', mastered(r), false); r = mark(r, true, '2026-12-29'); eq('✗のあと別の日に2回○', mastered(r), true); eq('✗の回数', r.w, 1); eq('解いた回数', r.n, 7);
+  r = mark(mark(null, true, D[0]), false, D[1]); eq('○✗', r.s, 0); r = mark(r, true, D[2]); eq('○✗○は習得でない', mastered(r), false);
 }
+/* 出す順：✗ → まちがえたことがある1回○ → まだ → 1回○ → 今日○ → 習得（古い順） */
+for (let i = 0; i < 200; i++) {
+  const L = Q.slice(0, 42), T0 = '2026-12-25', kind = q => L.indexOf(q) % 6, hist = {};
+  L.forEach((q, k) => { const c = k % 6; if (c !== 2) hist[q.id] = [{ s: 0, d: '', l: false, t: 'a', w: 1, n: 1 }, { s: 1, d: '2026-12-24', l: true, t: 'a', w: 1, n: 2 }, 0, { s: 1, d: '2026-12-24', l: true, t: 'a', w: 0, n: 1 }, { s: 1, d: T0, l: true, t: T0, w: 0, n: 1 }, { s: 2, d: 'b', l: true, t: '2026-11-' + (10 + k), w: 0, n: 2 }][c]; });
+  const a = pick(L, 20, hist, T0), cnt = c => a.filter(q => kind(q) === c).length;
+  eq('出す数', a.length, 20); eq('重なりなし', new Set(a).size, 20); eq('✗が全部入る', cnt(0), 7); eq('つぎにまちがえたことのある問題', cnt(1), 7); eq('つぎにまだの問題', cnt(2), 6);
+  const b = pick(L, 36, hist, T0).filter(q => kind(q) === 5).map(q => L.indexOf(q)); eq('習得した問題は古い順', b.length === 1 && b[0] === 5, true);
+  const st = stat(L, hist); eq('習得率', st.rate, 16); eq('内わけの合計', st.done + st.half + st.bad + st.yet, 42);
+}
+eq('範囲より多い数', pick(Q.filter(q => q.unit === 'komin'), 20, {}, 'x').length, 12);
 if (/[「」]/.test(yomi(Q[2].q))) { bad++; console.log('✗ 読みに記号が残る'); }
 console.log(bad ? `判定の検算：${bad}件ちがう` : `判定の検算：${Q.length}問・${n}件すべて一致`);
 process.exit(bad ? 1 : 0);

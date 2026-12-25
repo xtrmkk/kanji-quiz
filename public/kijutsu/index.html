@@ -26,12 +26,25 @@ h1{color:#fff;font-size:28px;line-height:1.35;margin:18px 0 8px;text-align:cente
 .lead{color:#dfe4ff;font-size:15px;text-align:center;margin-bottom:8px}
 .seg{display:flex;gap:8px;margin:6px 0 14px}
 .seg:last-child{margin-bottom:2px}
-.seg[hidden]{display:none}.seg.many{flex-wrap:wrap}.seg.many button{flex:1 0 30%}.seg small{display:block;font-size:11.5px;font-weight:400}
+.seg[hidden]{display:none}.seg.many{flex-wrap:wrap}.seg.many button{flex:1 0 30%}.seg small{display:block;white-space:pre-line;font-size:11.5px;font-weight:400}
 .seg button{flex:1;min-height:46px;padding:8px 4px;background:#eceffa;box-shadow:none;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--navy2);color:#fff}
 .units{display:grid;gap:12px;margin-top:16px}
 .units button{font-size:21px;padding:16px 20px;min-height:76px}
 .units small{display:block;font-size:13px;font-weight:400}
+.num{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+.num button{min-height:46px;width:56px;padding:0;background:#eceffa;box-shadow:none;font-size:22px}
+.num input{font:inherit;font-size:20px;font-weight:700;width:84px;min-height:46px;text-align:center;border:2px solid #c5cce6;border-radius:12px;color:var(--ink);background:#fff;-moz-appearance:textfield}
+.num input::-webkit-inner-spin-button{-webkit-appearance:none}
+.num input:focus-visible{outline:3px solid #7fd4ff}
+.rate{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rate b{font-size:34px;line-height:1.2;color:var(--navy2)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#e3e6f0;margin:6px 0 8px}
+.bar i{display:block}.b-done{background:var(--green)}.b-half{background:#8fd3b1}.b-bad{background:var(--red)}.b-yet{background:#cdd3e4}
+.legend{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px}
+.legend span::before{content:'';display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;background:var(--c)}
+.card details{color:var(--ink);margin-top:6px}.card summary{padding:8px 0;color:var(--sub);font-weight:700}
+.days{width:100%;border-collapse:collapse;font-size:14px}.days th{font-size:12px;color:var(--sub);text-align:left}.days td,.days th{white-space:nowrap;padding:5px 4px;border-bottom:1px solid #e6e9f3}
 .note{color:#cfd6ff;font-size:13px;margin-top:16px}
 /* 出題の画面 */
 #play,#end{display:flex;flex-direction:column;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px)}
@@ -44,6 +57,8 @@ h1{color:#fff;font-size:28px;line-height:1.35;margin:18px 0 8px;text-align:cente
 .q{position:relative;background:#fff;border:4px solid var(--gold);border-radius:20px;padding:24px 18px 16px;font-size:19px;font-weight:600;line-height:1.75}
 .q::before{content:'Q';position:absolute;top:-6px;left:16px;background:var(--gold);color:#2b1d00;font-weight:800;font-size:17px;line-height:1;padding:7px 11px 6px;border-radius:0 0 10px 10px}
 .q small{display:block;text-align:right;font-size:13px;color:var(--sub);font-weight:700;margin-top:4px}
+.done .q{padding:20px 16px 10px;font-size:15px;line-height:1.55}.done .stage{margin-top:12px}.done .card{margin-top:10px;padding:12px 16px}
+.dots.many{gap:2px}
 .stage{display:flex;align-items:center;gap:14px;margin-top:16px;color:#fff}
 .ring{--p:1;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*360deg),rgba(255,255,255,.2) 0)}
 .ring span{width:60px;height:60px;border-radius:50%;background:var(--navy2);display:grid;place-items:center;font-size:27px;font-weight:800;line-height:1}
@@ -70,6 +85,7 @@ summary{cursor:pointer;padding:10px 0}
 .total{text-align:center;color:#fff}
 .total b{display:block;font-size:52px;line-height:1.2;color:var(--gold)}
 #list li{list-style:none;display:flex;gap:10px;font-size:15px;line-height:1.55;padding:10px 0;border-bottom:1px solid #e6e9f3}
+#list details{margin-top:2px;color:var(--ink)}#list summary{padding:4px 0;color:var(--sub)}#list em{font-style:normal;font-size:12px;font-weight:700;color:var(--green)}
 #list li:last-child,#pts li:last-child{border-bottom:0}
 </style>
 </head>
@@ -82,10 +98,12 @@ summary{cursor:pointer;padding:10px 0}
     <div class="card">
       <span class="cap" id="capu">どの編？</span><div class="seg" id="unit" role="group" aria-labelledby="capu"></div>
       <span class="cap" id="capr">出す範囲</span><div class="seg many" id="range" role="group" aria-labelledby="capr"></div>
-      <span class="cap" id="capn">問題の数</span><div class="seg" id="count" role="group" aria-labelledby="capn"></div>
+      <label class="cap" for="count">1回の問題数（20問から）</label><div class="num"><button id="less" aria-label="5問へらす">−</button><input id="count" type="number" inputmode="numeric" min="20" step="1"><span>問</span><button id="more" aria-label="5問ふやす">＋</button></div>
     </div>
     <div class="units" id="units"></div>
-    <p class="note">答え終わって4秒だまると判定します。わからないときは「パス」と言えます。まだ出ていない問題、前に✗だった問題の順に選びます（記録はこの端末だけ）。</p>
+    <div class="card"><div class="rate"><span class="cap" id="ratecap"></span><b id="rate"></b></div><div class="bar" id="bar" aria-hidden="true"></div><div class="legend" id="legend"></div>
+      <details><summary>日ごとの記録</summary><table class="days" id="days"></table></details></div>
+    <p class="note">答え終わって6秒だまると判定します。わからないときは「パス」、聞きのがしたときは「もう一度」と言えます。前に✗だった問題から先に出します。別の日に2回続けて○になったら習得です（記録はこの端末だけ）。</p>
     <p class="note">マイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
   </section>
 
@@ -107,7 +125,7 @@ summary{cursor:pointer;padding:10px 0}
 
   <section id="end" hidden>
     <h1>けっか発表</h1>
-    <div class="total"><b id="total"></b><span id="cheer"></span></div>
+    <div class="total"><b id="total"></b><span id="cheer"></span><div id="grow"></div></div>
     <div class="card"><ul id="list"></ul></div>
     <div class="dock" id="endbtns"></div>
   </section>
@@ -182,7 +200,7 @@ summary{cursor:pointer;padding:10px 0}
   add(1, 11, 'ふつう、農産物や水産物がたくさんとれると、価格は下がります。ところがマグロの価格は、とれる量が変わっても、急には上がったり下がったりしにくくなっています。その理由を説明してください。',
     'まぐろを冷凍して保存し、市場に売り出す時期と量を調節しているから。', [
       P('冷凍して保存していること', /冷凍|れいとう|凍ら|こおら/, null, /冷凍(を)?(せず|しな|でき(な|ず))/),
-      P('売り出す時期や量を調節していること', /(時期|量|出荷|市場|タイミング|売る|売り).{0,14}(調節|調整|コントロール|決め|変え|分け|ずら|えら|選)|少しずつ(売|出)|計画的/, /(とれる|とる|取る|取れる|獲る|獲れる|漁獲)量?を?.{0,3}(決|調|制限)/g, /(調整|調節)(を)?(し(な|てな|ていな)|せず|でき(な|ず))/)]);
+      P('売り出す時期や量を調節していること', /(時期|量|出荷|市場|タイミング|売る|売り).{0,14}(調節|調整|コントロール|決め|変え|分け|ずら|えら|選)|(少し|ちょっと|すこし)ずつ(売|出)|計画的/, /(とれる|とる|取る|取れる|獲る|獲れる|漁獲)量?を?.{0,3}(決|調|制限)/g, /(調整|調節)(を)?(し(な|てな|ていな)|せず|でき(な|ず))/)]);
   add(1, 12, '1970年代に、遠洋漁業の漁獲高が大きく減りました。その理由を説明してください。',
     '200カイリの漁業専管水域が設けられ、漁場がせまくなったから。または、オイルショックで石油の値段が上がり、燃料を多く使う遠洋漁業では採算がとれなくなったから。', [
       P('200カイリ水域で漁場がせまくなったこと、または、オイルショックで燃料が値上がりしたこと', /(漁場|(とれる|取れる|とる|取る|獲れる)(範囲|場所|所|海)).{0,8}(減|小さ|少な|せま|狭)|200(カイリ|海里|かいり|回り)|二百(カイリ|海里)|経済水域|専管水域|漁業水域|(漁場|とれる場所|とる場所).{0,6}(せま|狭)|オイルショック|石油危機|(石油|燃料|原油|エネルギー).{0,10}(高|上が|値上)/)]);
@@ -211,7 +229,7 @@ summary{cursor:pointer;padding:10px 0}
       P('そのかわりに、液化天然ガスを使う火力発電が増えたこと', /火力|(天然ガス|ガス|LNG).{0,14}(発電|電気)|(代わり|かわり|変わり|替わり)|補/, null, /(火力|ガス)(発電)?(の量)?[をが]?.{0,4}(減ら|減っ|減る|少なく)/)]);
   add(1, 18, '地熱発電の問題点を説明してください。',
     '国立公園の自然環境を破壊してしまうおそれがある。', [
-      P('国立公園などの自然環境を破壊してしまうおそれがあること', /(費用|お金|コスト|時間|年月).{0,8}(かか|高)|国立公園|自然|環境|景観|けいかん|景色|森林|温泉/, /(自然|環境)(に|へ)(は)?(やさし|優し|良|よ|いい)|(自然|環境)を?(壊さ|破壊し|こわさ)な/g)]);
+      P('国立公園などの自然環境を破壊してしまうおそれがあること', /(費用|お金|コスト|時間|年月).{0,8}(かか|高)|国立公園|自然|環境|景観|けいかん|景色|森林|温泉/, /(自然|環境)(に|へ)(は)?(やさし|優し|良|よ|いい)|(自然|環境)[をもは]?(壊さ|破壊し|こわさ)な|温泉.{0,6}影響(は|も)?(しな|な)/g)]);
   add(1, 19, '世界の国や地域どうしの貿易では、関税をなくしていく動きが見られます。そのメリットは何ですか。',
     '自国の製品の輸出がしやすくなる。', [
       P('自分の国の製品を輸出しやすくなること', /輸出.{0,14}(しやす|やす[くい]|増|ふえ|でき|有利|さかん|盛ん|伸|のび)|(輸入|外国|他国|海外|相手国).{0,16}(安[くい]|やすく)|(安く|安い).{0,10}(輸入|買|手に入|製品)|貿易.{0,8}(しやす|さかん|盛ん|活発)|(外国|海外)で?.{0,6}売(れ|りやす)/, /輸出(が|を)?(し|でき)(にくく|なく)/g)]);
@@ -373,7 +391,7 @@ summary{cursor:pointer;padding:10px 0}
       P('土地を仲立ちにした、御恩と奉公の関係であること', /御恩|ご恩|五音|恩|奉公|土地|領地/)]);
   add(4, 3, '鎌倉幕府では、将軍と武士が「御恩」と「奉公」の関係で結びついていました。「御恩」とは、どのようなことですか。',
     '将軍が、御家人の領地の支配を認めて守り、手がらに応じて新しい領地や地頭などの役職を与えること。', [
-      P('将軍が、御家人の領地を認めて守ること', /(領地|土地|所領|領土).{0,12}(認め|みとめ|守|保障|保証|保護|安[堵ど]|あんど|支配)/),
+      P('将軍が、御家人の領地を認めて守ること', /(土地|領地).{0,14}(取られな|とられな|奪われな|失わな|なくさな)|(領地|土地|所領|領土).{0,12}(認め|みとめ|守|保障|保証|保護|安[堵ど]|あんど|支配)/),
       P('手がらに応じて、新しい領地や役職を与えること', /(領地|土地|所領|領土|地頭|役職|恩賞|ほうび|褒美|温床|守護).{0,12}(与え|あたえ|もら|くれ|あげ|くだ|任命|任じ|授け)|(手がら|手柄|活躍|功績|働き).{0,14}(与え|もら|ほうび|褒美|恩賞|あげ|土地|領地)/)]);
   add(4, 4, '守護と地頭は、それぞれ、どこに置かれ、どのような仕事をしましたか。',
     '守護は国ごとに置かれ、軍事や警察の仕事をした。地頭は荘園などに置かれ、年貢の徴収などの仕事をした。', [
@@ -404,7 +422,7 @@ summary{cursor:pointer;padding:10px 0}
   add(4, 10, '室町時代には、日本でも綿花がつくられるようになりました。木綿は何に使われましたか。例を一つあげ、それが木綿のどのような性質によるものか説明してください。',
     '衣服に使った。じょうぶではだざわりがよく、汗をよく吸い取るから。ほかに、船の帆（じょうぶで、よく風をとらえる）、漁のあみ（じょうぶ）など。', [
       P('衣服や船の帆、漁のあみなどに使われたこと', /衣服|服|着物|衣類|着る|帆|船|網|あみ|火縄|布団|ふとん/),
-      P('じょうぶ、はだざわりがよい、汗を吸う、風をとらえる、などの性質', /丈夫|じょうぶ|強い|切れにく|破れにく|(肌|はだ)(ざわ|触)|汗|吸|風を|暖か|あたたか|温か|やわらか|柔らか/, null, /(丈夫|強く|じょうぶ)(では|じゃ)?な[いく]/)]);
+      P('じょうぶ、はだざわりがよい、汗を吸う、風をとらえる、などの性質', /丈夫|じょうぶ|強い|切れにく|破れにく|(肌|はだ)(ざわ|触)|汗|吸|風を|暖か|あたたか|温か|やわらか|柔らか/, null, /^(?!.*(服|着|衣)).*(帆|船|網|あみ).*(肌|はだ|汗|暖|あたた|温)|(丈夫|強く|じょうぶ)(では|じゃ)?な[いく]/)]);
   add(4, 11, '戦国時代の大名は、家臣の武士たちを城下に住まわせました。それはなぜですか。',
     '戦いにすぐに動員することができるから。または、命令を伝えやすく、裏切りをふせぐことができるから。', [
       P('戦いにすぐ動員できること、または、命令を伝えやすく裏切りを防げること', /(戦|いくさ).{0,12}(すぐ|素早く|早く).{0,10}(呼べ|呼び|来)|(すぐ|早く|速く|いつでも|素早|急).{0,14}(戦|たたか|動員|集|出|かけつけ|攻)|(戦|たたか)い.{0,10}(すぐ|早く|集め|動員)|裏切|うらぎ|反乱|謀反|命令|見張|みは|監視|兵農分離/)]);
@@ -492,7 +510,7 @@ summary{cursor:pointer;padding:10px 0}
   add(6, 11, '第一次世界大戦のとき、日本は好景気でした。それなのに、生活にますます困る人もいました。その理由を説明してください。',
     '好景気で物価が上がったのに、労働者の賃金がそれに追いつかなかったため。', [
       P('物価が上がったこと', /(物価|値段|価格|物の値|米).{0,12}(上|高|あが|たか|急騰)|インフレ|値上がり/, null, /物価が?(下が|安く)/),
-      P('労働者の賃金が、それに追いつかなかったこと', /(賃金|給料|給与|収入|所得|お金).{0,18}(追いつ[かけ]|おいつ[かけ]|上がら|あがら|変わら|増え|ふえ|低|安|少な|そのまま|足り)/, null, /追いついた(から|ので|ため)|追いついて(い)?(た|る)|(賃金|給料)が(大きく|とても)?(上がった|増えた)/)]);
+      P('労働者の賃金が、それに追いつかなかったこと', /(賃金|給料|収入|もらうお金|もらえるお金).{0,14}(同じ|変化)|(賃金|給料|給与|収入|所得|お金).{0,18}(追いつ[かけ]|おいつ[かけ]|上がら|あがら|変わら|増え|ふえ|低|安|少な|そのまま|足り)/, null, /追いついた(から|ので|ため)|追いついて(い)?(た|る)|(賃金|給料)が(大きく|とても)?(上がった|増えた)/)]);
   add(6, 12, '第一次世界大戦のとき、日本では、船の建設が急に増えました。このことと関連させて、当時の日本の経済のようすを説明してください。',
     'ヨーロッパの国々が戦争で生産できず、不足したものを輸出するために、造船業や輸送業が活発になり、好景気となった。', [
       P('戦争中のヨーロッパなどへ、輸出が増えたこと', /船.{0,10}(不足|足り)|輸出|ヨーロッパ.{0,22}(生産|作れ|つくれ|不足|足り|でき|売)|(品物|物|製品|武器|兵器|商品).{0,12}(売|運)/),
@@ -549,7 +567,7 @@ summary{cursor:pointer;padding:10px 0}
   add(7, 4, '国民の「知る権利」は、どうして大切なのですか。国民主権と関連づけて説明してください。',
     '国民が主権者として正しい判断をするためには、正しい情報が国民に伝わっていなければならないから。', [
       P('国民が、主権者として正しい判断をすること', /判断|主権者|(政治|国).{0,10}(決め|参加|考え)|選挙|投票/),
-      P('そのために、正しい情報が伝わっている必要があること', /(正確|正し|本当).{0,8}(こと|内容|の).{0,8}(知|わか|分か)|情報|(政治|政府|国の).{0,14}(知ら|知れ|知って|わから|分から|伝わ)/)]);
+      P('正しい情報が、国民に伝わっている必要があること', /(正確|正し|本当).{0,8}(こと|内容|の).{0,8}(知|わか|分か)|情報|(政治|政府|国の).{0,14}(知ら|知れ|知って|わから|分から|伝わ)/)]);
   add(7, 5, 'あるコーヒー店では、手話のできる店員をやとい、店内の照明を明るくし、注文の番号が出る掲示板を置いています。これらは、どのようなお客さんのための工夫ですか。',
     '耳の不自由な人のため。', [
       P('耳の不自由な人のためであること', /(耳|音|声).{0,10}(不自由|障|聞こえ(な|に|づ|ず)|きこえ(な|に)|にく|悪|遠|とお)|聴覚|難聴|ろう者|聞こえ(な|に|づ)/, null, /(よく)?聞こえる人|目の?(見え|不自由)/)]);
@@ -578,7 +596,7 @@ summary{cursor:pointer;padding:10px 0}
       P('国会は国民が選挙で選んだ代表者の集まりで、国民の意思を反映できること', /選挙|選んだ|選ばれ|えらんだ|えらばれ|代表|(国民|みんな).{0,8}(意思|意志|意見|声)|民意/, null, /天皇が(選|決)/)]);
   add(7, 13, '少子化が進んでいるのに、保育所に入れない子どもが多くいるのは、なぜですか。',
     '子育てを支援する体制が整っておらず、保育所の数が不足していたり、費用が高かったりするため。', [
-      P('保育所の不足など、子育てを支援する体制が整っていないこと', /保育(所|園)(の数)?[がはも]?.{0,4}(不足|足り|少な)|(保育士|先生|職員|施設|定員|預ける(場所|所)).{0,12}(不足|足り|少な|いな|な[いく])|費用|お金|(料金|保育料).{0,4}高|共働き|ともばたらき|働く(女性|母|お母|親)|(体制|支援|制度).{0,12}(な[いく]|ず|不十分|足り)|都市.{0,10}(集中|集ま)/)]);
+      P('保育所の不足など、子育てを支援する体制が整っていないこと', /(預け|あずけ|入り)たい.{0,14}(多|増|追いつか|足り|ふえ)|(父|母|親|夫婦|両親|両方).{0,16}(仕事|働)|保育(所|園)(の数)?[がはも]?.{0,4}(不足|足り|少な)|(保育士|先生|職員|施設|定員|預ける(場所|所)).{0,12}(不足|足り|少な|いな|な[いく])|費用|お金|(料金|保育料).{0,4}高|共働き|ともばたらき|働く(女性|母|お母|親)|(体制|支援|制度).{0,12}(な[いく]|ず|不十分|足り)|都市.{0,10}(集中|集ま)/)]);
   add(7, 14, 'シルバー人材センターは、働く意欲のある高齢者に、仕事を提供する団体です。高齢者に仕事を提供することで、どのような効果が期待できますか。',
     '社会保障に必要な負担を軽くできる。また、高齢者も、働くことで生きがいを感じ、健康的な生活を送ることができる。', [
       P('社会保障に必要な負担を、軽くできること', /(経験|技術|知識).{0,12}(生か|活か|いか|役立|伝え|使)|経済.{0,8}(活発|良|よく)|医療.{0,12}(減ら|減|軽|抑え)|社会保障|負担|医療費|年金|介護|税|労働力|人手|働き手/, null, /負担が(増|重く)/),
@@ -591,7 +609,7 @@ summary{cursor:pointer;padding:10px 0}
   /* ===== 解答例には無いが、事実として正しい答え（1つ言えれば正解。2026-12-25 ユーザーの指示） ===== */
   function alt(ch, no, ps) { var q = Q.filter(function (x) { return x.ch === ch && x.no === no; })[0]; q.alt = (q.alt || []).concat(ps); }
   alt(1, 2, [
-    P('美しい景色や伝統を守ること', /景色|景観|風景|伝統|文化|観光|昔ながら/),
+    P('美しい景色や伝統を守ること', /景色|景観|風景|美しさ|伝統|文化|観光|昔ながら/),
     P('生き物のすみかになっていること', /(生き物|生物|動物|カエル|昆虫|虫|魚).{0,14}(すみか|住|すむ|守|いる|多様|くら)|生態系/),
     P('雨水をたくわえること', /水.{0,10}(たくわえ|蓄え|ためる|貯め)|洪水.{0,8}(防|ふせ)/)]);
   alt(1, 3, [
@@ -754,26 +772,79 @@ summary{cursor:pointer;padding:10px 0}
     if (p.ng) s = s.replace(p.ng, '×');
     return p.all.every(function (r) { return r.test(s); });
   }
-  /* texts：音声認識の候補。どれか1つの候補で言えていれば、その要点は○ */
-  function judge(q, texts) {
-    if (!Array.isArray(texts)) texts = [texts];
+  /* 言い直し：「荘園、あ、違った、国ごと」のように言い直したら、直す前の部分を1文字ずつ長さを変えて消した文を候補にする */
+  var FIX = /(あっ?|いや|じゃない|えっと|えーと)*(違った|ちがった|違います|ちがいます|違う違う|間違えました|間違えた|まちがえた|まちがえました|訂正します|訂正|反対です|反対でした|逆です|逆でした|言い直します|言いなおします)|(あっ?|いや)(違う|ちがう|違くて|ちがくて)|じゃなくて|ではなくて/;
+  function fixes(t, deep) {
+    var s = norm(t), m = FIX.exec(s), o = [], soft;
+    if (!m || deep > 1) return [t];
+    var a = s.slice(0, m.index), b = s.slice(m.index + m[0].length);
+    soft = /なくて$/.test(m[0]);                       // 「AじゃなくてB」は言い直しとは限らないので、もとの文も候補に残す
+    if (!b) return [t];                                // 言い直した中身が無い
+    for (var k = Math.min(2, a.length); k <= Math.min(40, a.length); k++) o = o.concat(fixes(a.slice(0, a.length - k) + b, (deep || 0) + 1));
+    return soft ? [t].concat(o) : o.length ? o : [b];
+  }
+  /* 別の答え（alt）は1つの言葉で正解になるので、打ち消しや「わからない」が入っていたら使わない */
+  var ALTNG = /(ため|から|わけ|の)?では(ない|ありません)|(壊す|こわす|なくす|減らす|へらす|やめる)(ため|から)|影響(は|も)?(しな|な[いく])|問題(は|も)?な[いく]|(わかり|分かり)ません|(よく|全然|ぜんぜん)(わから|分から)な/;
+  function one(q, texts) {
     var got = q.points.map(function (p) { return texts.some(function (t) { return hit(p, t); }); });
-    var n = got.filter(Boolean).length, a = (q.alt || []).filter(function (p) { return texts.some(function (t) { return hit(p, t); }); })[0];
+    var n = got.filter(Boolean).length;
+    var a = (q.alt || []).filter(function (p) { return texts.some(function (t) { return !ALTNG.test(norm(t)) && hit(p, t); }); })[0];
     if (n < q.need && a) n = q.need; else a = null;   // 解答例とはちがうが、事実として正しい答え
     return { got: got, ok: n >= q.need, n: Math.min(n, q.need), alt: a,
       miss: q.points.filter(function (p, i) { return !got[i]; }) };
   }
-  function isPass(s) { return /^(えっと|えーと|えと|うん|うーん)?(パス|ぱす|わかりません|わからない|分かりません|分からない|ギブアップ)(です)?$/.test(norm(s)); }
-  /* 出す順：まだ出していない問題 → 前に✗だった問題 → 前に○だった問題（それぞれの中はランダム） */
-  function pick(list, n, seen, rnd) {
+  /* texts：音声認識の候補。どれか1つの候補で言えていれば、その要点は○ */
+  function judge(q, texts) {
+    if (!Array.isArray(texts)) texts = [texts];
+    texts = texts.map(function (t) { return norm(t).replace(/.{0,10}は(よく)?(わかりません|分かりません)$/, ''); });
+    if (!texts.some(function (t) { return FIX.test(t); })) return one(q, texts);
+    var best = null;
+    texts.forEach(function (t) { fixes(t).forEach(function (v) { var r = one(q, [v]); if (!best || r.n > best.n) best = r; }); });
+    return best;
+  }
+  var FILL = '(えっとー?|えーっ?とー?|えとー?|ええっ?とー?|えー+|うーん+|うん|んー+|あのー?|そのー?|あー+|まあ|なんだっけ|なんだろうー?|何だっけ|何だろう|ちょっと待って|待って|ちょっと)';
+  /* 「えーと」のようなつなぎ言葉だけで、まだ答え始めていない */
+  function isFiller(s) { return new RegExp('^' + FILL + '*$').test(norm(s)); }
+  function isPass(s) {
+    s = norm(s).replace(new RegExp('^' + FILL + '+'), '');
+    return /^(もう)?((全然|ぜんぜん|よく|ちょっと|これは?)*(わかりません|わからない|分かりません|分からない|わかんない|分かんない|わからん|知りません|知らない|しらない)(ので|から)?)?(パス|ぱす)?(します|する|で|でお願いします|お願いします)?(です|ですね|な|や|よ)?$/.test(s) && /(パス|ぱす|わか|分か|知ら|知り|しら)/.test(s) || /^(ギブアップ|降参|こうさん)(です|します)?$/.test(s);
+  }
+  /* 「もう一度言って」：問題を聞き直したい */
+  function isAgain(s) {
+    s = norm(s).replace(new RegExp('^' + FILL + '+'), '');
+    return /^((問題を?)?(もう(一回|1回|いっかい|一度|1度|いちど))(問題を?)?(お願い(します)?|言って(ください)?|読んで(ください)?|聞かせて(ください)?|聞きたい(です)?)?|(問題が?)?(聞こえなかった|聞こえません(でした)?|聞き取れなかった|聞き逃した)(です)?)$/.test(s);
+  }
+  /* 記録：id → { s: 別の日に続けて○だった回数（2で習得）, d: 最後に○だった日, l: 最後の結果, t: 最後に解いた日, w: ✗の回数, n: 解いた回数, x: 最後に✗だった日, c: ✗のあと同じ日に言えた日 }
+     ✗だった日のうちの○は、答えを聞いたあとなので数えない（l は✗のまま、つぎの日にまた出る） */
+  var GOAL = 2;
+  function mark(r, ok, day) {
+    r = r || { s: 0, d: '', w: 0, n: 0, x: '', c: '' };
+    var o = { s: r.s, d: r.d, l: ok, t: day, w: r.w + (ok ? 0 : 1), n: r.n + 1, x: ok ? r.x || '' : day, c: '' };
+    if (!ok) { o.s = 0; o.d = ''; }
+    else if (r.x === day) { o.l = false; o.c = day; }
+    else if (r.d !== day) { o.s = Math.min(GOAL, r.s + 1); o.d = day; }   // 同じ日に何回○でも1回と数える
+    return o;
+  }
+  function mastered(r) { return !!r && r.s >= GOAL; }
+  function stat(list, hist) {
+    var o = { all: list.length, done: 0, half: 0, bad: 0, yet: 0 };
+    list.forEach(function (q) { var r = hist[q.id]; o[!r ? 'yet' : mastered(r) ? 'done' : r.l ? 'half' : 'bad']++; });
+    o.rate = o.all ? Math.floor(o.done / o.all * 100) : 0;
+    return o;
+  }
+  /* 選ぶ順（それぞれの中はランダム）：前に✗ → 前にまちがえて、いまは1回○（別の日） → まだ → 1回○（別の日） → 今日○だった問題 → 習得した問題（前に解いた日の古い順） */
+  function pick(list, n, hist, day, rnd) {
     rnd = rnd || Math.random;
-    var key = list.map(function (q) { var s = seen[q.id]; return { q: q, k: (s === undefined ? 0 : s ? 2 : 1) + rnd() * 0.99 }; });
-    key.sort(function (a, b) { return a.k - b.k; });
+    var key = list.map(function (q) {
+      var r = hist[q.id], k = !r ? 2 : !r.l ? (r.c === day ? 4 : 0) : mastered(r) ? 5 : r.d === day ? 4 : r.w ? 1 : 3;
+      return { q: q, k: k, t: k === 5 ? r.t : '', r: rnd() };
+    });
+    key.sort(function (a, b) { return a.k - b.k || (a.t < b.t ? -1 : a.t > b.t ? 1 : 0) || a.r - b.r; });
     key = key.slice(0, n || key.length).map(function (x) { return x.q; });
     for (var i = key.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = key[i]; key[i] = key[j]; key[j] = t; }
     return key;
   }
-  var api = { Q: Q, CH: CH, norm: norm, judge: judge, isPass: isPass, yomi: yomi, pick: pick };
+  var api = { Q: Q, CH: CH, norm: norm, judge: judge, isPass: isPass, isFiller: isFiller, isAgain: isAgain, yomi: yomi, pick: pick, mark: mark, mastered: mastered, stat: stat };
   if (typeof module !== 'undefined') module.exports = api; else root.KJ = api;
 })(this);
 
@@ -781,23 +852,34 @@ summary{cursor:pointer;padding:10px 0}
 <script>
 (function(){
 'use strict';
-var THINK=30, QUIET=4, NEXT_OK=2.5, NEXT_NG=5;   // 秒：答え始めるまで／だまったら判定／次へ進むまで
+var THINK=30, QUIET=6, NEXT_OK=4, NEXT_ALT=9, NEXT_NG=8;   // 秒：答え始めるまで／だまったら判定／次へ進むまで（○・解答例とちがう○・✗）
 var UNITS=[['chiri','地理編'],['rekishi','歴史編'],['komin','公民編']];
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var $=function(i){return document.getElementById(i)};
 var list=[],idx=0,log=[],unit='',cur=null,phase='home';
 var run=0;            // 場面が変わるたびに増やす。古い音声や時計の知らせを無視するため
 var rec=null,ticker=null,ac=null,micReady=false,silent=false;
-var kept=[],live=[],t0=0,lastVoice=0,fails=0,again=false;
+var kept=[],live=[],t0=0,lastVoice=0,fails=0,again=false,asked=false,held=false,nextFn=null,prev=null,before=0;
 
 function show(id){['home','play','end'].forEach(function(s){$(s).hidden=s!==id});window.scrollTo(0,0)}
 function setState(t,c,icon,sub){$('state').textContent=t;$('stage').className='stage '+(c||'');$('icon').textContent=icon||'…';$('sub').textContent=sub||''}
 function ring(p){$('ring').style.setProperty('--p',Math.max(0,Math.min(1,p)))}
-function dots(){var d=$('dots');d.innerHTML='';list.forEach(function(q,i){var e=document.createElement('i');e.className=log[i]?(log[i].ok?'o':'x'):i===idx?'now':'';d.appendChild(e)})}
-/* 出した問題の記録（この端末だけ）：id → 最後に○だったか */
+function dots(){var d=$('dots');d.innerHTML='';d.className='dots'+(list.length>25?' many':'');list.forEach(function(q,i){var e=document.createElement('i');e.className=log[i]?(log[i].ok?'o':'x'):i===idx?'now':'';d.appendChild(e)})}
+/* 記録（この端末だけ）：hist＝問題ごと（形は kijutsu_data.js の mark）、days＝日ごと { n: 解いた数, ok: ○の数, m: その日の習得数（編ごと） } */
 function load(k,d){try{return JSON.parse(localStorage.getItem('kijutsu.'+k))||d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem('kijutsu.'+k,JSON.stringify(v))}catch(e){}}
-var opt=load('opt',{});if(!UNITS.some(function(u){return u[0]===opt.u}))opt.u='chiri';if(chaps(opt.u).indexOf(opt.ch)<0)opt.ch=0;if([5,10,0].indexOf(opt.n)<0)opt.n=5;
+var opt=load('opt',{});if(!UNITS.some(function(u){return u[0]===opt.u}))opt.u='chiri';if(chaps(opt.u).indexOf(opt.ch)<0)opt.ch=0;opt.n=count(opt.n);
+var hist=load('hist',null);
+if(!hist){hist={};var old=load('seen',{});Object.keys(old).forEach(function(k){hist[k]=KJ.mark(null,old[k],today())});save('hist',hist)}   // 前の形の記録（最後に○だったか）を引きつぐ
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function count(v){v=Math.floor(Number(v));return v>=20?Math.min(v,999):20}
+function record(ok,fix){                              // fix：聞きまちがいを文字で直したとき。直す前の記録にもどしてから付け直す
+  var day=today(),days=load('days',{}),d=days[day]||{n:0,ok:0};
+  if(fix){d.ok-=log[idx].ok?1:0}else{prev=hist[cur.id]||null;d.n++}
+  hist[cur.id]=KJ.mark(prev,ok,day);d.ok+=ok?1:0;
+  d.m={};UNITS.forEach(function(u){d.m[u[0]]=KJ.stat(KJ.Q.filter(function(q){return q.unit===u[0]}),hist).done});
+  days[day]=d;save('hist',hist);save('days',days);
+}
 function chaps(u){return KJ.Q.reduce(function(a,q){if(q.unit===u&&a.indexOf(q.ch)<0)a.push(q.ch);return a},[])}
 function needs(q){return q.need<q.points.length?'要点を'+q.need+'つ':'要点は'+q.points.length+'つ'}
 function pool(u){return KJ.Q.filter(function(q){return q.unit===u&&(!opt.ch||q.ch===opt.ch)})}
@@ -858,8 +940,9 @@ function startRec(){
     fails=0;
     var o=['','',''];
     for(var i=0;i<e.results.length;i++)for(var k=0;k<3;k++){var a=e.results[i][k]||e.results[i][0];o[k]+=a.transcript}
-    if(o.join()!==live.join())lastVoice=Date.now();
-    live=o;var t=texts();$('heard').textContent=t[0];$('typed').value=t[0];
+    var moved=o.join()!==live.join();live=o;var t=texts();
+    if(moved&&!KJ.isFiller(t[0]))lastVoice=Date.now();   // 「えーと」だけのあいだは、考える時間（30秒）のまま
+    $('heard').textContent=t[0];$('typed').value=t[0];
     // 要点がそろっても、話し終わるまでは判定しない（判定は下の時計がだまったのを見てから）
   };
   x.onerror=function(e){
@@ -879,7 +962,7 @@ function startRec(){
 function micTrouble(t){
   run++;stopRec();clearInterval(ticker);phase='trouble';micReady=false;
   setState('マイクを確かめてください','','🎤');msg(t);$('typebox').open=true;
-  buttons($('btns'),[['マイクで答える',function(){msg('');listen()},1]]);
+  buttons($('btns'),[['マイクで答える',function(){msg('');if(asked)listen();else ask()},1]]);   // まだ問題を読んでいなければ、読み上げから
 }
 
 /* ---- 進行 ---- */
@@ -887,7 +970,7 @@ function start(u,only){
   unit=u;
   if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}
   if(ac)ac.resume();
-  list=KJ.pick(only||pool(u),only?0:opt.n,load('seen',{}));
+  list=KJ.pick(only||pool(u),only?0:opt.n,hist,today());before=KJ.stat(pool(u),hist).rate;
   idx=0;log=[];show('play');
   if(window.speechSynthesis){var u0=new SpeechSynthesisUtterance(' ');u0.volume=0;speechSynthesis.speak(u0)}  // 押した瞬間に音を出せるようにする
   run++;prepare();
@@ -902,7 +985,7 @@ function start(u,only){
 }
 function item(ok,t){var li=document.createElement('li'),b=document.createElement('b'),d=document.createElement('span');li.className=ok?'o':'x';b.textContent=ok?'○':'×';d.textContent=t;li.appendChild(b);li.appendChild(d);return li}
 function prepare(){
-  cur=list[idx];again=false;window.scrollTo(0,0);kept=[];live=[];fails=0;
+  cur=list[idx];again=!!log[idx];asked=false;held=false;$('play').className='';window.scrollTo(0,0);kept=[];live=[];fails=0;
   $('no').textContent='第'+(idx+1)+'問（全'+list.length+'問）';
   $('score').textContent='正解 '+log.filter(function(l){return l.ok}).length;
   $('q').textContent=cur.q;$('heard').textContent='';$('typed').value='';$('res').hidden=true;$('need').textContent=needs(cur);$('typebox').open=false;ring(1);dots();msg('');
@@ -915,11 +998,11 @@ function ask(){
   speak('だい'+(idx+1)+'もん。'+KJ.yomi(cur.q),listen);
 }
 function listen(){
-  run++;if(window.speechSynthesis)speechSynthesis.cancel();
+  run++;asked=true;$('play').className='';if(window.speechSynthesis)speechSynthesis.cancel();
   phase='listen';kept=[];live=[];fails=0;$('heard').textContent='';
   if(silent||!SR){setState('文字で答えてください','','✎');$('typebox').open=true;buttons($('btns'),[['パス',function(){finish(true)}]]);return}
   setState('答えをどうぞ','listen','🎤',needs(cur)+'。だまると判定します');
-  buttons($('btns'),[['答え終わり',function(){finish()},1],['パス',function(){finish(true)}]]);
+  buttons($('btns'),[['答え終わり',function(){finish()},1],['聞き直す',function(){ask()}],['パス',function(){finish(true)}]]);
   session('auto');
   t0=Date.now();lastVoice=0;startRec();
   var r=run;clearInterval(ticker);
@@ -929,52 +1012,79 @@ function listen(){
     var now=Date.now(),left=lastVoice?1-(now-lastVoice)/(QUIET*1000):1-(now-t0)/(THINK*1000);
     ring(left);
     if(lastVoice&&now-lastVoice>1500&&KJ.isPass(texts()[0]))finish(true);
+    else if(lastVoice&&now-lastVoice>1500&&KJ.isAgain(texts()[0]))ask();
     else if(left<=0)finish();
   },100);
 }
-function finish(pass){
+function finish(pass,fix){
   var t=phase==='typed'?[$('typed').value]:texts();
   if(!pass&&!KJ.norm(t[0])&&phase==='listen'&&lastVoice===0&&(Date.now()-t0)<THINK*1000){msg('まだ声が聞こえていません。もう少し大きな声で答えてください。');return}
   run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();
   var j=KJ.judge(cur,pass?'':t);phase='result';
   session('playback');msg('');
-  log[idx]={q:cur,ok:j.ok};
+  if(!again){record(j.ok,fix);log[idx]={q:cur,ok:j.ok,said:pass?'（パス）':t[0]}}   // 答えを聞いてからの言い直しは、記録にも点数にも入れない
+  else if(j.ok)log[idx].re=true;
+  $('play').className='done';$('typebox').open=false;held=false;
   $('score').textContent='正解 '+log.filter(function(l){return l&&l.ok}).length;
-  ring(1);if(!again){var seen=load('seen',{});seen[cur.id]=j.ok;save('seen',seen)}dots();   // 答えを聞いてからの言い直しは、できた数に入れない
+  ring(1);dots();
   $('pts').innerHTML='';cur.points.forEach(function(p,i){if(j.got[i]||!j.ok)$('pts').appendChild(item(j.got[i],p.label))});
   if(j.alt)$('pts').appendChild(item(true,j.alt.label+'（解答例とはちがうけれど、正しい答え）'));
   $('model').textContent=cur.model;$('res').hidden=false;
-  setState(j.ok?'正解！':pass?'パス':j.n?'おしい！':'ざんねん…',j.ok?'ok':'ng',j.ok?'○':'×',j.alt?'解答例とはちがう、正しい答え':cur.need+'つの要点のうち、'+j.n+'つ言えた');
-  var next=function(){idx++;if(idx<list.length)ask();else ending()};
+  setState(j.ok?(again?'言い直し ○':'正解！'):pass?'パス':j.n?'おしい！':'ざんねん…',j.ok?'ok':'ng',j.ok?'○':'×',j.alt?'解答例とはちがう、正しい答え':cur.need+'つの要点のうち、'+j.n+'つ言えた');
+  var next=nextFn=function(){idx++;if(idx<list.length)ask();else ending()};
   buttons($('btns'),[[idx+1<list.length?'次の問題へ':'結果を見る',next,1],['もう一度答える',function(){$('res').hidden=true;msg('');again=true;listen()}]]);
   chime(j.ok?'ok':'ng');
-  if(j.ok){wait(1.8,function(){speak('正解！',function(){wait(NEXT_OK,next)})});return}
+  if(j.ok){wait(1.8,function(){speak('正解！',function(){wait(j.alt?NEXT_ALT:NEXT_OK,next)})});return}
   var say=(j.n?'おしい！':'')+(cur.need<cur.points.length?'あと'+(cur.need-j.n)+'つ、':'足りない要点は、')+j.miss.map(function(p){return KJ.yomi(p.label)}).join(cur.need<cur.points.length?'。または、':'。それと、')+'です。';
-  wait(1.4,function(){speak(say,function(){wait(NEXT_NG,function(){if(!$('typebox').open)next()})})});
+  wait(1.4,function(){speak(say,function(){wait(NEXT_NG,next)})});
 }
 function ending(){
   run++;stopRec();phase='end';show('end');
   var n=log.filter(function(l){return l.ok}).length,bad=log.filter(function(l){return !l.ok}).map(function(l){return l.q});
   $('total').textContent=n+' / '+list.length;$('cheer').textContent=bad.length?'✗の問題をもう一度やってみよう':'全問正解！';
-  $('list').innerHTML='';log.forEach(function(l){$('list').appendChild(item(l.ok,l.q.q))});
+  var rt=KJ.stat(pool(unit),hist);$('grow').textContent='習得率 '+(rt.rate!==before?before+'% → ':'')+rt.rate+'%（'+rt.done+'／'+rt.all+'問）';
+  $('list').innerHTML='';log.forEach(function(l){
+    var li=item(l.ok,l.q.q),sp=li.lastChild,d=document.createElement('details'),s=document.createElement('summary');s.textContent='答えを見る';d.appendChild(s);
+    [['自分の答え：',l.said||'（なし）'],['解答例：',l.q.model]].forEach(function(x){var p=document.createElement('p');p.textContent=x[0]+x[1];d.appendChild(p)});
+    if(l.re){var e=document.createElement('em');e.textContent='　言い直し○';sp.appendChild(e)}
+    sp.appendChild(d);$('list').appendChild(li)});
   buttons($('endbtns'),(bad.length?[['✗だけもう一度',function(){start(unit,bad)},1]]:[]).concat([['次の問題',function(){start(unit)},!bad.length],['もどる',goHome]]));
   speak(list.length+'問中、'+n+'問、正解です。',function(){});
 }
 function goHome(){run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();phase='home';show('home');home();window.scrollTo(0,0)}
 $('quit').onclick=goHome;
 
-$('typego').onclick=function(){if(!KJ.norm($('typed').value)||phase==='home')return;phase='typed';$('typebox').open=false;$('heard').textContent=$('typed').value;finish()};
-document.addEventListener('visibilitychange',function(){if(document.hidden&&(phase==='ask'||phase==='listen')){run++;stopRec();clearInterval(ticker);speechSynthesis&&speechSynthesis.cancel();phase='pause';setState('一時停止中','','Ⅱ');buttons($('btns'),[['この問題から再開',function(){ask()},1]])}});
+$('typego').onclick=function(){if(!KJ.norm($('typed').value)||phase==='home')return;var fix=phase==='result'&&!again;held=false;phase='typed';$('typebox').open=false;$('heard').textContent=$('typed').value;finish(false,fix)};
+/* 結果の画面で「聞きまちがいを直す」を開いたら止め、閉じたら、また自動で次へ進む */
+$('typebox').addEventListener('toggle',function(){
+  if(phase!=='result')return;
+  if(this.open){held=true;run++;if(window.speechSynthesis)speechSynthesis.cancel()}
+  else if(held){held=false;wait(NEXT_NG,nextFn)}});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&phase==='result'){run++;if(window.speechSynthesis)speechSynthesis.cancel();msg('止めました。「次の問題へ」を押すと続きます。')}
+  if(document.hidden&&(phase==='ask'||phase==='listen')){run++;stopRec();clearInterval(ticker);speechSynthesis&&speechSynthesis.cancel();phase='pause';setState('一時停止中','','Ⅱ');buttons($('btns'),[['この問題から再開',function(){ask()},1]])}});
 function seg(id,key,arr){$(id).innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[1];if(a[2]){var m=document.createElement('small');m.textContent=a[2];b.appendChild(m)}b.setAttribute('aria-pressed',opt[key]===a[0]);b.onclick=function(){if(key==='u'&&opt.u!==a[0])opt.ch=0;opt[key]=a[0];save('opt',opt);home()};$(id).appendChild(b)})}
 function home(){
-  seg('unit','u',UNITS);seg('range','ch',[[0,'全部']].concat(chaps(opt.u).length>1?chaps(opt.u).map(function(c){return [c,'第'+c+'章',KJ.CH[c]]}):[]));
-  $('range').hidden=$('capr').hidden=chaps(opt.u).length<2;
-  seg('count','n',[[5,'5問'],[10,'10問'],[0,'全部']]);
-  var seen=load('seen',{}),p=pool(opt.u),b=document.createElement('button'),m=document.createElement('small');
-  b.className='main';b.textContent=UNITS.filter(function(u){return u[0]===opt.u})[0][1]+' スタート';
-  m.textContent=p.length+'問のうち、できた '+p.filter(function(q){return seen[q.id]===true}).length+'問・まだ '+p.filter(function(q){return !(q.id in seen)}).length+'問';
+  var all=KJ.Q.filter(function(q){return q.unit===opt.u}),name=UNITS.filter(function(u){return u[0]===opt.u})[0][1];
+  seg('unit','u',UNITS);seg('range','ch',[[0,'全部']].concat(chaps(opt.u).length>1?chaps(opt.u).map(function(c){
+    return [c,'第'+c+'章',KJ.CH[c]+'\n習得 '+KJ.stat(all.filter(function(q){return q.ch===c}),hist).rate+'%']}):[]));
+  $('range').hidden=$('capr').hidden=chaps(opt.u).length<2;$('count').value=opt.n;$('less').disabled=opt.n<=20;
+  var p=pool(opt.u),st=KJ.stat(p,hist),b=document.createElement('button'),m=document.createElement('small');
+  b.className='main';b.textContent=name+' スタート';
+  m.textContent=p.length<=opt.n?'この範囲の'+p.length+'問ぜんぶ':opt.n+'問（この範囲は'+p.length+'問）';
   b.appendChild(m);b.onclick=function(){start(opt.u)};$('units').innerHTML='';$('units').appendChild(b);
+  $('ratecap').textContent='習得率（'+name+(opt.ch?' 第'+opt.ch+'章':'')+'）';$('rate').textContent=st.rate+'%';
+  $('bar').innerHTML='';$('legend').innerHTML='';
+  [['done','習得','--green'],['half','あと1回','#8fd3b1'],['bad','✗','--red'],['yet','まだ','#cdd3e4']].forEach(function(k){
+    var i=document.createElement('i'),s=document.createElement('span');i.className='b-'+k[0];i.style.width=st[k[0]]/st.all*100+'%';$('bar').appendChild(i);
+    s.textContent=k[1]+' '+st[k[0]]+'問';s.style.setProperty('--c',k[2][0]==='#'?k[2]:'var('+k[2]+')');$('legend').appendChild(s)});
+  var days=load('days',{}),keys=Object.keys(days).sort().reverse().slice(0,14),t=$('days');t.innerHTML='';
+  if(!keys.length)t.textContent='まだ記録がありません。';
+  else [['日','解いた','○',name+'の習得率']].concat(keys.map(function(k){var d=days[k];return [k.slice(5).replace('-','/').replace(/^0/,''),d.n+'問',d.ok+'問',Math.floor(d.m[opt.u]/all.length*100)+'%（'+d.m[opt.u]+'問）']})).forEach(function(r,i){
+    var tr=document.createElement('tr');r.forEach(function(x){var c=document.createElement(i?'td':'th');c.textContent=x;tr.appendChild(c)});t.appendChild(tr)});
 }
+function setCount(v){opt.n=count(v);save('opt',opt);home()}
+$('count').onchange=function(){opt.n=count(this.value);save('opt',opt);setTimeout(home,250)};   // すぐ描き直すと、入力してそのままスタートを押したときに空振りする
+$('less').onclick=function(){setCount(opt.n-5)};$('more').onclick=function(){setCount(opt.n+5)};
 home();
 if(window.speechSynthesis)speechSynthesis.getVoices();
 })();
