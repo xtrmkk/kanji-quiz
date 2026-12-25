@@ -44,7 +44,7 @@ summary{cursor:pointer;padding:8px 0}
   <section id="home">
     <a href="/">← トップ</a>
     <h1>社会の記述・口頭クイズ</h1>
-    <p class="lead">問題が読み上げられたら、声で答えます。要点が全部言えたらピンポン！　そのまま次の問題へ進みます。わからないときは「パス」と言えます。</p>
+    <p class="lead">問題が読み上げられたら、声で答えます。答え終わって4秒だまると判定します（「答え終わり」を押せばすぐ）。要点が全部言えていたらピンポン！わからないときは「パス」と言えます。</p>
     <div class="units" id="units"></div>
     <p class="msg">はじめにマイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
   </section>
@@ -168,7 +168,9 @@ function chime(kind){
 }
 /* ---- 読み上げ（文ごとに分ける。終わりの知らせが来ない端末があるので時計でも進める） ---- */
 function voice(){var v=speechSynthesis.getVoices().filter(function(x){return /^ja/i.test(x.lang)});
-  return v.filter(function(x){return /Kyoko|O-ren|Siri/i.test(x.name)})[0]||v.filter(function(x){return x.localService})[0]||v[0]}
+  // 自然に聞こえる順：端末に入れた高品質の声 → ブラウザのオンラインの声 → 標準の声
+  var pick=function(re){return v.filter(function(x){return re.test(x.name+' '+x.voiceURI)})[0]};
+  return pick(/premium|プレミアム/i)||pick(/enhanced|拡張|Natural/i)||pick(/Google/i)||pick(/O-ren|Kyoko/i)||v[0]}
 function speak(text,done){
   var r=run,parts=text.match(/[^。]+。?/g)||[],i=0;
   if(!window.speechSynthesis){done();return}
@@ -198,8 +200,7 @@ function startRec(){
     for(var i=0;i<e.results.length;i++)for(var k=0;k<3;k++){var a=e.results[i][k]||e.results[i][0];o[k]+=a.transcript}
     if(o.join()!==live.join())lastVoice=Date.now();
     live=o;var t=texts();$('heard').textContent=t[0];$('typed').value=t[0];
-    if(KJ.judge(cur,t).ok)finish();                    // 要点がそろった瞬間にピンポン
-    else if(KJ.isPass(t[0]))finish(true);
+    // 要点がそろっても、話し終わるまでは判定しない（判定は下の時計がだまったのを見てから）
   };
   x.onerror=function(e){
     if(r!==run||rec!==x)return;
@@ -267,7 +268,8 @@ function listen(){
     if(document.activeElement===$('typed')){t0=Date.now();if(lastVoice)lastVoice=t0;return}   // 文字で直しているあいだは待つ
     var now=Date.now(),left=lastVoice?1-(now-lastVoice)/(QUIET*1000):1-(now-t0)/(THINK*1000);
     $('bar').style.width=Math.max(0,left*100)+'%';
-    if(left<=0)finish();
+    if(lastVoice&&now-lastVoice>1500&&KJ.isPass(texts()[0]))finish(true);
+    else if(left<=0)finish();
   },100);
 }
 function finish(pass){
