@@ -36,10 +36,10 @@ body{
 
 .grid{
   display:grid;
-  grid-template-columns:repeat(2,1fr);
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:20px;
 }
-@media (max-width:840px){ .grid{grid-template-columns:1fr} }
+@media (max-width:840px){ .grid{grid-template-columns:minmax(0,1fr)} }
 
 .card{
   background:var(--card);
@@ -64,6 +64,7 @@ body{
 .card.c-keisan .card-icon{background:#eeecff}
 .card.c-std    .card-icon{background:#ffedd5}
 .card.c-spurt  .card-icon{background:#e0f2fe}
+.card.c-kijutsu .card-icon{background:#fff3cd}
 
 .card h2{font-size:18px;font-weight:800;margin-bottom:4px}
 .card .desc{font-size:12.5px;color:var(--sub);line-height:1.65;margin-bottom:16px;min-height:52px}
@@ -71,7 +72,7 @@ body{
 .stat-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
 .stat{
   font-size:11px;font-weight:600;color:#444;background:#f5f6f9;
-  border-radius:8px;padding:4px 9px;white-space:nowrap;
+  border-radius:8px;padding:4px 9px;
 }
 .card.c-shakai .stat{color:#1f8a4c;background:#e3f6ea}
 .card.c-rika   .stat{color:#0f7c8a;background:#e4f4f6}
@@ -79,6 +80,7 @@ body{
 .card.c-keisan .stat{color:#4338ca;background:#eeecff}
 .card.c-std    .stat{color:#9a3412;background:#ffedd5}
 .card.c-spurt  .stat{color:#075985;background:#e0f2fe}
+.card.c-kijutsu .stat{color:#26307a;background:#fff3cd}
 
 .spacer{flex:1}
 
@@ -99,6 +101,7 @@ body{
 .c-keisan .btn{background:linear-gradient(135deg,#6d62f0,#4338ca)}
 .c-std    .btn{background:linear-gradient(135deg,#ea580c,#9a3412)}
 .c-spurt  .btn{background:linear-gradient(135deg,#0284c7,#075985)}
+.c-kijutsu .btn{background:linear-gradient(135deg,#26307a,#141b4d)}
 
 .card .foot-note{margin-top:10px;font-size:10.5px;color:#9aa0ab;line-height:1.6;text-align:center}
 
@@ -138,6 +141,20 @@ body{
       <div class="spacer"></div>
       <a href="/shakai/" class="btn">テストを開く</a>
       <p class="foot-note">地理・古代〜現代・公民・重要史料からランダム出題</p>
+    </div>
+
+    <div class="card c-kijutsu">
+      <div class="card-icon">🎤</div>
+      <h2>社会の記述・口頭クイズ</h2>
+      <p class="desc">読み上げられた記述問題に、声で答えるクイズ。要点が全部言えたらピンポン、足りないときは足りない要点を音声で教えます。</p>
+      <div class="stat-row">
+        <span class="stat">地理編45問</span>
+        <span class="stat">1回5問から</span>
+        <span class="stat">印刷なし・マイクを使用</span>
+      </div>
+      <div class="spacer"></div>
+      <a href="/kijutsu/" class="btn">クイズを開く</a>
+      <p class="foot-note">iPhoneはSafari、MacはSafariかChromeで</p>
     </div>
 
     <div class="card c-rika">
