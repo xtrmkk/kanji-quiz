@@ -36,6 +36,7 @@ h1{color:#fff;font-size:28px;line-height:1.35;margin:18px 0 8px;text-align:cente
 .num button{min-height:46px;width:56px;padding:0;background:#eceffa;box-shadow:none;font-size:22px}
 .num input{font:inherit;font-size:20px;font-weight:700;width:84px;min-height:46px;text-align:center;border:2px solid #c5cce6;border-radius:12px;color:var(--ink);background:#fff;-moz-appearance:textfield}
 .num input::-webkit-inner-spin-button{-webkit-appearance:none}
+.num .pass{flex:1;min-width:0;width:auto;text-align:left;padding:0 12px;font-size:16px;-webkit-text-security:disc}.num #reset{width:auto;padding:0 16px;font-size:15px;background:var(--red);color:#fff}
 .num input:focus-visible{outline:3px solid #7fd4ff}
 .rate{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .rate b{font-size:34px;line-height:1.2;color:var(--navy2)}
@@ -102,7 +103,9 @@ summary{cursor:pointer;padding:10px 0}
     </div>
     <div class="units" id="units"></div>
     <div class="card"><div class="rate"><span class="cap" id="ratecap"></span><b id="rate"></b></div><div class="bar" id="bar" aria-hidden="true"></div><div class="legend" id="legend"></div>
-      <details><summary>日ごとの記録</summary><table class="days" id="days"></table></details></div>
+      <details><summary>日ごとの記録</summary><table class="days" id="days"></table></details>
+      <details id="resetbox"><summary>記録をリセットする</summary><label class="cap" for="pass">パスワード（おうちの人用）</label>
+        <div class="num"><input id="pass" class="pass" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="reset">リセット</button></div><p id="resetmsg" role="status"></p></details></div>
     <p class="note">答え終わって6秒だまると判定します。わからないときは「パス」、聞きのがしたときは「もう一度」と言えます。前に✗だった問題から先に出します。別の日に2回続けて○になったら習得です（記録はこの端末だけ）。</p>
     <button class="quit" id="voicetest">読み上げの声をためす</button><span class="note" id="voicename" role="status"></span>
     <p class="note">マイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
@@ -1075,6 +1078,21 @@ function ending(){
 }
 function goHome(){run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();phase='home';show('home');home();window.scrollTo(0,0)}
 $('quit').onclick=goHome;
+/* 記録のリセット。パスワードはSHA-256で比べる（大文字・小文字と前後の空白は区別しない）。子どもがまちがえて消さないためのもの */
+var PASS='d47f917c4c33837d2ed5074ca6e544ef1081d2ecc27ac214581873e20a8ce79e';
+$('reset').onclick=function(){
+  var say=function(t){$('resetmsg').textContent=t},v=$('pass').value.trim().toLowerCase();
+  if(!v){say('パスワードを入れてください。');return}
+  if(!window.crypto||!crypto.subtle){say('このページの開き方ではリセットできません。公開ページ（https）で開いてください。');return}
+  crypto.subtle.digest('SHA-256',new TextEncoder().encode('kijutsu:'+v)).then(function(b){
+    var h=Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('');
+    $('pass').value='';
+    if(h!==PASS){say('パスワードがちがいます。');return}
+    if(!confirm('地理・歴史・公民の記録を全部消します（'+Object.keys(hist).length+'問分）。元にはもどせません。消しますか？')){say('消しませんでした。');return}
+    hist={};save('hist',hist);save('days',{});try{localStorage.removeItem('kijutsu.seen')}catch(e){}
+    home();say('記録をリセットしました。')});
+};
+$('pass').onkeydown=function(e){if(e.key==='Enter'&&!e.isComposing)$('reset').click()};
 $('voicetest').onclick=function(){
   if(!window.speechSynthesis){noVoice();return}
   run++;$('voicename').textContent='';
