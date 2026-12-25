@@ -26,13 +26,12 @@ h1{color:#fff;font-size:28px;line-height:1.35;margin:18px 0 8px;text-align:cente
 .lead{color:#dfe4ff;font-size:15px;text-align:center;margin-bottom:8px}
 .seg{display:flex;gap:8px;margin:6px 0 14px}
 .seg:last-child{margin-bottom:2px}
+.seg[hidden]{display:none}.seg.many{flex-wrap:wrap}.seg.many button{flex:1 0 30%}.seg small{display:block;font-size:11.5px;font-weight:400}
 .seg button{flex:1;min-height:46px;padding:8px 4px;background:#eceffa;box-shadow:none;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--navy2);color:#fff}
 .units{display:grid;gap:12px;margin-top:16px}
 .units button{font-size:21px;padding:16px 20px;min-height:76px}
 .units small{display:block;font-size:13px;font-weight:400}
-.units .soon{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.units .soon button{font-size:16px;min-height:60px;padding:8px}
 .note{color:#cfd6ff;font-size:13px;margin-top:16px}
 /* 出題の画面 */
 #play,#end{display:flex;flex-direction:column;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px)}
@@ -81,7 +80,8 @@ summary{cursor:pointer;padding:10px 0}
     <h1>社会の記述<br>口頭クイズ</h1>
     <p class="lead">問題を聞いて、声で答えよう。<br>要点が全部言えたらピンポン！</p>
     <div class="card">
-      <span class="cap" id="capr">出す範囲</span><div class="seg" id="range" role="group" aria-labelledby="capr"></div>
+      <span class="cap" id="capu">どの編？</span><div class="seg" id="unit" role="group" aria-labelledby="capu"></div>
+      <span class="cap" id="capr">出す範囲</span><div class="seg many" id="range" role="group" aria-labelledby="capr"></div>
       <span class="cap" id="capn">問題の数</span><div class="seg" id="count" role="group" aria-labelledby="capn"></div>
     </div>
     <div class="units" id="units"></div>
@@ -134,7 +134,9 @@ function dots(){var d=$('dots');d.innerHTML='';list.forEach(function(q,i){var e=
 /* 出した問題の記録（この端末だけ）：id → 最後に○だったか */
 function load(k,d){try{return JSON.parse(localStorage.getItem('kijutsu.'+k))||d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem('kijutsu.'+k,JSON.stringify(v))}catch(e){}}
-var opt=load('opt',{});if([0,1,2].indexOf(opt.ch)<0)opt.ch=0;if([5,10,0].indexOf(opt.n)<0)opt.n=5;
+var opt=load('opt',{});if(!UNITS.some(function(u){return u[0]===opt.u}))opt.u='chiri';if(chaps(opt.u).indexOf(opt.ch)<0)opt.ch=0;if([5,10,0].indexOf(opt.n)<0)opt.n=5;
+function chaps(u){return KJ.Q.reduce(function(a,q){if(q.unit===u&&a.indexOf(q.ch)<0)a.push(q.ch);return a},[])}
+function needs(q){return q.need<q.points.length?'要点を'+q.need+'つ':'要点は'+q.points.length+'つ'}
 function pool(u){return KJ.Q.filter(function(q){return q.unit===u&&(!opt.ch||q.ch===opt.ch)})}
 function msg(t){$('msg').textContent=t||'';$('msg').hidden=!t}
 function buttons(box,arr){box.innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[0];if(a[2])b.className='main';b.onclick=a[1];box.appendChild(b)})}
@@ -240,7 +242,7 @@ function prepare(){
   cur=list[idx];again=false;window.scrollTo(0,0);kept=[];live=[];fails=0;
   $('no').textContent='第'+(idx+1)+'問（全'+list.length+'問）';
   $('score').textContent='正解 '+log.filter(function(l){return l.ok}).length;
-  $('q').textContent=cur.q;$('heard').textContent='';$('typed').value='';$('res').hidden=true;$('need').textContent='要点は'+cur.points.length+'つ';$('typebox').open=false;ring(1);dots();msg('');
+  $('q').textContent=cur.q;$('heard').textContent='';$('typed').value='';$('res').hidden=true;$('need').textContent=needs(cur);$('typebox').open=false;ring(1);dots();msg('');
   buttons($('btns'),[]);
 }
 function ask(){
@@ -253,7 +255,7 @@ function listen(){
   run++;if(window.speechSynthesis)speechSynthesis.cancel();
   phase='listen';kept=[];live=[];fails=0;$('heard').textContent='';
   if(silent||!SR){setState('文字で答えてください','','✎');$('typebox').open=true;buttons($('btns'),[['パス',function(){finish(true)}]]);return}
-  setState('答えをどうぞ','listen','🎤','要点は'+cur.points.length+'つ。だまると判定します');
+  setState('答えをどうぞ','listen','🎤',needs(cur)+'。だまると判定します');
   buttons($('btns'),[['答え終わり',function(){finish()},1],['パス',function(){finish(true)}]]);
   session('auto');
   t0=Date.now();lastVoice=0;startRec();
@@ -276,14 +278,15 @@ function finish(pass){
   log[idx]={q:cur,ok:j.ok};
   $('score').textContent='正解 '+log.filter(function(l){return l&&l.ok}).length;
   ring(1);if(!again){var seen=load('seen',{});seen[cur.id]=j.ok;save('seen',seen)}dots();   // 答えを聞いてからの言い直しは、できた数に入れない
-  $('pts').innerHTML='';cur.points.forEach(function(p,i){$('pts').appendChild(item(j.got[i],p.label))});
+  $('pts').innerHTML='';cur.points.forEach(function(p,i){if(j.got[i]||!j.ok)$('pts').appendChild(item(j.got[i],p.label))});
+  if(j.alt)$('pts').appendChild(item(true,j.alt.label+'（解答例とはちがうけれど、正しい答え）'));
   $('model').textContent=cur.model;$('res').hidden=false;
-  setState(j.ok?'正解！':pass?'パス':j.n?'おしい！':'ざんねん…',j.ok?'ok':'ng',j.ok?'○':'×',cur.points.length+'つの要点のうち、'+j.n+'つ言えた');
+  setState(j.ok?'正解！':pass?'パス':j.n?'おしい！':'ざんねん…',j.ok?'ok':'ng',j.ok?'○':'×',j.alt?'解答例とはちがう、正しい答え':cur.need+'つの要点のうち、'+j.n+'つ言えた');
   var next=function(){idx++;if(idx<list.length)ask();else ending()};
   buttons($('btns'),[[idx+1<list.length?'次の問題へ':'結果を見る',next,1],['もう一度答える',function(){$('res').hidden=true;msg('');again=true;listen()}]]);
   chime(j.ok?'ok':'ng');
   if(j.ok){wait(1.8,function(){speak('正解！',function(){wait(NEXT_OK,next)})});return}
-  var say=(j.n?'おしい！':'')+'足りない要点は、'+j.miss.map(function(p){return KJ.yomi(p.label)}).join('。それと、')+'です。';
+  var say=(j.n?'おしい！':'')+(cur.need<cur.points.length?'あと'+(cur.need-j.n)+'つ、':'足りない要点は、')+j.miss.map(function(p){return KJ.yomi(p.label)}).join(cur.need<cur.points.length?'。または、':'。それと、')+'です。';
   wait(1.4,function(){speak(say,function(){wait(NEXT_NG,function(){if(!$('typebox').open)next()})})});
 }
 function ending(){
@@ -299,18 +302,15 @@ $('quit').onclick=goHome;
 
 $('typego').onclick=function(){if(!KJ.norm($('typed').value)||phase==='home')return;phase='typed';$('typebox').open=false;$('heard').textContent=$('typed').value;finish()};
 document.addEventListener('visibilitychange',function(){if(document.hidden&&(phase==='ask'||phase==='listen')){run++;stopRec();clearInterval(ticker);speechSynthesis&&speechSynthesis.cancel();phase='pause';setState('一時停止中','','Ⅱ');buttons($('btns'),[['この問題から再開',function(){ask()},1]])}});
-function seg(id,key,arr){$(id).innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[1];b.setAttribute('aria-pressed',opt[key]===a[0]);b.onclick=function(){opt[key]=a[0];save('opt',opt);home()};$(id).appendChild(b)})}
+function seg(id,key,arr){$(id).innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[1];if(a[2]){var m=document.createElement('small');m.textContent=a[2];b.appendChild(m)}b.setAttribute('aria-pressed',opt[key]===a[0]);b.onclick=function(){if(key==='u'&&opt.u!==a[0])opt.ch=0;opt[key]=a[0];save('opt',opt);home()};$(id).appendChild(b)})}
 function home(){
-  seg('range','ch',[[0,'全部'],[1,'第1章'],[2,'第2章']]);seg('count','n',[[5,'5問'],[10,'10問'],[0,'全部']]);
-  var seen=load('seen',{}),box=$('units'),soon=document.createElement('div');box.innerHTML='';soon.className='soon';
-  UNITS.forEach(function(u){
-    var all=KJ.Q.some(function(q){return q.unit===u[0]}),p=pool(u[0]),b=document.createElement('button'),m=document.createElement('small');
-    b.textContent=u[1]+(all?' スタート':'');
-    m.textContent=all?p.length+'問のうち、できた '+p.filter(function(q){return seen[q.id]===true}).length+'問・まだ '+p.filter(function(q){return !(q.id in seen)}).length+'問':'準備中';
-    b.appendChild(m);
-    if(all){b.className='main';b.onclick=function(){start(u[0])};box.appendChild(b)}else{b.disabled=true;soon.appendChild(b)}
-  });
-  box.appendChild(soon);
+  seg('unit','u',UNITS);seg('range','ch',[[0,'全部']].concat(chaps(opt.u).length>1?chaps(opt.u).map(function(c){return [c,'第'+c+'章',KJ.CH[c]]}):[]));
+  $('range').hidden=$('capr').hidden=chaps(opt.u).length<2;
+  seg('count','n',[[5,'5問'],[10,'10問'],[0,'全部']]);
+  var seen=load('seen',{}),p=pool(opt.u),b=document.createElement('button'),m=document.createElement('small');
+  b.className='main';b.textContent=UNITS.filter(function(u){return u[0]===opt.u})[0][1]+' スタート';
+  m.textContent=p.length+'問のうち、できた '+p.filter(function(q){return seen[q.id]===true}).length+'問・まだ '+p.filter(function(q){return !(q.id in seen)}).length+'問';
+  b.appendChild(m);b.onclick=function(){start(opt.u)};$('units').innerHTML='';$('units').appendChild(b);
 }
 home();
 if(window.speechSynthesis)speechSynthesis.getVoices();
