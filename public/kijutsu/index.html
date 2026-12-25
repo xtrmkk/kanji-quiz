@@ -104,6 +104,7 @@ summary{cursor:pointer;padding:10px 0}
     <div class="card"><div class="rate"><span class="cap" id="ratecap"></span><b id="rate"></b></div><div class="bar" id="bar" aria-hidden="true"></div><div class="legend" id="legend"></div>
       <details><summary>日ごとの記録</summary><table class="days" id="days"></table></details></div>
     <p class="note">答え終わって6秒だまると判定します。わからないときは「パス」、聞きのがしたときは「もう一度」と言えます。前に✗だった問題から先に出します。別の日に2回続けて○になったら習得です（記録はこの端末だけ）。</p>
+    <button class="quit" id="voicetest">読み上げの声をためす</button><span class="note" id="voicename" role="status"></span>
     <p class="note">マイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
   </section>
 
@@ -911,24 +912,43 @@ function chime(kind){
   if(ac.state==='running')play();else ac.resume().then(play).catch(function(){});
 }
 /* ---- 読み上げ（文ごとに分ける。終わりの知らせが来ない端末があるので時計でも進める） ---- */
-function voice(){var v=speechSynthesis.getVoices().filter(function(x){return /^ja/i.test(x.lang)});
+var badVoice={};   // 声が出なかった声。この画面を開いているあいだは使わない
+function voice(){var v=speechSynthesis.getVoices().filter(function(x){return /^ja/i.test(x.lang)&&!badVoice[x.voiceURI]});
   // 自然に聞こえる順：端末に入れた高品質の声 → ブラウザのオンラインの声 → 標準の声
   var pick=function(re){return v.filter(function(x){return re.test(x.name+' '+x.voiceURI)})[0]};
   return pick(/premium|プレミアム/i)||pick(/enhanced|拡張|Natural/i)||pick(/Google/i)||pick(/O-ren|Kyoko/i)||v[0]}
 function speak(text,done){
-  var r=run,parts=text.match(/[^。]+。?/g)||[],i=0;
-  if(!window.speechSynthesis){done();return}
-  speechSynthesis.cancel();session('playback');
-  (function next(){
+  var r=run,parts=text.match(/[^。]+。?/g)||[],i=0,syn=window.speechSynthesis;
+  if(!syn){done();return}
+  var busy=syn.speaking||syn.pending;syn.cancel();syn.resume();session('playback');
+  if(busy)setTimeout(next,80);else next();                // 止めた直後に話させると、Chromeは声を落とすことがある
+  function next(){
     if(r!==run)return;
     if(i>=parts.length){done();return}
-    var s=parts[i++],u=new SpeechSynthesisUtterance(s),fin=false,v=voice();
+    say(parts[i++]);
+  }
+  /* 声が出なかったら（エラー・インターネットの声が3秒たっても始まらない）、別の声で同じ文を読み直す */
+  function say(s){
+    if(r!==run)return;
+    var u=new SpeechSynthesisUtterance(s),fin=false,on=false,v=voice(),st=0;
     u.lang='ja-JP';u.rate=1;if(v)u.voice=v;
-    var go=function(){if(!fin){fin=true;clearTimeout(tm);next()}};
-    var tm=setTimeout(go,s.length*330+3000);
-    u.onend=go;u.onerror=go;window._u=u;speechSynthesis.speak(u);
-  })();
+    var close=function(){fin=true;clearTimeout(tm);clearTimeout(st)};
+    var go=function(){if(!fin){close();next()}};
+    var ng=function(){
+      if(fin||r!==run)return;close();
+      if(v)badVoice[v.voiceURI]=1;
+      if(v&&voice()){syn.cancel();setTimeout(function(){say(s)},120)}
+      else{badVoice={};noVoice();next()}};
+    var tm=setTimeout(function(){if(on)go();else ng()},s.length*330+3000);
+    if(v&&v.localService===false)st=setTimeout(function(){if(!on)ng()},3000);
+    u.onstart=function(){on=true};
+    u.onend=function(){if(on)go();else ng()};
+    u.onerror=function(){if(on)go();else ng()};
+    window._u=u;syn.speak(u);
+  }
 }
+function noVoice(){var t='読み上げの声が出ていません。画面の問題を読んで答えてください。ブラウザを一度終わらせて開き直すと、直ることがあります。';
+  if(phase==='home')$('voicename').textContent=t;else msg(t)}
 
 /* ---- 聞き取り ---- */
 function stopRec(){if(rec){var x=rec;rec=null;x.onresult=x.onend=x.onerror=null;try{x.abort()}catch(e){}}}
@@ -1055,6 +1075,10 @@ function ending(){
 }
 function goHome(){run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();phase='home';show('home');home();window.scrollTo(0,0)}
 $('quit').onclick=goHome;
+$('voicetest').onclick=function(){
+  if(!window.speechSynthesis){noVoice();return}
+  run++;$('voicename').textContent='';
+  speak('これから問題を読みます。',function(){if(!$('voicename').textContent){var v=voice();$('voicename').textContent='いまの声：'+(v?v.name:'ブラウザの標準の声')}})};
 
 $('typego').onclick=function(){if(!KJ.norm($('typed').value)||phase==='home')return;var fix=phase==='result'&&!again;held=false;phase='typed';$('typebox').open=false;$('heard').textContent=$('typed').value;finish(false,fix)};
 /* 結果の画面で「聞きまちがいを直す」を開いたら止め、閉じたら、また自動で次へ進む */
