@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>社会の記述・口頭クイズ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:-apple-system,'Hiragino Kaku Gothic ProN',sans-serif;background:#f2f4f8;color:#1a1d29;line-height:1.7;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+a{color:#4a4fc4;font-size:14px}
+h1{font-size:23px;margin:10px 0 6px}
+.lead{font-size:15px;color:#4b5563;margin-bottom:18px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 18px;min-height:50px;cursor:pointer;background:#e3e6ee;color:#1a1d29}
+button.main{background:#4a4fc4;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.units{display:grid;gap:12px}
+.units button{font-size:19px;padding:20px;text-align:left}
+.units small{display:block;font-size:13px;font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.row button{flex:1 1 140px}
+.top{display:flex;justify-content:space-between;font-size:14px;color:#4b5563}
+.state{font-size:21px;font-weight:800;text-align:center;border-radius:16px;padding:14px;margin:10px 0 14px;background:#e3e6ee}
+.state.listen{background:#d92d3a;color:#fff}
+.state.ok{background:#0b7a4b;color:#fff}
+.state.ng{background:#27408b;color:#fff}
+.bar{height:8px;border-radius:4px;background:#d9dde6;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:#d92d3a}
+.q{font-size:19px;font-weight:600;background:#fff;border-radius:16px;padding:18px}
+.box{background:#fff;border-radius:16px;padding:14px 18px;margin-top:14px}
+.box b{font-size:13px;color:#4b5563;display:block}
+.heard{font-size:17px;min-height:29px}
+li{list-style:none;font-size:17px}
+.msg{background:#fff4d6;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px}
+textarea{font:inherit;width:100%;border:1px solid #a7adba;border-radius:10px;padding:10px;margin-top:8px}
+details{margin-top:16px;font-size:15px}
+summary{cursor:pointer;padding:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="home">
+    <a href="/">← トップ</a>
+    <h1>社会の記述・口頭クイズ</h1>
+    <p class="lead">問題が読み上げられたら、声で答えます。要点が全部言えたらピンポン！　そのまま次の問題へ進みます。わからないときは「パス」と言えます。</p>
+    <div class="units" id="units"></div>
+    <p class="msg">はじめにマイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
+  </section>
+
+  <section id="play" hidden>
+    <div class="top"><span id="no"></span><span id="score"></span></div>
+    <div class="state" id="state" role="status"></div>
+    <div class="bar" id="barbox"><i id="bar"></i></div>
+    <p class="q" id="q" style="margin-top:14px"></p>
+    <div class="box"><b>聞き取った答え</b><div class="heard" id="heard"></div></div>
+    <div class="box" id="res" hidden><b>要点</b><ul id="pts"></ul><b style="margin-top:10px">解答例</b><div id="model"></div></div>
+    <p class="msg" id="msg" hidden></p>
+    <div class="row" id="btns"></div>
+    <details id="typebox"><summary>文字で答える・聞きまちがいを直す</summary>
+      <textarea id="typed" rows="3" aria-label="文字で答える"></textarea>
+      <div class="row"><button id="typego">この文で判定する</button></div>
+    </details>
+  </section>
+
+  <section id="end" hidden>
+    <h1>おわり</h1>
+    <div class="state" id="total"></div>
+    <div class="box"><ul id="list"></ul></div>
+    <div class="row" id="endbtns"></div>
+  </section>
+</div>
+<script>
+/*__DATA__*/
+</script>
+<script>
+(function(){
+'use strict';
+var THINK=30, QUIET=4, NEXT_OK=2.5, NEXT_NG=5;   // 秒：答え始めるまで／だまったら判定／次へ進むまで
+var UNITS=[['chiri','地理編'],['rekishi','歴史編'],['komin','公民編']];
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var $=function(i){return document.getElementById(i)};
+var list=[],idx=0,log=[],unit='',cur=null,phase='home';
+var run=0;            // 場面が変わるたびに増やす。古い音声や時計の知らせを無視するため
+var rec=null,ticker=null,ac=null,micReady=false,silent=false;
+var kept=[],live=[],t0=0,lastVoice=0,fails=0;
+
+function show(id){['home','play','end'].forEach(function(s){$(s).hidden=s!==id})}
+function setState(t,c){$('state').textContent=t;$('state').className='state '+(c||'')}
+function msg(t){$('msg').textContent=t||'';$('msg').hidden=!t}
+function buttons(box,arr){box.innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[0];if(a[2])b.className='main';b.onclick=a[1];box.appendChild(b)})}
+function wait(sec,f){var r=run;setTimeout(function(){if(r===run)f()},sec*1000)}
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+
+/* ---- 音 ---- */
+function tone(f,at,len,type,vol){var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);
+  if(type==='sine')g.gain.exponentialRampToValueAtTime(.001,t+len);else{g.gain.setValueAtTime(vol,t+len-.03);g.gain.linearRampToValueAtTime(0,t+len)}
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)}
+function chime(kind){
+  if(!ac)return;
+  var play=function(){
+    if(kind==='ok'){tone(1318.5,0,.35,'sine',.5);tone(1046.5,.2,.6,'sine',.5);tone(1318.5,.65,.35,'sine',.5);tone(1046.5,.85,.9,'sine',.5)}
+    else if(kind==='ng'){tone(130,0,.25,'square',.22);tone(138,0,.25,'square',.22);tone(130,.35,.75,'square',.22);tone(138,.35,.75,'square',.22)}
+    else tone(880,0,.15,'sine',.35)};
+  if(ac.state==='running')play();else ac.resume().then(play).catch(function(){});
+}
+/* ---- 読み上げ（文ごとに分ける。終わりの知らせが来ない端末があるので時計でも進める） ---- */
+function voice(){var v=speechSynthesis.getVoices().filter(function(x){return /^ja/i.test(x.lang)});
+  return v.filter(function(x){return /Kyoko|O-ren|Siri/i.test(x.name)})[0]||v.filter(function(x){return x.localService})[0]||v[0]}
+function speak(text,done){
+  var r=run,parts=text.match(/[^。]+。?/g)||[],i=0;
+  if(!window.speechSynthesis){done();return}
+  speechSynthesis.cancel();session('playback');
+  (function next(){
+    if(r!==run)return;
+    if(i>=parts.length){done();return}
+    var s=parts[i++],u=new SpeechSynthesisUtterance(s),fin=false,v=voice();
+    u.lang='ja-JP';u.rate=1;if(v)u.voice=v;
+    var go=function(){if(!fin){fin=true;clearTimeout(tm);next()}};
+    var tm=setTimeout(go,s.length*330+3000);
+    u.onend=go;u.onerror=go;window._u=u;speechSynthesis.speak(u);
+  })();
+}
+
+/* ---- 聞き取り ---- */
+function stopRec(){if(rec){var x=rec;rec=null;x.onresult=x.onend=x.onerror=null;try{x.abort()}catch(e){}}}
+function texts(){var n=Math.max(kept.length,live.length,1),o=[];
+  for(var i=0;i<n;i++)o.push((kept[i]||kept[0]||'')+(live[i]||live[0]||''));return o}
+function startRec(){
+  var r=run,x;stopRec();
+  x=rec=new SR();x.lang='ja-JP';x.continuous=true;x.interimResults=true;x.maxAlternatives=3;
+  x.onresult=function(e){
+    if(r!==run||rec!==x)return;
+    fails=0;
+    var o=['','',''];
+    for(var i=0;i<e.results.length;i++)for(var k=0;k<3;k++){var a=e.results[i][k]||e.results[i][0];o[k]+=a.transcript}
+    if(o.join()!==live.join())lastVoice=Date.now();
+    live=o;var t=texts();$('heard').textContent=t[0];$('typed').value=t[0];
+    if(KJ.judge(cur,t).ok)finish();                    // 要点がそろった瞬間にピンポン
+    else if(KJ.isPass(t[0]))finish(true);
+  };
+  x.onerror=function(e){
+    if(r!==run||rec!==x)return;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed')micTrouble('マイクか音声入力が使えません。マイクを許可し、iPhoneは「設定→一般→キーボード→音声入力」、MacのSafariは「システム設定→キーボード→音声入力」がオンか確かめて、「マイクで答える」を押してください。');
+    else if(e.error==='audio-capture')micTrouble('マイクが見つかりません。つなぎ方を確かめて、「マイクで答える」を押してください。');
+    else if(e.error==='network')micTrouble('音声を文字にするサービスにつながりません。インターネットを確かめて、「マイクで答える」を押してください。');
+  };
+  x.onend=function(){                                  // 途中で切れたら、聞き取った分を残してつなぎ直す
+    if(r!==run||rec!==x)return;
+    kept=texts();live=[];rec=null;
+    if(++fails>8){micTrouble('聞き取りが何度も切れました。「マイクで答える」を押してください。');return}
+    setTimeout(function(){if(r===run&&phase==='listen')startRec()},200);
+  };
+  try{x.start()}catch(e){micTrouble('聞き取りを始められませんでした。「マイクで答える」を押してください。')}
+}
+function micTrouble(t){
+  run++;stopRec();clearInterval(ticker);phase='trouble';micReady=false;
+  setState('マイクを確かめてください');msg(t);$('typebox').open=true;
+  buttons($('btns'),[['マイクで答える',function(){msg('');listen()},1],['やめる',goHome]]);
+}
+
+/* ---- 進行 ---- */
+function start(u,only){
+  unit=u;
+  if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}
+  if(ac)ac.resume();
+  list=(only||KJ.Q.filter(function(q){return q.unit===u})).slice();
+  for(var i=list.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=list[i];list[i]=list[j];list[j]=t}
+  idx=0;log=[];show('play');
+  if(window.speechSynthesis){var u0=new SpeechSynthesisUtterance(' ');u0.volume=0;speechSynthesis.speak(u0)}  // 押した瞬間に音を出せるようにする
+  run++;prepare();
+  if(!SR){silent=true;ask();msg('このブラウザは声の聞き取りに対応していません。iPhoneはSafari、MacはSafariかChromeで開いてください。下の欄に文字で答えることはできます。');return}
+  if(micReady){ask();return}
+  /* 最初の1回だけ、押した瞬間にマイクの許可をもらっておく */
+  var r=run,x=new SR(),gone=false;setState('マイクの準備中…');rec=x;
+  var ok=function(){if(gone||r!==run)return;gone=true;micReady=true;stopRec();setTimeout(function(){if(r===run)ask()},300)};
+  x.lang='ja-JP';x.onstart=ok;
+  x.onerror=function(){if(gone||r!==run)return;gone=true;micTrouble('マイクか音声入力が使えません。マイクを許可し、端末の設定で「音声入力」がオンか確かめて、「マイクで答える」を押してください。')};
+  try{x.start()}catch(e){x.onerror()}
+}
+function prepare(){
+  cur=list[idx];kept=[];live=[];fails=0;
+  $('no').textContent='第'+(idx+1)+'問 / '+list.length+'問';
+  $('score').textContent='正解 '+log.filter(function(l){return l.ok}).length;
+  $('q').textContent=cur.q;$('heard').textContent='';$('typed').value='';$('res').hidden=true;$('bar').style.width='100%';msg('');
+  buttons($('btns'),[['やめる',goHome]]);
+}
+function ask(){
+  run++;stopRec();clearInterval(ticker);phase='ask';prepare();
+  setState('問題！');
+  buttons($('btns'),[['早押し！ 答える',function(){listen()},1],['やめる',goHome]]);
+  speak('だい'+(idx+1)+'もん。'+cur.read,listen);
+}
+function listen(){
+  run++;if(window.speechSynthesis)speechSynthesis.cancel();
+  phase='listen';kept=[];live=[];fails=0;$('heard').textContent='';
+  if(silent||!SR){setState('文字で答えてください');$('typebox').open=true;buttons($('btns'),[['パス',function(){finish(true)}],['やめる',goHome]]);return}
+  setState('🎤 答えをどうぞ','listen');
+  buttons($('btns'),[['答え終わり',function(){finish()},1],['パス',function(){finish(true)}],['やめる',goHome]]);
+  session('auto');
+  t0=Date.now();lastVoice=0;startRec();
+  var r=run;clearInterval(ticker);
+  ticker=setInterval(function(){
+    if(r!==run){return}
+    if(document.activeElement===$('typed')){t0=Date.now();if(lastVoice)lastVoice=t0;return}   // 文字で直しているあいだは待つ
+    var now=Date.now(),left=lastVoice?1-(now-lastVoice)/(QUIET*1000):1-(now-t0)/(THINK*1000);
+    $('bar').style.width=Math.max(0,left*100)+'%';
+    if(left<=0)finish();
+  },100);
+}
+function finish(pass){
+  var t=phase==='typed'?[$('typed').value]:texts();
+  if(!pass&&!KJ.norm(t[0])&&phase==='listen'&&lastVoice===0&&(Date.now()-t0)<THINK*1000){msg('まだ声が聞こえていません。もう少し大きな声で答えてください。');return}
+  run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();
+  var j=KJ.judge(cur,pass?'':t);phase='result';
+  session('playback');msg('');
+  log[idx]={q:cur,ok:j.ok};
+  $('score').textContent='正解 '+log.filter(function(l){return l&&l.ok}).length;
+  $('bar').style.width='0';
+  $('pts').innerHTML='';cur.points.forEach(function(p,i){var li=document.createElement('li');li.textContent=(j.got[i]?'○ ':'✗ ')+p.label;$('pts').appendChild(li)});
+  $('model').textContent=cur.model;$('res').hidden=false;
+  setState(j.ok?'⭕️ 正解！':(pass?'パス':'❌ '+cur.points.length+'つのうち'+j.n+'つ言えた'),j.ok?'ok':'ng');
+  var next=function(){idx++;if(idx<list.length)ask();else ending()};
+  buttons($('btns'),[[idx+1<list.length?'次の問題へ':'結果を見る',next,1],['もう一度答える',function(){$('res').hidden=true;listen()}],['やめる',goHome]]);
+  chime(j.ok?'ok':'ng');
+  if(j.ok){wait(1.8,function(){speak('正解！',function(){wait(NEXT_OK,next)})});return}
+  var say=(j.n?'おしい！':'')+'足りない要点は、'+j.miss.map(function(p){return p.say||p.label}).join('。それと、')+'です。';
+  wait(1.4,function(){speak(say,function(){wait(NEXT_NG,function(){if(!$('typebox').open)next()})})});
+}
+function ending(){
+  run++;stopRec();phase='end';show('end');
+  var n=log.filter(function(l){return l.ok}).length,bad=log.filter(function(l){return !l.ok}).map(function(l){return l.q});
+  $('total').textContent=list.length+'問中 '+n+'問 正解';$('total').className='state '+(bad.length?'':'ok');
+  $('list').innerHTML='';log.forEach(function(l){var li=document.createElement('li');li.textContent=(l.ok?'○ ':'✗ ')+l.q.q;li.style.marginBottom='8px';$('list').appendChild(li)});
+  buttons($('endbtns'),(bad.length?[['✗だけもう一度',function(){start(unit,bad)},1]]:[]).concat([['はじめから',function(){start(unit)},!bad.length],['編を選ぶ',goHome]]));
+  speak(list.length+'問中、'+n+'問、正解です。',function(){});
+}
+function goHome(){run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();phase='home';show('home')}
+
+$('typego').onclick=function(){if(!KJ.norm($('typed').value)||phase==='home')return;phase='typed';$('typebox').open=false;$('heard').textContent=$('typed').value;finish()};
+document.addEventListener('visibilitychange',function(){if(document.hidden&&(phase==='ask'||phase==='listen')){run++;stopRec();clearInterval(ticker);speechSynthesis&&speechSynthesis.cancel();phase='pause';setState('一時停止中');buttons($('btns'),[['この問題から再開',function(){ask()},1],['やめる',goHome]])}});
+UNITS.forEach(function(u){var n=KJ.Q.filter(function(q){return q.unit===u[0]}).length,b=document.createElement('button');
+  b.innerHTML=u[1]+(n?' スタート':'')+'<small>'+(n?'お試し '+n+'問・ランダム':'準備中')+'</small>';b.disabled=!n;if(n)b.className='main';b.onclick=function(){start(u[0])};$('units').appendChild(b)});
+if(window.speechSynthesis)speechSynthesis.getVoices();
+})();
+</script>
+</body>
+</html>
