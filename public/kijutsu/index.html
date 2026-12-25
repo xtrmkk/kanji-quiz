@@ -8,116 +8,319 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-body{font-family:-apple-system,'Hiragino Kaku Gothic ProN',sans-serif;background:#f2f4f8;color:#1a1d29;line-height:1.7;min-height:100vh}
-.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
-a{color:#4a4fc4;font-size:14px}
-h1{font-size:23px;margin:10px 0 6px}
-.lead{font-size:15px;color:#4b5563;margin-bottom:18px}
-button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 18px;min-height:50px;cursor:pointer;background:#e3e6ee;color:#1a1d29}
-button.main{background:#4a4fc4;color:#fff}
-button:disabled{opacity:.5;cursor:default}
-.units{display:grid;gap:12px}
-.units button{font-size:19px;padding:20px;text-align:left}
+:root{--navy:#141b4d;--navy2:#26307a;--gold:#ffc93c;--red:#e02f44;--green:#12905a;--blue:#2453c9;--ink:#171a2b;--sub:#59607a}
+html{background:var(--navy)}
+body{font-family:'Hiragino Maru Gothic ProN','Hiragino Sans',-apple-system,sans-serif;color:var(--ink);line-height:1.65;min-height:100vh;min-height:100dvh;
+  background:repeating-conic-gradient(from 0deg at 50% 190px,#1a2260 0 9deg,#141b4d 9deg 18deg)}
+.wrap{max-width:620px;margin:0 auto;padding:16px 16px 40px}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px 14px;min-height:52px;cursor:pointer;background:#fff;color:var(--navy);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button.main{background:var(--gold);color:#2b1d00}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7fd4ff;outline-offset:2px}
+.card{background:#fff;border-radius:18px;padding:16px 18px;margin-top:14px}
+.cap{font-size:13px;font-weight:700;color:var(--sub);display:block}
+/* はじめの画面 */
+#home>a{color:#cfd6ff;font-size:14px}
+h1{color:#fff;font-size:28px;line-height:1.35;margin:18px 0 8px;text-align:center}
+.lead{color:#dfe4ff;font-size:15px;text-align:center;margin-bottom:8px}
+.seg{display:flex;gap:8px;margin:6px 0 14px}
+.seg:last-child{margin-bottom:2px}
+.seg button{flex:1;min-height:46px;padding:8px 4px;background:#eceffa;box-shadow:none;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--navy2);color:#fff}
+.units{display:grid;gap:12px;margin-top:16px}
+.units button{font-size:21px;padding:16px 20px;min-height:76px}
 .units small{display:block;font-size:13px;font-weight:400}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.row button{flex:1 1 140px}
-.top{display:flex;justify-content:space-between;font-size:14px;color:#4b5563}
-.state{font-size:21px;font-weight:800;text-align:center;border-radius:16px;padding:14px;margin:10px 0 14px;background:#e3e6ee}
-.state.listen{background:#d92d3a;color:#fff}
-.state.ok{background:#0b7a4b;color:#fff}
-.state.ng{background:#27408b;color:#fff}
-.bar{height:8px;border-radius:4px;background:#d9dde6;overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:#d92d3a}
-.q{font-size:19px;font-weight:600;background:#fff;border-radius:16px;padding:18px}
-.box{background:#fff;border-radius:16px;padding:14px 18px;margin-top:14px}
-.box b{font-size:13px;color:#4b5563;display:block}
-.heard{font-size:17px;min-height:29px}
-li{list-style:none;font-size:17px}
-.msg{background:#fff4d6;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px}
-textarea{font:inherit;width:100%;border:1px solid #a7adba;border-radius:10px;padding:10px;margin-top:8px}
-details{margin-top:16px;font-size:15px}
-summary{cursor:pointer;padding:8px 0}
+.units .soon{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.units .soon button{font-size:16px;min-height:60px;padding:8px}
+.note{color:#cfd6ff;font-size:13px;margin-top:16px}
+/* 出題の画面 */
+#play,#end{display:flex;flex-direction:column;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px)}
+.wrap:has(#home[hidden]){padding-bottom:0}
+.top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700;font-size:15px}
+#score{background:rgba(255,255,255,.15);border-radius:99px;padding:2px 12px}
+.dots{display:flex;gap:4px;margin:8px 0 14px}
+.dots i{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.22)}
+.dots i.now{background:var(--gold)}.dots i.o{background:#35d08a}.dots i.x{background:#ff7383}
+.q{position:relative;background:#fff;border:4px solid var(--gold);border-radius:20px;padding:24px 18px 16px;font-size:19px;font-weight:600;line-height:1.75}
+.q::before{content:'Q';position:absolute;top:-6px;left:16px;background:var(--gold);color:#2b1d00;font-weight:800;font-size:17px;line-height:1;padding:7px 11px 6px;border-radius:0 0 10px 10px}
+.q small{display:block;text-align:right;font-size:13px;color:var(--sub);font-weight:700;margin-top:4px}
+.stage{display:flex;align-items:center;gap:14px;margin-top:16px;color:#fff}
+.ring{--p:1;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--gold) calc(var(--p)*360deg),rgba(255,255,255,.2) 0)}
+.ring span{width:60px;height:60px;border-radius:50%;background:var(--navy2);display:grid;place-items:center;font-size:27px;font-weight:800;line-height:1}
+.listen .ring span{background:var(--red)}
+.ok .ring{background:#fff}.ok .ring span{background:var(--green)}
+.ng .ring{background:#fff}.ng .ring span{background:var(--blue)}
+#state{font-size:22px;font-weight:800;line-height:1.35}
+#sub{font-size:14px;color:#dfe4ff;min-height:23px}
+.heard{font-size:17px;min-height:28px;overflow-wrap:anywhere}
+#pts li{list-style:none;display:flex;gap:10px;font-size:17px;line-height:1.5;padding:7px 0;border-bottom:1px solid #e6e9f3}
+#pts li b,#list li b{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:15px;line-height:1}
+li.o b{background:var(--green)}li.x b{background:var(--red)}
+#pts li.x{font-weight:700}
+.model{margin-top:12px;font-size:16px}
+.msg{background:#fff4d6;color:#3d2c00;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px}
+.dock{position:sticky;bottom:0;display:flex;gap:10px;margin:auto -16px 0;padding:24px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--navy) 22%)}
+.dock button{flex:1;padding:10px 6px}
+.dock button.main{flex:1.7}
+.quit{align-self:flex-start;background:none;box-shadow:none;color:#cfd6ff;min-height:44px;padding:6px 4px;font-size:14px;text-decoration:underline}
+textarea{font:inherit;font-size:16px;width:100%;border:1px solid #8b93ad;border-radius:10px;padding:10px;margin:8px 0}
+details{margin-top:12px;font-size:14px;color:#dfe4ff}
+summary{cursor:pointer;padding:10px 0}
+/* おわりの画面 */
+.total{text-align:center;color:#fff}
+.total b{display:block;font-size:52px;line-height:1.2;color:var(--gold)}
+#list li{list-style:none;display:flex;gap:10px;font-size:15px;line-height:1.55;padding:10px 0;border-bottom:1px solid #e6e9f3}
+#list li:last-child,#pts li:last-child{border-bottom:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <section id="home">
     <a href="/">← トップ</a>
-    <h1>社会の記述・口頭クイズ</h1>
-    <p class="lead">問題が読み上げられたら、声で答えます。答え終わって4秒だまると判定します（「答え終わり」を押せばすぐ）。要点が全部言えていたらピンポン！わからないときは「パス」と言えます。</p>
+    <h1>社会の記述<br>口頭クイズ</h1>
+    <p class="lead">問題を聞いて、声で答えよう。<br>要点が全部言えたらピンポン！</p>
+    <div class="card">
+      <span class="cap" id="capr">出す範囲</span><div class="seg" id="range" role="group" aria-labelledby="capr"></div>
+      <span class="cap" id="capn">問題の数</span><div class="seg" id="count" role="group" aria-labelledby="capn"></div>
+    </div>
     <div class="units" id="units"></div>
-    <p class="msg">はじめにマイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
+    <p class="note">答え終わって4秒だまると判定します。わからないときは「パス」と言えます。まだ出ていない問題、前に✗だった問題の順に選びます（記録はこの端末だけ）。</p>
+    <p class="note">マイクの使用を聞かれたら「許可」を押してください。声は、文字にするためにブラウザの会社（Safariはアップル、Chromeはグーグル）へ送られることがあります。このサイトには保存しません。</p>
   </section>
 
   <section id="play" hidden>
     <div class="top"><span id="no"></span><span id="score"></span></div>
-    <div class="state" id="state" role="status"></div>
-    <div class="bar" id="barbox"><i id="bar"></i></div>
-    <p class="q" id="q" style="margin-top:14px"></p>
-    <div class="box"><b>聞き取った答え</b><div class="heard" id="heard"></div></div>
-    <div class="box" id="res" hidden><b>要点</b><ul id="pts"></ul><b style="margin-top:10px">解答例</b><div id="model"></div></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="q"><span id="q"></span><small id="need"></small></div>
+    <div class="stage" id="stage"><div class="ring" id="ring" aria-hidden="true"><span id="icon"></span></div><div><div id="state" role="status"></div><div id="sub"></div></div></div>
+    <div class="card" id="heardbox"><span class="cap">聞き取った答え</span><div class="heard" id="heard"></div></div>
+    <div class="card" id="res" hidden><span class="cap">要点</span><ul id="pts"></ul><div class="model"><span class="cap">解答例</span><div id="model"></div></div></div>
     <p class="msg" id="msg" hidden></p>
-    <div class="row" id="btns"></div>
     <details id="typebox"><summary>文字で答える・聞きまちがいを直す</summary>
       <textarea id="typed" rows="3" aria-label="文字で答える"></textarea>
-      <div class="row"><button id="typego">この文で判定する</button></div>
+      <button id="typego">この文で判定する</button>
     </details>
+    <button class="quit" id="quit">やめて、はじめの画面へ</button>
+    <div class="dock" id="btns"></div>
   </section>
 
   <section id="end" hidden>
-    <h1>おわり</h1>
-    <div class="state" id="total"></div>
-    <div class="box"><ul id="list"></ul></div>
-    <div class="row" id="endbtns"></div>
+    <h1>けっか発表</h1>
+    <div class="total"><b id="total"></b><span id="cheer"></span></div>
+    <div class="card"><ul id="list"></ul></div>
+    <div class="dock" id="endbtns"></div>
   </section>
 </div>
 <script>
 /* 社会の記述・口頭クイズ：問題と要点、判定（ブラウザとNodeで共通）
  *
- * 要点 points[]
- *   label … 足りないときに画面と音声で伝える言葉
- *   all   … この正規表現が全部あれば、その要点は言えたとみなす
- *   ng    … 逆の意味になる言い方。判定の前に答えから取りのぞく
+ * 1問＝ { id, unit（編）, ch（章）, no（原本の番号）, q（問題）, model（解答例）, points（要点） }
+ * 要点 P(伝える言葉, 正規表現, 逆の意味になる言い方, 打ち消し)
+ *   伝える言葉 … 足りないときに画面と音声で伝える
+ *   正規表現   … 配列なら全部あてはまったとき、その要点は言えたとみなす
+ *   逆の意味   … 判定の前に答えから取りのぞく（「酸素を抜く」など）
+ *   打ち消し   … これがあれば、ほかの言葉があってもその要点は言えていないとみなす
+ * 解答例に「または」「／」で並ぶものは、1つの要点の中で | でつなぐ（どれか1つでよい）。
  * 答えは norm() で空白と句読点を消してから調べる。
  * 音声認識は同じ読みの別の字を出すので（根→値・音 など）、それも入れておく。
- * 公開ページなので問題文は言い回しを変え、原本の番号は src に残す。 */
+ * 公開ページなので問題文は言い回しを変え、原本の番号は ch・no に残す。
+ * 図や表を見ないと答えられない問題は入れない（第1章24、第2章1・22・23・24）。 */
 (function (root) {
-  var Q = [
-    { id: 'c1-3', unit: 'chiri', src: '第1章 地理の記述①(3)',
-      q: '田植えのあと、6月から7月ごろに、田んぼの水をいったん抜いて、1週間ほど土をかわかす「中干し」を行います。何のために行うのでしょうか。',
-      read: 'たうえのあと、ろくがつからしちがつごろに、たんぼの水をいったんぬいて、いっしゅうかんほど、土をかわかす、なかぼしを行います。何のために行うのでしょうか。',
-      model: '土の中に酸素をいきわたらせて、稲が根をしっかり張れるようにするため。',
-      points: [
-        { label: '土の中に酸素をいきわたらせること', all: [/酸素|さんそ|空気/], ng: /(酸素|空気)を?(抜|ぬ[いくけ]|減ら|へら)/g },
-        { label: '稲が根をしっかり張れるようにすること', say: '稲が、ねを、しっかりはれるようにすること',
-          all: [/(根|値|音|ね)(っこ)?(が|を|の|は|も)?.{0,10}(張|貼|はる|はり|はれ|はら|伸|のび|のば|強|丈夫|じょうぶ|育|成長|生長|元気|腐)|(強い|丈夫な|しっかりした)(根|値|音)/] }
-      ] },
-    { id: 'c1-6', unit: 'chiri', src: '第1章 地理の記述①(6)',
-      q: '北海道でとれた生乳は、飲むための牛乳にするよりも、バターやチーズなどの乳製品に加工する方が多くなっています。それはなぜですか。',
-      read: '北海道でとれた、せいにゅうは、飲むための牛乳にするよりも、バターやチーズなどの、にゅうせいひんに加工するほうが、多くなっています。それはなぜですか。',
-      model: '大消費地から離れているため、加工せずに出荷することが難しいから。',
-      points: [
-        { label: '大消費地から離れていること', all: [/消費地|東京|都市|都会|首都|関東|本州|人口の?多|市場|消費者/, /遠|とお[いく]|離|はなれ|距離/], ng: /(遠く|離れて)(は)?(い)?ない/g },
-        { label: '加工しないまま出荷するのは難しいこと',
-          all: [/鮮度|新鮮|腐|くさ[るりっ]|傷|いた[むみん]|日持|ひもち|長持|悪くな|保存|(そのまま|牛乳のまま|生のまま|加工せず|加工しな|生乳|牛乳).{0,16}(難し|むずかし|できな|大変|運べな|不利|無理|困難|しにく|づらい)/] }
-      ] },
-    { id: 'c1-14', unit: 'chiri', src: '第1章 地理の記述①(14)',
-      q: '日本の経済が大きく発展した1960年代には、広葉樹を切って、かわりに針葉樹を植えることがさかんに行われました。それはなぜですか。',
-      read: '日本の経済が大きく発展した、せんきゅうひゃくろくじゅうねんだいには、こうようじゅを切って、かわりに、しんようじゅを植えることが、さかんに行われました。それはなぜですか。',
-      model: '針葉樹は広葉樹より生長が速く、幹もまっすぐに伸びるので、材木に加工しやすいから。',
-      points: [
-        { label: '生長が速いこと', say: 'せいちょうがはやいこと',
-          all: [/(成長|生長|育|伸び|のび|大きくな).{0,8}(早|速|はや)|(早く|速く|はやく|すぐ|短期間|短い(期間|時間|年月)).{0,8}(成長|生長|育|そだ|伸び|のび|大きく)|広葉樹.{0,10}(遅|おそ|時間がかか)/],
-          ng: /広葉樹(の方|のほう)?が(成長|生長|育つの)?(が|は|も)?(早|速|はや)|(早|速|はや)く(は)?な[いく]/g },
-        { label: '幹がまっすぐに伸びること', say: 'みきが、まっすぐにのびること', all: [/まっすぐ|真っ直ぐ|真っすぐ|真直ぐ|直線|曲がっていな|曲がらな/], ng: /(まっすぐ|真っ直ぐ|真っすぐ)(では|じゃ|に(は)?(伸び|のび|なら))な/g },
-        { label: '材木に加工しやすいこと', all: [/(加工|材木|木材|建築|建材|柱|板|家|住宅|製材).{0,12}(しやす|やす[いく]|向い|向き|適|てき|便利|楽|簡単)|使いやす|切りやす/], ng: /(しにくい|やすくない)/g }
-      ] }
-  ];
+  function P(label, re, ng, no) { return { label: label, all: Array.isArray(re) ? re : [re], ng: ng, no: no }; }
+  var Q = [];
+  function add(ch, no, q, model, points) { Q.push({ id: 'c' + ch + '-' + no, unit: 'chiri', ch: ch, no: no, q: q, model: model, points: points }); }
+
+  /* ===== 第1章 地理の記述① ===== */
+  add(1, 1, '戦後、米の生産調整が行われました。その理由と、結果としてどのような変化があったかを、「生産量」「減反政策」「転作」の3つの言葉を使って説明してください。',
+    '米の生産量が消費量を上回って余ってきたため、政府は減反政策をとり、転作や休耕をすすめた。', [
+      P('米の生産量が消費量を上回って、余ってきたこと', /生産量.{0,10}消費量.{0,6}(超え|こえ)|余っ|余り|余る|あまっ|あまり|上回|うわまわ|多くな|多すぎ|多かった|増え|ふえ|とれすぎ|作りすぎ|過剰|消費量?が(減|少な)/),
+      P('政府が減反政策をとったこと', /減反|げんたん|元旦政策/),
+      P('転作や休耕をすすめたこと', /転作|てんさく|添削|休耕|(ほか|他|別)の(作物|もの)/)]);
+  add(1, 2, '山の斜面に、階段のようにつくられた田を棚田といいます。近年、棚田を保存しようという動きが各地で見られます。なぜ、棚田を保存しようとしているのでしょうか。',
+    '棚田には、山くずれや地すべりなどを防ぐはたらきがあるから。', [
+      P('山くずれや地すべりなどを防ぐはたらきがあること', /(山崩れ|山くずれ|山が(崩|くず)れ|土砂|地すべり|地滑り|がけ|崖|洪水|こう水|災害).{0,14}(防|ふせ|止|減|起き(に|な)|起こりに|起こら|守|なりにく)|(防|ふせ)ぐ.{0,4}(山崩|土砂|地すべり|洪水|災害)|(水|雨).{0,8}(ため|たくわ|蓄|貯)/, null, /(起こり|起き|おこり|おき)やす/)]);
+  add(1, 3, '田植えのあと、6月から7月ごろに、田んぼの水をいったん抜いて、1週間ほど土をかわかす「中干し」を行います。何のために行うのでしょうか。',
+    '土の中に酸素をいきわたらせて、稲が根をしっかり張れるようにするため。', [
+      P('土の中に酸素をいきわたらせること', /通気性|酸素|さんそ|空気/, /(酸素|空気)を?(抜|ぬ[いくけ]|減ら|へら)/g, /(酸素|空気)[がを].{0,6}(入らな|入れな|通らな)/),
+      P('稲が根をしっかり張れるようにすること', /(根|値|音|ね)(っこ)?(が|を|の|は|も)?.{0,10}(張|貼|はる|はり|はれ|はら|伸|のび|のば|強|丈夫|じょうぶ|育|成長|生長|元気|腐ら(な|せな)|腐るのを|腐り(に|づ))|(強い|丈夫な|しっかりした)(根|値|音)/)]);
+  add(1, 4, '1991年に牛肉の輸入が自由化されたあと、国内の畜産農家は、どのような方法で外国産の牛肉と競争するようになりましたか。その工夫を説明してください。',
+    '松阪牛や米沢牛など、産地の名前のついた高級牛肉を生産するようにした。', [
+      P('松阪牛や米沢牛のような、産地の名前のついた高級牛肉を生産すること', /ブランド|銘柄|(産地|地域|地名|土地).{0,4}(名前|名)|松阪|松坂|米沢|神戸(牛|ビーフ)|近江牛|和牛|高級|高品質|(質|品質)の(高|良|よ|い)/)]);
+  add(1, 5, '北海道の、火山灰土が広がる畑作地帯では、連作障害を防ぐために、どのような工夫をしていますか。',
+    '一つの畑で作る作物を、年ごとに変える輪作を行う。', [
+      P('一つの畑で作る作物を、年ごとに変える輪作を行うこと', /輪作|りんさく|(作物|種類|作るもの|育てるもの|植えるもの).{0,14}(変え|かえ|替え|換え|順番|順ぐり|交代|ちが|違)|(違う|ちがう|別の|異なる|ほかの|他の)(種類の)?(作物|もの|野菜)|ローテーション|順番に|(同じ|おなじ)(作物|もの|野菜|種類).{0,8}(続けて?|連続).{0,6}ない/, /変えない|かえない/g, /輪作を?(し|は|やら)(ない|せず|しない)|輪作せず/)]);
+  add(1, 6, '北海道でとれた生乳は、飲むための牛乳にするよりも、バターやチーズなどの乳製品に加工する方が多くなっています。それはなぜですか。',
+    '大消費地から離れているため、加工せずに出荷することが難しいから。', [
+      P('大消費地から離れていること', [/消費地|東京|都市|都会|首都|関東|本州|人口の?多|市場|消費者/, /遠|とお[いく]|離|はなれ|距離|時間がかか/], /(遠く|離れて)(は)?(い)?ない/g),
+      P('加工しないまま出荷するのは難しいこと', /鮮度|新鮮|腐|くさ[るりっ]|傷|いた[むみん]|日持|ひもち|長持|悪くな|保存|(そのまま|牛乳のまま|生のまま|加工せず|加工しな|生乳|牛乳).{0,16}(難し|むずかし|できな|大変|運べな|不利|無理|困難|しにく|づらい)/)]);
+  add(1, 7, 'ぶたを大規模に飼育することには、どのような良い点がありますか。',
+    '一定の品質の畜産物を、安く大量に生産できる。', [
+      P('品質を一定にできること', /ばらつき.{0,6}(な|無|減|少|抑)|(品質|質|味|大きさ).{0,10}(一定|同じ|そろ|揃|均一|安定|保)|(一定|同じ|均一|安定した)の?(品質|質|味)/, null, /(一定|同じ)(で|に|では|じゃ)(は)?な(い|ら)/),
+      P('安く大量に生産できること', /大量|たくさん|多く|安く|安い|コスト|費用|効率/)]);
+  add(1, 8, 'たい肥とは、どのようなものですか。',
+    'わらや落ち葉、家畜のふんなどをまぜ、くさらせてつくったもの。', [
+      P('わらや落ち葉、家畜のふんなどを材料にすること', /わら|藁|落ち葉|落葉|枯れ葉|葉っぱ|うんこ|ふん|糞|フン|生ごみ|草|うんち|排せつ|排泄/),
+      P('それをまぜて、くさらせてつくった肥料であること', /腐|くさら|発酵|はっこう|分解|肥料|ひりょう/)]);
+  add(1, 9, '地産地消にはいろいろな利点があります。そのうち、生産者と消費者の距離が近いことで生まれる、消費者にとっての利点を説明してください。',
+    '新鮮なものを、安い価格で買うことができる。', [
+      P('新鮮なものが手に入ること', /新鮮|鮮度|とれたて|採れたて|取れたて|しんせん/),
+      P('安い価格で買えること', /安[いくか]|やす[くい]|(価格|値段|輸送費|費用).{0,8}(低|下が|抑|おさえ|かから)/)]);
+  add(1, 10, '「ブランド米」の人気が、地球環境に悪い影響を与えているかもしれない、という人がいます。そういう人は「自分の住む都道府県や、近くの県でとれたお米を積極的に食べるべきだ」と言います。それはなぜですか。',
+    '近くの産地の米を食べれば、遠くから運ぶときにトラックが出す排ガスなどの量を減らせて、地球環境を守ることにつながるから。', [
+      P('遠くから米を運ばなくてすむこと', /(近く|地元|近所).{0,8}(米|産地|とれ|作)|運|輸送|距離|トラック|近い|近け|遠[いくけ]|移動/, null, /運ぶほど.{0,12}(減|少な)/),
+      P('排ガスなどの排出量を減らせること', /排ガス|排気|廃棄ガス|はいガス|二酸化炭素|CO2|温室効果|排出|温暖化|(空気|大気).{0,4}(汚|よご)/, null, /運ぶほど.{0,12}(減|少な)/)]);
+  add(1, 11, 'ふつう、農産物や水産物がたくさんとれると、価格は下がります。ところがマグロの価格は、とれる量が変わっても、急には上がったり下がったりしにくくなっています。その理由を説明してください。',
+    'まぐろを冷凍して保存し、市場に売り出す時期と量を調節しているから。', [
+      P('冷凍して保存していること', /冷凍|れいとう|凍ら|こおら/, null, /冷凍(を)?(せず|しな|でき(な|ず))/),
+      P('売り出す時期や量を調節していること', /(時期|量|出荷|市場|タイミング|売る|売り).{0,14}(調節|調整|コントロール|決め|変え|分け|ずら|えら|選)|少しずつ(売|出)|計画的/, /(とれる|とる|取る|取れる|獲る|獲れる|漁獲)量?を?.{0,3}(決|調|制限)/g, /(調整|調節)(を)?(し(な|てな|ていな)|せず|でき(な|ず))/)]);
+  add(1, 12, '1970年代に、遠洋漁業の漁獲高が大きく減りました。その理由を説明してください。',
+    '200カイリの漁業専管水域が設けられ、漁場がせまくなったから。または、オイルショックで石油の値段が上がり、燃料を多く使う遠洋漁業では採算がとれなくなったから。', [
+      P('200カイリ水域で漁場がせまくなったこと、または、オイルショックで燃料が値上がりしたこと', /(漁場|(とれる|取れる|とる|取る|獲れる)(範囲|場所|所|海)).{0,8}(減|小さ|少な|せま|狭)|200(カイリ|海里|かいり|回り)|二百(カイリ|海里)|経済水域|専管水域|漁業水域|(漁場|とれる場所|とる場所).{0,6}(せま|狭)|オイルショック|石油危機|(石油|燃料|原油|エネルギー).{0,10}(高|上が|値上)/)]);
+  add(1, 13, 'スーパーの魚売り場で「海のエコラベル」を見かけることが増えました。このラベルがつくのは、どのような漁業でとられた水産物ですか。また、なぜそのような漁業が行われるようになったのですか。',
+    '持続可能な漁業でとられた水産物。魚やエビなどの乱獲で、海の生き物が減ってしまうから。', [
+      P('持続可能な漁業でとられたこと', /(将来|これから|ずっと|この先).{0,10}(とれ|取れ|獲れ|続け)|持続|サステ|(とりすぎ|取りすぎ|獲りすぎ|とり過ぎ)ない|(資源|環境|海|生態系)を?.{0,4}(守|考え|配慮)|(環境|海|自然)に(やさし|優し)/),
+      P('乱獲で、海の生き物が減ってしまうこと', /乱獲|らんかく|(とりすぎ|取りすぎ|獲りすぎ|とり過ぎ|取り過ぎ)(て|た|る|で|に|が)|(魚|生き物|生物|水産資源|資源|エビ).{0,12}(減|へっ|へる|少なく|なくな|いなくな|絶滅)/)]);
+  add(1, 14, '日本の経済が大きく発展した1960年代には、広葉樹を切って、かわりに針葉樹を植えることがさかんに行われました。それはなぜですか。',
+    'スギなどの針葉樹は、広葉樹より生長がはやく、幹もまっすぐに伸びるので、材木に加工しやすいから。', [
+      P('生長がはやいこと', /(成長|生長|育|伸び|のび|大きくな).{0,8}(早|速|はや)|(早く|速く|はやく|すぐ|短期間|短い(期間|時間|年月)).{0,8}(成長|生長|育|そだ|伸び|のび|大きく)|広葉樹.{0,10}(遅|おそ|時間がかか)/,
+        /広葉樹(の方|のほう)?が(成長|生長|育つの)?(が|は|も)?(早|速|はや)|(早|速|はや)く(は)?な[いく]/g, /広葉樹より.{0,4}(成長|生長|育つの).{0,3}(遅|おそ)/),
+      P('幹がまっすぐに伸びること', /まっすぐ|真っ直ぐ|真っすぐ|真直ぐ|直線|曲がっていな|曲がらな/, /(まっすぐ|真っ直ぐ|真っすぐ)(では|じゃ|に(は)?(伸び|のび|なら))な/g, /(まっすぐ|真っ直ぐ|真っすぐ)に?(伸び|のび|なら)な/),
+      P('材木に加工しやすいこと', /(加工|材木|木材|建築|建材|柱|板|家|住宅|製材).{0,12}(しやす|やす[いく]|向い|向き|適|てき|便利|楽|簡単)|使いやす|切りやす/, /(しにくい|やすくない)/g)]);
+  add(1, 15, '1920年代の自動車工場では、設計を一つにし、車体の色も黒だけにしました。そして、流れ作業で、働く人の動作をできるだけ単純にしていました。現代の日本の自動車工場が、これとちがう点を説明してください。',
+    'さまざまな色や形の自動車を生産している。また、部品の取り付けなど、一部の作業を機械に行わせている。', [
+      P('さまざまな色や形の自動車を生産していること', /(色|形|種類|車種).{0,8}異な|異なる(色|形|種類|車)|(さまざま|様々|いろいろ|色々|色んな|いろんな|多く|たくさん|多様|複数|違う|ちがう|好き|注文).{0,10}(色|形|種類|車|型|デザイン|設計)|(色|形|種類|車種).{0,8}(さまざま|様々|いろいろ|色々|多|たくさん|選|違|ちが)|多品種/),
+      P('一部の作業を機械に行わせていること', /機械|ロボット|自動[化で的]|コンピュータ|AI/)]);
+  add(1, 16, '日本では、1980年代になると、国内でのアルミニウムの精錬が急に減りました。それはなぜですか。アルミニウムを精錬する過程を考えて説明してください。',
+    'アルミニウムの精錬には大量の電気が必要だが、石油危機をきっかけに電気料金が上がったため。', [
+      P('精錬に大量の電気が必要なこと', /電気|電力|発電/),
+      P('石油危機をきっかけに、電気料金が上がったこと', /石油危機|オイルショック|(電気|電力|料金|電気代|費用|コスト|エネルギー|燃料|石油).{0,10}(高|上が|値上|足り|少な|(余|あま)りな|不足|かか)/, /(高|上が)(くな|ら)(い|かった|なかった)/g)]);
+  add(1, 17, '2011年から、液化天然ガスの輸入量が大きく増えました。その理由を説明してください。',
+    '東日本大震災で原子力発電所が停止したため、液化天然ガスを使った発電量が増えたから。', [
+      P('東日本大震災で、原子力発電所が停止したこと', /(原子力|原発|原子炉).{0,16}(停|止|とま|使え|でき|減|なくな|事故|動か)/, null, /(停止し|止まら|とまら)なく/),
+      P('そのかわりに、液化天然ガスを使う火力発電が増えたこと', /火力|(天然ガス|ガス|LNG).{0,14}(発電|電気)|(代わり|かわり|変わり|替わり)|補/, null, /(火力|ガス)(発電)?(の量)?[をが]?.{0,4}(減ら|減っ|減る|少なく)/)]);
+  add(1, 18, '地熱発電の問題点を説明してください。',
+    '国立公園の自然環境を破壊してしまうおそれがある。', [
+      P('国立公園などの自然環境を破壊してしまうおそれがあること', /(費用|お金|コスト|時間|年月).{0,8}(かか|高)|国立公園|自然|環境|景観|けいかん|景色|森林|温泉/, /(自然|環境)(に|へ)(は)?(やさし|優し|良|よ|いい)|(自然|環境)を?(壊さ|破壊し|こわさ)な/g)]);
+  add(1, 19, '世界の国や地域どうしの貿易では、関税をなくしていく動きが見られます。そのメリットは何ですか。',
+    '自国の製品の輸出がしやすくなる。', [
+      P('自分の国の製品を輸出しやすくなること', /輸出.{0,14}(しやす|やす[くい]|増|ふえ|でき|有利|さかん|盛ん|伸|のび)|(輸入|外国|他国|海外|相手国).{0,16}(安[くい]|やすく)|(安く|安い).{0,10}(輸入|買|手に入|製品)|貿易.{0,8}(しやす|さかん|盛ん|活発)|(外国|海外)で?.{0,6}売(れ|りやす)/, /輸出(が|を)?(し|でき)(にくく|なく)/g)]);
+  add(1, 20, '近年、日本の工場が中国や東南アジアに移り、「現地生産」がさかんに行われるようになりました。その理由を説明してください。',
+    '物価が安く、人件費や材料費を安くおさえることができるから。', [
+      P('人件費や材料費を安くおさえられること', /(雇|やと|人件費|費用|コスト).{0,12}(少な|節約|減ら)|(人件費|賃金|給料|給与|材料費|原料|物価|費用|コスト|労働力|働く人|土地).{0,16}(安|やす|低|抑|おさえ|かから)|(安い|安く|低い).{0,8}(人件費|賃金|給料|労働|働|作|つく|生産|材料|雇|やと)/, /(安く|低く)な(い|かった)/g)]);
+  add(1, 21, '日本が輸入するくだものは、昔とくらべて、種類も量も増えました。それはなぜですか。',
+    '外国からくだものを輸入するように求められたから。または、食生活が多様化し、消費者がいろいろなくだものを食べるようになったから。', [
+      P('外国から輸入するように求められたこと、または、食生活が多様化したこと', /輸入.{0,6}(制限|規制).{0,8}(緩|ゆる|なく|減)|(外国|海外|他国|アメリカ|相手|ほかの国|他の国).{0,20}(求め|要求|要望|圧力|頼|たの|言わ|せま|迫)|輸入.{0,10}(求め|要求|要望|自由化)|自由化|食生活|多様|洋食|欧米化|(いろいろ|色々|さまざま|様々|色んな|いろんな|珍し).{0,12}(食べ|ほし|欲し|好)/)]);
+  add(1, 22, '白神山地には、人の手がほとんど入っていないブナの天然林が広がっています。もし森林を切ると、貴重な動植物が失われるほかに、まわりの地域にはどのような問題が起こりますか。',
+    '土砂くずれが起こりやすくなる。または、海に栄養分がもたらされなくなり、漁業が打撃を受ける。', [
+      P('土砂くずれが起こりやすくなること、または、海に栄養分が届かなくなって漁業が打撃を受けること', /土砂|どしゃ|山崩|山くず|地すべり|地滑り|がけ崩|洪水|こう水|水害|土.{0,4}流|(海|川).{0,10}(栄養|養分)|(栄養|養分).{0,12}(海|川|魚|届か|流れ|なくな)|漁業|魚が?.{0,8}(減|とれな|いなくな)/)]);
+  add(1, 23, 'ヒートアイランド現象が起こる理由を説明してください。',
+    'エアコンの室外機や自動車、工場などから、たくさんの熱が出されるから。または、ビルや舗装道路が増えて、土や植物が減ったから。', [
+      P('エアコンや自動車などから熱がたくさん出ること、または、舗装道路などが増えて土や植物が減ったこと', /(エアコン|クーラー|室外機|自動車|車|工場|機械|人).{0,20}(熱|温かい空気|暖かい空気)|排熱|廃熱|(ビル|舗装|アスファルト|コンクリート|建物).{0,14}(増|多|ふえ|熱|覆|おお)|(土|植物|緑|木|森林|森|自然|水面|水田).{0,8}(減|少な|なくな|へっ)/)]);
+  add(1, 25, '阪神・淡路大震災のあと、各地で「震災に強いまちづくり」が行われるようになりました。どのような工夫が必要だと思いますか。あなたの考えを答えてください。',
+    '家と家の間をあける。電柱をなくして電線を地下にうめる。道路の幅を広げる。広い公園や空き地をつくる。', [
+      P('家と家の間をあける、電線を地下にうめる、道路を広げる、広い公園をつくる、などの工夫', /(家|建物|住宅|ビル).{0,10}(間|間隔|すき間|距離).{0,8}(あけ|開け|空け|広|とる|取る|離)|(電線|電柱|電信柱).{0,12}(地下|地中|なく|無く|うめ|埋)|(道|道路|道幅).{0,8}(広|ひろ)|(広い|大きい|大きな)(道|公園|空き地|広場)|(公園|空き地|広場|避難(所|場所)).{0,10}(作|つく|増|設|用意|整)|耐震|免震|(家|建物|ビル).{0,6}(頑丈|丈夫|がんじょう|じょうぶ|強く)|地震に強|燃えにく|(壊れ|倒れ|崩れ)(に?く|な)/)]);
+
+  /* ===== 第2章 地理の記述② ===== */
+  add(2, 2, '九州地方に、半導体の工場や、その関連工場が多いのはなぜですか。',
+    '半導体は小さく軽くて高価なため、飛行機や高速道路で運んでも採算がとれ、空港や高速道路の近くに工場が建てられたから。また、きれいな水や広い土地、労働力を得やすかったから。', [
+      P('半導体は、小さく軽くて高価なこと', /軽[いくか]|かるい|小さ[いくな]|小型|高価|(値段|価格|単価)が?高/),
+      P('空港や高速道路の近くで、運びやすいこと', /空港|飛行機|航空|高速道路|インターチェンジ/),
+      P('きれいな水や広い土地、労働力を得やすいこと', /(きれい|綺麗|豊富|豊か|良質|水).{0,6}(水|豊富|多|得|手に入|きれい)|(広い|安い)土地|土地.{0,6}(広|安|得|あ[るっ])|労働力|働く人|働き手|人手/)]);
+  add(2, 3, '沖縄県にアメリカ軍の基地が集中している理由を、沖縄の位置に注目して説明してください。',
+    '沖縄は、アジア各地に移動しやすい位置にあるから。', [
+      P('アジア各地に移動しやすい位置にあること', /(アジア|中国|台湾|朝鮮|韓国|フィリピン|東シナ海|ベトナム|大陸).{0,16}(近|移動|行きやす|行け|行く|中心|出やす|向か|真ん中|まんなか|位置|攻め|にらみ|見張|出撃|届)|(中心|近い|真ん中).{0,6}アジア/)]);
+  add(2, 4, '福岡市の空港や地下鉄には、英語以外の外国語の表示もあります。それはなぜですか。',
+    '韓国や中国から、福岡市にやってくる人が多いから。', [
+      P('韓国や中国から来る人が多いこと', /(韓国|中国|朝鮮|アジア|大陸|台湾|釜山).{0,20}(来|くる|きた|訪|おとず|近|多|観光|旅行|人)/)]);
+  add(2, 5, '沖縄は高温多雨で、本来なら稲作に適しているはずですが、稲作はさかんになりませんでした。その理由を説明してください。',
+    '島が小さく、川が短くて急なため、降った雨がすぐに海へ流れてしまい、水がしみこみやすい土地も多いので、水田に必要な水を確保しにくいから。', [
+      P('雨がすぐ海へ流れたり、地面にしみこんだりして、水田に必要な水を確保しにくいこと', /水.{0,10}(ため|溜め|貯め|保).{0,10}(難し|むずかし|できな|にく)|水はけ|水捌け|水ハケ|しみこ|染み込|しみ込|染みこ|川.{0,8}(短|急|みじか)|水.{0,14}(確保(し(に|づ)|でき(な|ず)|が(難|むず|大変|でき(な|ず)))|不足|足り|たまら|溜まら|ためられ|ためにく|少な|得にく|得られ|なくな)|石灰岩|海.{0,6}流/)]);
+  add(2, 6, '水俣病は、ある会社の工場排水が原因ではないかと疑われていたのに、対策が遅れてしまいました。その理由を説明してください。',
+    '工場の近くに多くの従業員が住んでいる、企業城下町であったから。', [
+      P('その会社で働く人が多く住む、企業城下町だったこと', /城下町|従業員|社員|働く|働い|勤め|つとめ|雇|やとわ|仕事|(生活|経済|くらし|暮らし|町|街|市).{0,12}(頼|支え|依存|たよ|ささえ|成り立)/)]);
+  add(2, 7, '九州の筑後川の下流には、クリークと呼ばれる、農業用の水路がたくさんありました。しかし近年は減っています。その理由を説明してください。',
+    '農業の機械化が進んで、耕地整理の必要性が高まり、網目のような水路があると、かえって非効率になったから。', [
+      P('農業の機械化が進んだこと', /機械|トラクター|コンバイン/),
+      P('耕地整理が必要になり、水路があると非効率になったこと', /耕地整理|区画|整理|整備|効率|邪魔|じゃま|不便|使いにく|(田|畑|農地|耕地).{0,8}(広|大き|まとめ)|(広い|大きな|大きい)(田|畑|農地|耕地)/)]);
+  add(2, 8, '太平洋や日本海などと比べると、瀬戸内海の海水はよごれやすくなっています。その理由を説明してください。',
+    '海の面積もせまく、陸地に囲まれているので、海水が循環しにくいから。', [
+      P('海がせまく、陸地に囲まれていること', /囲ま|かこま|せま[いくか]|狭|閉じ|閉鎖/, null, /囲まれて(おら|いな|な)/),
+      P('海水が循環しにくいこと', /(循環|じゅんかん|入れ替|入れかわ|入れ替わ|いれかわ|流れ|交換|動[かき]|出入り|混ざ).{0,10}(にく|ない|悪|わる|づら|少な|弱|おそ|遅|せず)|(たま|溜ま)りやす|とどま|流れ出(に|な)/, null, /悪くな(い|く)/)]);
+  add(2, 9, '瀬戸内工業地域が発展した理由の一つに、工業用地を得やすかったことがあります。工業用地を得やすかったのは、なぜですか。',
+    '瀬戸内海は遠浅の海だったため、うめ立てがしやすかったから。または、かつて広がっていた塩田の跡地を、工業用地に利用できたから。', [
+      P('遠浅の海でうめ立てがしやすかったこと、または、塩田の跡地を利用できたこと', /遠浅|とおあさ|浅い|浅く|浅か|埋め?立|うめ?立|うめたて|塩田|えんでん|円電|(塩|しお)を?(作|つく)/)]);
+  add(2, 10, '高知県の四万十川にかかっている橋には、手すりやガードレールのようなものがありません。このような橋には、どのような長所がありますか。',
+    '流されてきたものがひっかからないので、橋がこわされたり流されたりするのを防ぐことができる。', [
+      P('流されてきたものが、ひっかからないこと', /(引っかか|ひっかか|引っ掛か|引掛か)(ら|り(に|づ))|流木|(水|川).{0,6}(抵抗|力).{0,8}(受け|少な|小さ|弱|減)|(水|川).{0,6}(上を|受け流)|(たま|溜ま|ぶつか)(ら|りに)/),
+      P('橋がこわされたり流されたりしにくいこと', /橋.{0,20}(壊|こわ|流され(?!たもの|てき))|(壊れ|こわれ|流され|こわされ|壊され)(に?くい|に?くく|ない|なく|ず|づらい|るのを|たりするのを)/, null, /(壊れ|こわれ|流され)やす/)]);
+  add(2, 11, '広島市では、道路を走る路面電車が、今も大切な交通手段です。ほかの大都市のように地下鉄が発達しなかったのは、なぜですか。',
+    '太田川の三角州に発達した都市なので、地盤が弱いから。', [
+      P('三角州に発達した都市であること', /三角州|三角洲|デルタ|さんかくす/),
+      P('地盤が弱いこと', /(地盤|じばん|地面|土地|土).{0,8}(弱|よわ|ゆる|やわらか|柔らか|軟|悪|不安定)|(弱い|軟らかい|柔らかい|やわらかい|ゆるい)(地盤|土地|地面)|軟弱/, /弱くな/g)]);
+  add(2, 12, '紀伊山地の森林からは、すぎなどが切り出されています。森林は、木材を生産することのほかに、どのような役割を果たしていますか。',
+    '土砂くずれをふせぐ。地下水をたくわえる。空気をきれいにする。', [
+      P('土砂くずれを防ぐ、地下水をたくわえる、空気をきれいにする、などの役割', /(土砂|山崩|山くず|がけ|崖|洪水|こう水|災害|地すべり|地滑り|水害).{0,12}(防|ふせ|にく|ない|止|減|守)|(地下水|水|雨).{0,14}(たくわ|蓄|貯|ため|溜め|保|育|きれい)|空気.{0,8}(きれい|綺麗|浄化)|(二酸化炭素|CO2).{0,8}(吸|減|へら)|酸素.{0,8}(出|作|つく|増|供給|生)|温暖化.{0,6}(防|ふせ|止|おさえ|抑)|緑のダム|水源|(動物|生き物|生物|鳥).{0,10}(すみか|住|すむ|守)/, null, /二酸化炭素を増|酸素を減/)]);
+  add(2, 13, '近年では、都市でも洪水が起こることがあります。都市で洪水が起こりやすくなった理由を説明してください。',
+    '舗装道路が増え、森林や水田が減ってしまったために、降った雨がすぐに排水溝に流れこんでしまうから。', [
+      P('舗装道路が増えて、森林や水田が減ったこと', /舗装|ほそう|包装|アスファルト|コンクリート|(森林|森|木|緑|水田|田んぼ|土|田畑).{0,8}(減|へっ|少な|なくな)/),
+      P('降った雨が、すぐに排水溝などへ流れこむこと', /(雨|水).{0,18}(すぐ|一気|いっき|一度|急に|いっぺん|流れ込|流れこ|あふれ|溢れ)|(しみこ|染み込|しみ込|染みこ|吸収さ?|吸い?込)(ま|め|し?な|れ|みに)|吸収(でき|され|し)な|(しみこみ|染み込み|しみ込み)にく/)]);
+  add(2, 14, '日本では昔から、山は雨ごいの対象にされてきました。実際に、山には雨を降らせるしくみがあります。それはどのようなしくみですか。具体的に説明してください。',
+    '湿った空気が山にぶつかり、上昇気流が起きることで雲が発生して、雨が降る。', [
+      P('湿った空気が山にぶつかること', /(空気|風|水蒸気|水分).{0,16}(ぶつか|あた[るっり]|当た|沿)|山.{0,6}(ぶつか|当た|あた[るっり]|登|のぼ|沿)/),
+      P('上昇気流が起きること', /上へ|持ち上|上昇|じょうしょう|(空気|風|山|それ).{0,12}(のぼ|昇|登|上[がっりに])|上に/),
+      P('雲が発生すること', /雲|くも/)]);
+  add(2, 15, '印刷業は、とくに東京都でさかんです。東京都に新聞社や出版社が多く集まっているのは、なぜですか。',
+    '政治・文化・経済の中心なので、情報が集まりやすいから。', [
+      P('東京が、政治や文化、経済の中心であること', /中心|首都|政治|経済|文化|国会|官庁|役所/),
+      P('情報が集まりやすいこと', /情報|ニュース/)]);
+  add(2, 16, '関東平野の北部では「からっ風」が吹くため、屋敷森が見られます。「からっ風」とは、どのような風ですか。',
+    '冬の季節風が、日本海側に雪を降らせたあと、越後山脈を越えて吹き降ろす乾燥した風。', [
+      P('冬の季節風であること', /季節風|冬|北西/),
+      P('日本海側に雪を降らせたあと、山脈を越えて吹き降ろすこと', /(山脈|山|越後).{0,8}(越|こえ|超|から|吹)|雪.{0,8}(降|ふ|落と).{0,6}(あと|後)|日本海/),
+      P('乾燥していること', /(水分|湿気|水蒸気).{0,4}(少な|な[いく])|乾|かわい|渇い|カラカラ|からから|水分が?(な|少)/)]);
+  add(2, 17, '東京の都心部では、だれもが気軽に使えるコミュニティバスを走らせる地域が増えています。その主な理由を、人口の変化と結びつけて説明してください。',
+    '高齢化が進み、免許を返納したり、自分で運転できなかったりする高齢者が増えているため、移動手段を確保する必要があるから。', [
+      P('高齢化が進み、運転できない高齢者が増えていること', /年を?(取|と)った|高齢|お年寄り|老人|年寄/),
+      P('移動手段を確保する必要があること', /の足(に|と)|(運転|車).{0,8}(できな|乗れな).{0,8}(ため|人(でも|が|の|に))|移動|交通手段|交通の?便|足が|買い物|買物|病院|通院|外出|出かけ|(運転|車|免許).{0,14}(代わり|かわり)/)]);
+  add(2, 18, '小笠原諸島へ行く船では、船をおりるときに、乗客が靴の裏を洗うことになっています。それはなぜですか。',
+    '靴の裏についているかもしれない、外来種の種を取り除くため。', [
+      P('外来種の種などを、島に持ちこませないこと', /いない(生き物|生物|植物|草|種)|外来|がいらい|固有|生態系|持ち?込|もちこ|(外|ほか|他|本土|別の場所|よそ).{0,10}(種|植物|生物|生き物)|(植物|生物|生き物).{0,10}(入って|入れ|入ら|入る|運)|(植物|草|花).{0,4}(種|たね)|種(が|を).{0,8}(つ|付|取|と|落)/, null, /(持ち?込んで|もちこんで|持ち?込み).{0,4}(増|広|たい)/)]);
+  add(2, 19, '北海道の札幌市には、冬の体育の授業がほとんどスキーになる学校があります。一方、帯広市には、校庭に水をまいてスケートリンクをつくる学校があります。このようなちがいがあるのは、なぜですか。気候のちがいに注目して説明してください。',
+    '札幌のある日本海側は冬に雪が多いのに対して、帯広のある太平洋側は雪が少ないから。', [
+      P('札幌のある日本海側は、雪が多いこと', /札幌.{0,6}帯広より.{0,8}雪.{0,3}(多|降)|帯広より.{0,8}札幌.{0,8}雪.{0,3}(多|降)|(札幌|日本海)[^帯太]{0,14}(雪|積雪|降雪)[^帯太少]{0,8}(多|おお|たくさん|積も|つも|ふる|降る|降り|よく)|(札幌|日本海)[^帯太]{0,8}(たくさん|多く|よく)[^帯太]{0,4}雪|雪[^少]{0,4}(多|たくさん)[^帯太]{0,8}(札幌|日本海)/, /雪(が|は|も)?(あまり)?(降ら|ふら|積もら|多く)な/g),
+      P('帯広のある太平洋側は、雪が少ないこと', /札幌.{0,6}帯広より.{0,8}雪.{0,3}(多|降)|帯広より.{0,8}札幌.{0,8}雪.{0,3}(多|降)|(帯広|太平洋|十勝|おびひろ)[^札日]{0,16}(少な|すくな|降ら|ふら|積もら|つもら|晴|乾)|雪?が?(少ない|降らない)(のが|のは)?(帯広|太平洋)/)]);
+  add(2, 20, '南部鉄器づくりは、江戸時代に藩に守られて育った伝統工業です。現在の岩手県で行われるようになったのは、なぜですか。',
+    '原料である砂鉄や、燃料である木炭など、生産に必要な資源を地域で手に入れることができたから。', [
+      P('原料の砂鉄が、地元でとれたこと', /砂鉄|さてつ|鉄鉱|原料|材料|資源|鉄が(と|取|採|豊)/),
+      P('燃料の木炭が、地元で手に入ったこと', /木炭|もくたん|炭|燃料|森林|まき|薪/)]);
+  add(2, 21, '鹿島港や苫小牧港は、掘り込み港として有名です。掘り込み港とはどのような港か、その利点がわかるように説明してください。',
+    '砂浜海岸の陸地を掘りこんでつくった港で、水深の深い港を新しくつくることができ、大型船が着岸できる。また、港のすぐそばに工場を建てやすい。', [
+      P('砂浜などの陸地を掘りこんでつくった港であること', /(陸|砂浜|海岸|土地|地面|内陸).{0,10}(掘|ほっ|ほり|彫|削|けず)/, null, /(掘ら|ほら)(ず|な)/),
+      P('水深が深く、大型船が着岸できること', /(大型|大き[いな]|大きめの|巨大な|タンカー).{0,6}(船|タンカー)|大型船|タンカー|(深い|深く)/, null, /(深く|入れ)な(い|く)/),
+      P('港のすぐそばに、工場を建てやすいこと', /工場|工業|コンビナート/, null, /工場.{0,6}(建て|作|つく)(られ|れ|りにく|にく)(な|ず|い)/)]);
+  add(2, 25, '長野県の上高地は、国立公園の中にある、とてもめずらしい高原の平地です。上高地では、一年中、自家用車の乗り入れが途中までに制限されています。交通事故を防ぐことのほかに、どのような理由が考えられますか。2つ答えてください。',
+    '駐車スペースに限りがあるため。車の排ガスによる自然環境の破壊を防ぐため。', [
+      P('駐車できる場所に限りがあること', /駐車|ちゅうしゃ|注射(場|スペ)|車を.{0,4}(とめ|止め|停め|置)|(場所|土地|スペース|道|道路|平地).{0,8}(せま|狭|少な|限|足り|広くな)|渋滞|混雑/, null, /(駐車|場所|スペース).{0,8}(十分|たくさんあ|広い(から|の))/),
+      P('車の排ガスなどから、自然環境を守ること', /排ガス|排気|はいガス|廃棄ガス|自然|環境|(植物|動物|生き物|生態系|景色|景観)/, null, /(汚さ|壊さ|こわさ)ない(から|ので)/)]);
+
+  /* 音声の読みまちがいを防ぐための言いかえ（読み上げだけに使う） */
+  var YOMI = [['棚田', 'たなだ'], ['田植え', 'たうえ'], ['中干し', 'なかぼし'], ['生乳', 'せいにゅう'], ['乳製品', 'にゅうせいひん'], ['稲作', 'いなさく'],
+    ['稲が根を', 'いねが、ねを'], ['減反', 'げんたん'], ['休耕', 'きゅうこう'], ['転作', 'てんさく'], ['輪作', 'りんさく'], ['連作', 'れんさく'], ['地産地消', 'ちさんちしょう'],
+    ['ブランド米', 'ブランドまい'], ['松阪牛', 'まつさかうし'], ['米沢牛', 'よねざわぎゅう'], ['広葉樹', 'こうようじゅ'], ['針葉樹', 'しんようじゅ'], ['生長', 'せいちょう'], ['幹が', 'みきが'], ['材木', 'ざいもく'],
+    ['大消費地', 'だいしょうひち'], ['漁場', 'ぎょじょう'], ['漁獲高', 'ぎょかくだか'], ['遠浅', 'とおあさ'], ['塩田', 'えんでん'], ['跡地', 'あとち'],
+    ['白神山地', 'しらかみさんち'], ['紀伊山地', 'きいさんち'], ['四万十川', 'しまんとがわ'], ['筑後川', 'ちくごがわ'], ['水俣病', 'みなまたびょう'], ['上高地', 'かみこうち'],
+    ['鹿島港', 'かしまこう'], ['苫小牧港', 'とまこまいこう'], ['掘り込み港', 'ほりこみこう'], ['帯広', 'おびひろ'], ['小笠原', 'おがさわら'], ['南部鉄器', 'なんぶてっき'], ['砂鉄', 'さてつ'],
+    ['屋敷森', 'やしきもり'], ['からっ風', 'からっかぜ'], ['企業城下町', 'きぎょうじょうかまち'], ['耕地整理', 'こうちせいり'], ['三角州', 'さんかくす'], ['外来種の種', 'がいらいしゅの、たね'], ['排ガス', 'はいガス'],
+    ['瀬戸内海', 'せとないかい'], ['瀬戸内', 'せとうち'], ['その他', 'そのた'], ['山地', 'さんち']];
+  function yomi(s) { YOMI.forEach(function (y) { s = s.split(y[0]).join(y[1]); }); return s.replace(/[「」]+/g, '、').replace(/、+/g, '、').replace(/。、/g, '。').replace(/^、/, ''); }   // かぎかっこの所で少し間をあける
+
   function norm(s) {
-    return String(s || '').normalize('NFKC').replace(/[\s、。,.・!?「」『』ー〜-]/g, '');
+    return String(s || '').normalize('NFKC').replace(/[\s、。,.・!?「」『』〜~-]/g, '');
   }
   function hit(p, s) {
     s = norm(s);
+    if (p.no && p.no.test(s)) return false;
     if (p.ng) s = s.replace(p.ng, '×');
     return p.all.every(function (r) { return r.test(s); });
   }
@@ -128,8 +331,17 @@ summary{cursor:pointer;padding:8px 0}
     return { got: got, ok: got.every(Boolean), n: got.filter(Boolean).length,
       miss: q.points.filter(function (p, i) { return !got[i]; }) };
   }
-  function isPass(s) { return /^(えっと|えーと|えと|うん|うーん)?(パス|ぱす|わかりません|わからない|分かりません|分からない|ギブアップ)(です)?$/.test(norm(s)) || /^(ギブアプ|ギブアップ)$/.test(norm(s)); }
-  var api = { Q: Q, norm: norm, judge: judge, isPass: isPass };
+  function isPass(s) { return /^(えっと|えーと|えと|うん|うーん)?(パス|ぱす|わかりません|わからない|分かりません|分からない|ギブアップ)(です)?$/.test(norm(s)); }
+  /* 出す順：まだ出していない問題 → 前に✗だった問題 → 前に○だった問題（それぞれの中はランダム） */
+  function pick(list, n, seen, rnd) {
+    rnd = rnd || Math.random;
+    var key = list.map(function (q) { var s = seen[q.id]; return { q: q, k: (s === undefined ? 0 : s ? 2 : 1) + rnd() * 0.99 }; });
+    key.sort(function (a, b) { return a.k - b.k; });
+    key = key.slice(0, n || key.length).map(function (x) { return x.q; });
+    for (var i = key.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = key[i]; key[i] = key[j]; key[j] = t; }
+    return key;
+  }
+  var api = { Q: Q, norm: norm, judge: judge, isPass: isPass, yomi: yomi, pick: pick };
   if (typeof module !== 'undefined') module.exports = api; else root.KJ = api;
 })(this);
 
@@ -144,10 +356,17 @@ var $=function(i){return document.getElementById(i)};
 var list=[],idx=0,log=[],unit='',cur=null,phase='home';
 var run=0;            // 場面が変わるたびに増やす。古い音声や時計の知らせを無視するため
 var rec=null,ticker=null,ac=null,micReady=false,silent=false;
-var kept=[],live=[],t0=0,lastVoice=0,fails=0;
+var kept=[],live=[],t0=0,lastVoice=0,fails=0,again=false;
 
-function show(id){['home','play','end'].forEach(function(s){$(s).hidden=s!==id})}
-function setState(t,c){$('state').textContent=t;$('state').className='state '+(c||'')}
+function show(id){['home','play','end'].forEach(function(s){$(s).hidden=s!==id});window.scrollTo(0,0)}
+function setState(t,c,icon,sub){$('state').textContent=t;$('stage').className='stage '+(c||'');$('icon').textContent=icon||'…';$('sub').textContent=sub||''}
+function ring(p){$('ring').style.setProperty('--p',Math.max(0,Math.min(1,p)))}
+function dots(){var d=$('dots');d.innerHTML='';list.forEach(function(q,i){var e=document.createElement('i');e.className=log[i]?(log[i].ok?'o':'x'):i===idx?'now':'';d.appendChild(e)})}
+/* 出した問題の記録（この端末だけ）：id → 最後に○だったか */
+function load(k,d){try{return JSON.parse(localStorage.getItem('kijutsu.'+k))||d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem('kijutsu.'+k,JSON.stringify(v))}catch(e){}}
+var opt=load('opt',{});if([0,1,2].indexOf(opt.ch)<0)opt.ch=0;if([5,10,0].indexOf(opt.n)<0)opt.n=5;
+function pool(u){return KJ.Q.filter(function(q){return q.unit===u&&(!opt.ch||q.ch===opt.ch)})}
 function msg(t){$('msg').textContent=t||'';$('msg').hidden=!t}
 function buttons(box,arr){box.innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[0];if(a[2])b.className='main';b.onclick=a[1];box.appendChild(b)})}
 function wait(sec,f){var r=run;setTimeout(function(){if(r===run)f()},sec*1000)}
@@ -158,11 +377,18 @@ function tone(f,at,len,type,vol){var o=ac.createOscillator(),g=ac.createGain(),t
   o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);
   if(type==='sine')g.gain.exponentialRampToValueAtTime(.001,t+len);else{g.gain.setValueAtTime(vol,t+len-.03);g.gain.linearRampToValueAtTime(0,t+len)}
   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len)}
+/* クイズ番組の不正解のブザー：にごった低い音（のこぎり波を少しずらして重ねる）。
+   iPhoneのスピーカーは低い音が出にくいので、倍の高さの音も重ねる */
+function buzz(at,len){var t=ac.currentTime+at,g=ac.createGain(),f=ac.createBiquadFilter();
+  f.type='lowpass';f.frequency.value=2600;f.Q.value=.7;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.008);g.gain.setValueAtTime(.2,t+len-.025);g.gain.linearRampToValueAtTime(0,t+len);
+  [[116.5,'sawtooth'],[123.5,'sawtooth'],[233,'square'],[239,'sawtooth']].forEach(function(x){var o=ac.createOscillator();o.type=x[1];o.frequency.value=x[0];o.connect(f);o.start(t);o.stop(t+len+.02)});
+  f.connect(g);g.connect(ac.destination)}
 function chime(kind){
   if(!ac)return;
   var play=function(){
     if(kind==='ok'){tone(1318.5,0,.35,'sine',.5);tone(1046.5,.2,.6,'sine',.5);tone(1318.5,.65,.35,'sine',.5);tone(1046.5,.85,.9,'sine',.5)}
-    else if(kind==='ng'){tone(130,0,.25,'square',.22);tone(138,0,.25,'square',.22);tone(130,.35,.75,'square',.22);tone(138,.35,.75,'square',.22)}
+    else if(kind==='ng'){buzz(0,.16);buzz(.24,.85)}                       // ブッ・ブーーッ
     else tone(880,0,.15,'sine',.35)};
   if(ac.state==='running')play();else ac.resume().then(play).catch(function(){});
 }
@@ -218,8 +444,8 @@ function startRec(){
 }
 function micTrouble(t){
   run++;stopRec();clearInterval(ticker);phase='trouble';micReady=false;
-  setState('マイクを確かめてください');msg(t);$('typebox').open=true;
-  buttons($('btns'),[['マイクで答える',function(){msg('');listen()},1],['やめる',goHome]]);
+  setState('マイクを確かめてください','','🎤');msg(t);$('typebox').open=true;
+  buttons($('btns'),[['マイクで答える',function(){msg('');listen()},1]]);
 }
 
 /* ---- 進行 ---- */
@@ -227,39 +453,39 @@ function start(u,only){
   unit=u;
   if(!ac){var C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}
   if(ac)ac.resume();
-  list=(only||KJ.Q.filter(function(q){return q.unit===u})).slice();
-  for(var i=list.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=list[i];list[i]=list[j];list[j]=t}
+  list=KJ.pick(only||pool(u),only?0:opt.n,load('seen',{}));
   idx=0;log=[];show('play');
   if(window.speechSynthesis){var u0=new SpeechSynthesisUtterance(' ');u0.volume=0;speechSynthesis.speak(u0)}  // 押した瞬間に音を出せるようにする
   run++;prepare();
   if(!SR){silent=true;ask();msg('このブラウザは声の聞き取りに対応していません。iPhoneはSafari、MacはSafariかChromeで開いてください。下の欄に文字で答えることはできます。');return}
   if(micReady){ask();return}
   /* 最初の1回だけ、押した瞬間にマイクの許可をもらっておく */
-  var r=run,x=new SR(),gone=false;setState('マイクの準備中…');rec=x;
+  var r=run,x=new SR(),gone=false;setState('マイクの準備中…','','🎤');rec=x;
   var ok=function(){if(gone||r!==run)return;gone=true;micReady=true;stopRec();setTimeout(function(){if(r===run)ask()},300)};
   x.lang='ja-JP';x.onstart=ok;
   x.onerror=function(){if(gone||r!==run)return;gone=true;micTrouble('マイクか音声入力が使えません。マイクを許可し、端末の設定で「音声入力」がオンか確かめて、「マイクで答える」を押してください。')};
   try{x.start()}catch(e){x.onerror()}
 }
+function item(ok,t){var li=document.createElement('li'),b=document.createElement('b'),d=document.createElement('span');li.className=ok?'o':'x';b.textContent=ok?'○':'×';d.textContent=t;li.appendChild(b);li.appendChild(d);return li}
 function prepare(){
-  cur=list[idx];kept=[];live=[];fails=0;
-  $('no').textContent='第'+(idx+1)+'問 / '+list.length+'問';
+  cur=list[idx];again=false;window.scrollTo(0,0);kept=[];live=[];fails=0;
+  $('no').textContent='第'+(idx+1)+'問（全'+list.length+'問）';
   $('score').textContent='正解 '+log.filter(function(l){return l.ok}).length;
-  $('q').textContent=cur.q;$('heard').textContent='';$('typed').value='';$('res').hidden=true;$('bar').style.width='100%';msg('');
-  buttons($('btns'),[['やめる',goHome]]);
+  $('q').textContent=cur.q;$('heard').textContent='';$('typed').value='';$('res').hidden=true;$('need').textContent='要点は'+cur.points.length+'つ';$('typebox').open=false;ring(1);dots();msg('');
+  buttons($('btns'),[]);
 }
 function ask(){
   run++;stopRec();clearInterval(ticker);phase='ask';prepare();
-  setState('問題！');
-  buttons($('btns'),[['早押し！ 答える',function(){listen()},1],['やめる',goHome]]);
-  speak('だい'+(idx+1)+'もん。'+cur.read,listen);
+  setState('問題！','','🔊','よく聞いてね');
+  buttons($('btns'),[['早押しで答える',function(){listen()},1]]);
+  speak('だい'+(idx+1)+'もん。'+KJ.yomi(cur.q),listen);
 }
 function listen(){
   run++;if(window.speechSynthesis)speechSynthesis.cancel();
   phase='listen';kept=[];live=[];fails=0;$('heard').textContent='';
-  if(silent||!SR){setState('文字で答えてください');$('typebox').open=true;buttons($('btns'),[['パス',function(){finish(true)}],['やめる',goHome]]);return}
-  setState('🎤 答えをどうぞ','listen');
-  buttons($('btns'),[['答え終わり',function(){finish()},1],['パス',function(){finish(true)}],['やめる',goHome]]);
+  if(silent||!SR){setState('文字で答えてください','','✎');$('typebox').open=true;buttons($('btns'),[['パス',function(){finish(true)}]]);return}
+  setState('答えをどうぞ','listen','🎤','要点は'+cur.points.length+'つ。だまると判定します');
+  buttons($('btns'),[['答え終わり',function(){finish()},1],['パス',function(){finish(true)}]]);
   session('auto');
   t0=Date.now();lastVoice=0;startRec();
   var r=run;clearInterval(ticker);
@@ -267,7 +493,7 @@ function listen(){
     if(r!==run){return}
     if(document.activeElement===$('typed')){t0=Date.now();if(lastVoice)lastVoice=t0;return}   // 文字で直しているあいだは待つ
     var now=Date.now(),left=lastVoice?1-(now-lastVoice)/(QUIET*1000):1-(now-t0)/(THINK*1000);
-    $('bar').style.width=Math.max(0,left*100)+'%';
+    ring(left);
     if(lastVoice&&now-lastVoice>1500&&KJ.isPass(texts()[0]))finish(true);
     else if(left<=0)finish();
   },100);
@@ -280,31 +506,44 @@ function finish(pass){
   session('playback');msg('');
   log[idx]={q:cur,ok:j.ok};
   $('score').textContent='正解 '+log.filter(function(l){return l&&l.ok}).length;
-  $('bar').style.width='0';
-  $('pts').innerHTML='';cur.points.forEach(function(p,i){var li=document.createElement('li');li.textContent=(j.got[i]?'○ ':'✗ ')+p.label;$('pts').appendChild(li)});
+  ring(1);if(!again){var seen=load('seen',{});seen[cur.id]=j.ok;save('seen',seen)}dots();   // 答えを聞いてからの言い直しは、できた数に入れない
+  $('pts').innerHTML='';cur.points.forEach(function(p,i){$('pts').appendChild(item(j.got[i],p.label))});
   $('model').textContent=cur.model;$('res').hidden=false;
-  setState(j.ok?'⭕️ 正解！':(pass?'パス':'❌ '+cur.points.length+'つのうち'+j.n+'つ言えた'),j.ok?'ok':'ng');
+  setState(j.ok?'正解！':pass?'パス':j.n?'おしい！':'ざんねん…',j.ok?'ok':'ng',j.ok?'○':'×',cur.points.length+'つの要点のうち、'+j.n+'つ言えた');
   var next=function(){idx++;if(idx<list.length)ask();else ending()};
-  buttons($('btns'),[[idx+1<list.length?'次の問題へ':'結果を見る',next,1],['もう一度答える',function(){$('res').hidden=true;listen()}],['やめる',goHome]]);
+  buttons($('btns'),[[idx+1<list.length?'次の問題へ':'結果を見る',next,1],['もう一度答える',function(){$('res').hidden=true;msg('');again=true;listen()}]]);
   chime(j.ok?'ok':'ng');
   if(j.ok){wait(1.8,function(){speak('正解！',function(){wait(NEXT_OK,next)})});return}
-  var say=(j.n?'おしい！':'')+'足りない要点は、'+j.miss.map(function(p){return p.say||p.label}).join('。それと、')+'です。';
+  var say=(j.n?'おしい！':'')+'足りない要点は、'+j.miss.map(function(p){return KJ.yomi(p.label)}).join('。それと、')+'です。';
   wait(1.4,function(){speak(say,function(){wait(NEXT_NG,function(){if(!$('typebox').open)next()})})});
 }
 function ending(){
   run++;stopRec();phase='end';show('end');
   var n=log.filter(function(l){return l.ok}).length,bad=log.filter(function(l){return !l.ok}).map(function(l){return l.q});
-  $('total').textContent=list.length+'問中 '+n+'問 正解';$('total').className='state '+(bad.length?'':'ok');
-  $('list').innerHTML='';log.forEach(function(l){var li=document.createElement('li');li.textContent=(l.ok?'○ ':'✗ ')+l.q.q;li.style.marginBottom='8px';$('list').appendChild(li)});
-  buttons($('endbtns'),(bad.length?[['✗だけもう一度',function(){start(unit,bad)},1]]:[]).concat([['はじめから',function(){start(unit)},!bad.length],['編を選ぶ',goHome]]));
+  $('total').textContent=n+' / '+list.length;$('cheer').textContent=bad.length?'✗の問題をもう一度やってみよう':'全問正解！';
+  $('list').innerHTML='';log.forEach(function(l){$('list').appendChild(item(l.ok,l.q.q))});
+  buttons($('endbtns'),(bad.length?[['✗だけもう一度',function(){start(unit,bad)},1]]:[]).concat([['次の問題',function(){start(unit)},!bad.length],['もどる',goHome]]));
   speak(list.length+'問中、'+n+'問、正解です。',function(){});
 }
-function goHome(){run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();phase='home';show('home')}
+function goHome(){run++;stopRec();clearInterval(ticker);if(window.speechSynthesis)speechSynthesis.cancel();phase='home';show('home');home();window.scrollTo(0,0)}
+$('quit').onclick=goHome;
 
 $('typego').onclick=function(){if(!KJ.norm($('typed').value)||phase==='home')return;phase='typed';$('typebox').open=false;$('heard').textContent=$('typed').value;finish()};
-document.addEventListener('visibilitychange',function(){if(document.hidden&&(phase==='ask'||phase==='listen')){run++;stopRec();clearInterval(ticker);speechSynthesis&&speechSynthesis.cancel();phase='pause';setState('一時停止中');buttons($('btns'),[['この問題から再開',function(){ask()},1],['やめる',goHome]])}});
-UNITS.forEach(function(u){var n=KJ.Q.filter(function(q){return q.unit===u[0]}).length,b=document.createElement('button');
-  b.innerHTML=u[1]+(n?' スタート':'')+'<small>'+(n?'お試し '+n+'問・ランダム':'準備中')+'</small>';b.disabled=!n;if(n)b.className='main';b.onclick=function(){start(u[0])};$('units').appendChild(b)});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&(phase==='ask'||phase==='listen')){run++;stopRec();clearInterval(ticker);speechSynthesis&&speechSynthesis.cancel();phase='pause';setState('一時停止中','','Ⅱ');buttons($('btns'),[['この問題から再開',function(){ask()},1]])}});
+function seg(id,key,arr){$(id).innerHTML='';arr.forEach(function(a){var b=document.createElement('button');b.textContent=a[1];b.setAttribute('aria-pressed',opt[key]===a[0]);b.onclick=function(){opt[key]=a[0];save('opt',opt);home()};$(id).appendChild(b)})}
+function home(){
+  seg('range','ch',[[0,'全部'],[1,'第1章'],[2,'第2章']]);seg('count','n',[[5,'5問'],[10,'10問'],[0,'全部']]);
+  var seen=load('seen',{}),box=$('units'),soon=document.createElement('div');box.innerHTML='';soon.className='soon';
+  UNITS.forEach(function(u){
+    var all=KJ.Q.some(function(q){return q.unit===u[0]}),p=pool(u[0]),b=document.createElement('button'),m=document.createElement('small');
+    b.textContent=u[1]+(all?' スタート':'');
+    m.textContent=all?p.length+'問のうち、できた '+p.filter(function(q){return seen[q.id]===true}).length+'問・まだ '+p.filter(function(q){return !(q.id in seen)}).length+'問':'準備中';
+    b.appendChild(m);
+    if(all){b.className='main';b.onclick=function(){start(u[0])};box.appendChild(b)}else{b.disabled=true;soon.appendChild(b)}
+  });
+  box.appendChild(soon);
+}
+home();
 if(window.speechSynthesis)speechSynthesis.getVoices();
 })();
 </script>
