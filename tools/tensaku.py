@@ -95,6 +95,17 @@ def check(d):
     return err
 
 
+# 教材ごとの見た目（2026-12-26 ユーザーの指示。ぱっと見でどの教材か分かるように、色と帯の形を変える。白黒で刷っても帯の形で分かる）
+LOOK = {'スタンダード': ('#0f766e', '#fff', '#0f766e'), 'スパート': ('#c2410c', '#c2410c', '#fff'), 'NNOP': ('#6d28d9', 'repeating-linear-gradient(135deg,#ede9fe 0 2mm,#fff 2mm 4mm)', '#6d28d9')}
+
+
+def look(d):
+    c, bg, fg = next((v for k, v in LOOK.items() if k in d['教材']), ('#1c2430', '#fff', '#1c2430'))
+    return (f'@page{{@top-right{{content:"{d["教材"]}";font:700 9pt "Hiragino Kaku Gothic ProN",sans-serif;color:{c};vertical-align:bottom;padding-bottom:1mm}}}}@page:first{{@top-right{{content:none}}}}'
+            f'.band{{background:{bg};color:{fg};border:1mm solid {c};border-radius:2mm;font-size:19pt;font-weight:800;letter-spacing:.06em;line-height:1.3;padding:0 5mm;margin-bottom:1.2mm;white-space:nowrap}}'
+            f'.date{{display:flex;justify-content:space-between;align-items:flex-end;border-color:{c}}}h2{{border-left-color:{c}}}.k{{border-color:{c}}}')
+
+
 CSS = '''
 @page{size:A4;margin:11mm 12mm}*{box-sizing:border-box;margin:0;padding:0}
 body{font:10.6pt/1.62 "Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;color:#1c2430;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -146,7 +157,7 @@ def render(d):
     good = [q for q in Q if q not in ng]
     y, m, dd = d['日付'].split('-')
     seg = lambda c, n, s: f'<i class="{c}" style="flex:{n}">{s}</i>' if n else ''
-    h = [f'<section class="p"><div class="date">{int(y)}年{int(m)}月{int(dd)}日</div>'
+    h = [f'<section class="p"><div class="date"><span>{int(y)}年{int(m)}月{int(dd)}日</span><span class="band">{e(d["教材"])}</span></div>'
          f'<div class="meta">{e(d["教材"])}　添削　番号 {e(d["番号"])}　かかった時間 {e(str(d.get("時間") or "記入なし"))}{"　配点は仮のもの" if pts else ""}{"<br>これまで " + e(d["推移"]) if d.get("推移") else ""}</div>',
          f'<div class="sc">{head}'
          f'<div class="bar">{seg("a", ok, f"取れた {ok}")}{seg("m", lost["−"], "取れたはず " + str(lost["−"]))}{seg("q", lost["＋"], "これから取る " + str(lost["＋"]))}</div></div>',
@@ -197,7 +208,7 @@ def render(d):
     for q in ng:
         h.append(f'<div class="s"><h3>問{q["番"]}　{e(q["名前"])}</h3><ol>' + ''.join(f'<li>{x}</li>' for x in q['解き方']) + '</ol></div>')
     h.append('</section>')
-    return f'<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>{d["日付"]} {e(d["教材"])} 添削</title><style>{CSS}</style></head><body>{"".join(h)}</body></html>'
+    return f'<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>{d["日付"]} {e(d["教材"])} 添削</title><style>{CSS}{look(d)}</style></head><body>{"".join(h)}</body></html>'
 
 
 def main(p):
