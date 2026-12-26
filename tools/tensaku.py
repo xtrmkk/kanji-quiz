@@ -7,7 +7,7 @@
   1ページ目    今日やること … 日付・点数・正答率（○÷書いた数）・減点と加点・直すこと2つ・解き直す問題と「最初の1行」
   2〜3ページ目  考え方カード … ✗・△の問題だけ。入口・誘導の乗り方・指さし点検。**正解は書かない**
   最後のページ  正解と解き方 … 冊子と同じ解き方。解き直したあとに、必要な所だけ見る
-点数（2026-12-24 ユーザーの指示）：本番と同じ60点満点・部分点ありで採点する。小問は ["(1)", 答え, 正解, 正誤, 得点, 配点]、
+点数（2026-12-24 ユーザーの指示）：部分点ありで採点する。満点はラストスパート・NNOPが60点（本番と同じ）、算数スタンダードは100点（12/26から）。小問は ["(1)", 答え, 正解, 正誤, 得点, 配点]、
   ✗・△のある問には「部分点」（もらえた・もらえなかった理由）を書く。12/24より前のデータには無くてよい。
 データの形は下の check() と CLAUDE.md「添削PDF」を見る。文の中に <b> などの簡単なHTMLを書いてよい。
 """
@@ -24,6 +24,8 @@ MONO = {'設定理解': (1, 1), '可視化': (1, 1), '誘導性の活用': (0, 1
 KATA = {'真似る': '同じやり方を使い、変わった所だけ直す', '併せる': '前に出した数や条件を、組み合わせる', 'かき写す': '前の図や表を写して、そこにかき足す'}
 YUDO = json.load(open(os.path.join(HERE, 'spurt_yudo.json'), encoding='utf-8'))   # ラストスパート全60題の誘導の表
 LIMIT = {'できた': 60, '止まった': 70, '入口': 130, '点検': 130, '一行': 60, '部分点': 46}
+# 満点：算数スタンダードは100点（2026-12-26 ユーザーの指示）、ほかは本番と同じ60点
+full = lambda d: 100 if 'スタンダード' in d['教材'] and d['日付'] >= '2026-12-26' else 60
 plain = lambda s: re.sub(r'<[^>]+>', '', str(s))
 
 
@@ -38,11 +40,11 @@ def check(d):
     if std and '誘導性の活用' in [d['へらす'][0], d['ふやす'][0]] + [x[0] for x in d['よかった']]:
         err.append('算数スタンダードに誘導は無い（1ページ目の「誘導性の活用」をほかのモノサシに）')
     front = json.dumps([d['よかった'], d['へらす'], d['ふやす'], d['本番']], ensure_ascii=False)
-    if d['日付'] >= '2026-12-24':          # 本番と同じ60点満点・部分点あり
+    if d['日付'] >= '2026-12-24':          # 部分点あり。満点は full()
         if any(len(s) != 6 for q in d['問'] for s in q['小問']):
             return err + ['小問に得点と配点がない（["(1)", 答え, 正解, 正誤, 得点, 配点]）']
-        if sum(s[5] for q in d['問'] for s in q['小問']) != 60:
-            err.append(f'配点の合計が60点でない（{sum(s[5] for q in d["問"] for s in q["小問"])}点）')
+        if sum(s[5] for q in d['問'] for s in q['小問']) != full(d):
+            err.append(f'配点の合計が{full(d)}点でない（{sum(s[5] for q in d["問"] for s in q["小問"])}点）')
         for q in d['問']:
             for s in q['小問']:
                 if not (s[4] == s[5] if s[3] == '○' else 0 <= s[4] < s[5]):
@@ -135,9 +137,9 @@ def render(d):
     sub = [s for q in Q for s in q['小問']]
     ok = sum(s[3] == '○' for s in sub)
     wrote = sum('空らん' not in str(s[1]) for s in sub)
-    pts = all(len(s) == 6 for s in sub)     # 60点満点の点数があるか
+    pts = all(len(s) == 6 for s in sub)     # 点数があるか
     got, part = (sum(s[4] for s in sub), sum(s[4] for s in sub if s[3] != '○')) if pts else (0, 0)
-    head = (f'<div class="n">{got}<small>／60点</small></div><div class="r">小問 {ok}／{len(sub)}・部分点 {part}点<br>正答率 <b>{round(ok / wrote * 100) if wrote else 0}%</b>　目標 90%</div>' if pts else
+    head = (f'<div class="n">{got}<small>／{full(d)}点</small></div><div class="r">小問 {ok}／{len(sub)}・部分点 {part}点<br>正答率 <b>{round(ok / wrote * 100) if wrote else 0}%</b>　目標 90%</div>' if pts else
             f'<div class="n">{ok}<small>／{len(sub)}</small></div><div class="r">正答率（○÷書いた数）<br><b>{round(ok / wrote * 100) if wrote else 0}%</b>　目標 90%</div>')
     lost = {k: sum(s[3] != '○' for q in Q if q.get('種類') == k for s in q['小問']) for k in '−＋'}
     ng = [q for q in Q if any(s[3] != '○' for s in q['小問'])]

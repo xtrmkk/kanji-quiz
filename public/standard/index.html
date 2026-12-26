@@ -64,14 +64,17 @@ table.st td.src{color:var(--sub);font-size:11px}
 /* ── 用紙 ── */
 #paper{padding:10px 0 40px}
 .page{width:190mm;height:277mm;margin:10px auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;flex-direction:column;overflow:hidden}
-.ph{display:flex;align-items:flex-end;gap:6px;border-bottom:.6mm solid #222;padding:0 1mm 2mm;height:21mm;flex:none}
-.ph .tt{font-size:16px;font-weight:800;white-space:nowrap}
-.ph .dt{font-size:17px;font-weight:800;margin-left:6px;white-space:nowrap}
+.ph{position:relative;display:flex;align-items:flex-end;gap:6px;border-bottom:.6mm solid #222;padding:0 1mm 2mm;height:21mm;flex:none}
+.ph .lt{line-height:1.45}
+.ph .tt{display:block;font-size:15px;font-weight:800;white-space:nowrap}
+.ph .dt{display:block;font-size:18px;font-weight:800;white-space:nowrap}
 .ph .rt{margin-left:auto;text-align:right;font-size:11px;line-height:1.7;white-space:nowrap}
 .ph .cd{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:700;letter-spacing:.04em}
 .ph .nmf{display:inline-block;width:28mm;border-bottom:.3mm solid #333;margin-left:2mm}
 .ph .tm{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
-.ph .sc{display:inline-block;width:12mm;border-bottom:.3mm solid #333;margin:0 1mm}
+/* 点数は用紙の真ん中に大きく（1枚目だけ。100点満点。2026-12-26 ユーザーの指示） */
+.ph .sc{position:absolute;left:50%;bottom:2mm;transform:translateX(-50%);font-size:18px;font-weight:800;line-height:1.3;white-space:nowrap}
+.ph .sc i{display:inline-block;width:20mm;height:10mm;border-bottom:.4mm solid #222;margin:0 1.5mm;vertical-align:baseline}
 .cells{flex:1;min-height:0;display:flex;flex-direction:column;gap:3mm;margin-top:3mm}
 .cell{flex:1;min-height:0;border:.3mm solid #999;padding:3mm 3.5mm;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .cell.big{flex:1}
@@ -7684,8 +7687,8 @@ function sheetHtml(T){
   // 1枚に大問2つ（小問が3つある大問は少し広く）
   const pages = [];
   for(let i = 0; i < P.length; i += 2) pages.push([i, i + 1].filter(j => j < P.length));
-  const head = pi => `<div class="ph"><span class="tt">算数スタンダード</span><span class="dt">${jdate(T.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>
-    <div class="rt"><div class="cd">${T.code}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.reduce((a, p) => a + p.subs.length, 0)}</div><div>かかった時間<span class="tm"></span>分</div></div></div>`;
+  const head = pi => `<div class="ph"><div class="lt"><span class="tt">算数スタンダード</span><span class="dt">${jdate(T.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span></div>${pi ? '' : '<span class="sc">点数<i></i>／100点</span>'}
+    <div class="rt"><div class="cd">${T.code}</div><div>名前<span class="nmf"></span></div><div>かかった時間<span class="tm"></span>分</div></div></div>`;
   // 出題何回目か：用紙に記録した c、無ければ（古い用紙）この用紙より前に印刷した用紙の数＋1
   const H = load().tests, at = H.findIndex(x => x.code === T.code), before = at >= 0 ? H.slice(0, at) : H;
   const cOf = i => T.items[i].c || before.filter(x => x.items.some(y => y.t === T.items[i].t)).length + 1;
