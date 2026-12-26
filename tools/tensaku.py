@@ -95,14 +95,14 @@ def check(d):
     return err
 
 
-# 教材ごとの見た目（2026-12-26 ユーザーの指示。ぱっと見でどの教材か分かるように、色と帯の形を変える。白黒で刷っても帯の形で分かる）
-LOOK = {'スタンダード': ('#0f766e', '#fff', '#0f766e'), 'スパート': ('#c2410c', '#c2410c', '#fff'), 'NNOP': ('#6d28d9', 'repeating-linear-gradient(135deg,#ede9fe 0 2mm,#fff 2mm 4mm)', '#6d28d9')}
+# 教材ごとの見た目（2026-12-26 ユーザーの指示）：白地に色わく。スタンダード＝青、ラストスパート＝赤、NNOP＝紫
+LOOK = {'スタンダード': '#1d4ed8', 'スパート': '#d11a2a', 'NNOP': '#7c3aed'}
 
 
 def look(d):
-    c, bg, fg = next((v for k, v in LOOK.items() if k in d['教材']), ('#1c2430', '#fff', '#1c2430'))
+    c = next((v for k, v in LOOK.items() if k in d['教材']), '#1c2430')
     return (f'@page{{@top-right{{content:"{d["教材"]}";font:700 9pt "Hiragino Kaku Gothic ProN",sans-serif;color:{c};vertical-align:bottom;padding-bottom:1mm}}}}@page:first{{@top-right{{content:none}}}}'
-            f'.band{{background:{bg};color:{fg};border:1mm solid {c};border-radius:2mm;font-size:19pt;font-weight:800;letter-spacing:.06em;line-height:1.3;padding:0 5mm;margin-bottom:1.2mm;white-space:nowrap}}'
+            f'.band{{background:#fff;color:{c};border:1mm solid {c};border-radius:2mm;font-size:19pt;font-weight:800;letter-spacing:.06em;line-height:1.3;padding:0 5mm;margin-bottom:1.2mm;white-space:nowrap}}'
             f'.date{{display:flex;justify-content:space-between;align-items:flex-end;border-color:{c}}}h2{{border-left-color:{c}}}.k{{border-color:{c}}}')
 
 
