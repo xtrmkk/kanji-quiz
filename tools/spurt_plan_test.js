@@ -49,6 +49,15 @@ A.deepEqual(cm([], { mix: 0 }).items.map(i => i.t), ['A00', 'B00', 'C00']);
   A.deepEqual(f({ fill: true }, '2026-12-23').items.map(i => i.t), ['a2', 'b', 'c']);
   A.equal(ch(q, { rv: true }, '2026-12-24').items[0].t, 'a');
   for(let m = 1; m <= 50; m++) A.ok(cm([T('2026-12-23', 'C03', x)], { mix: m, rv: false, C: 6 }).items.every(i => i.k === 'nw' && i.t !== 'C03')); }
+// 解き直し「半分」：レベルごとに題数の半分まで（奇数は切り上げ）。残りは新しい大問。入らない分は held、「埋める」なら残りの解き直しも使う
+{ const D3 = ['A00', 'A01', 'A02', 'B00', 'C00', 'C01'].map(t => T('2026-12-23', t, x)), h = (opt, q = D3) => cm(q, { rv: 'half', A: 2, B: 2, C: 2, ...opt }), ks = c => c.items.map(i => TM[i.t].level + i.k).join(' ');
+  for(let m = 0; m <= 50; m++){ const c = h({ mix: m }); A.equal(ks(c), 'Arv Anw Brv Bnw Crv Cnw'); A.deepEqual(c.held, { A: 2, C: 1 }); }
+  A.equal(ks(h({ A: 1, B: 0, C: 3 })), 'Arv Crv Crv Cnw');
+  A.equal(ks(h({}, [D3[0]])), 'Arv Anw Bnw Bnw Cnw Cnw');
+  A.equal(ks(cm(D3, { rv: true, A: 2, B: 2, C: 2 })), 'Arv Arv Brv Bnw Crv Crv');
+  const all = [T('2026-12-23', 'a', x), T('2026-12-23', 'a2', x)], g = opt => ch(all, { rv: 'half', B: 0, C: 0, ...opt }, '2026-12-24');
+  A.deepEqual(g({}).items.map(i => i.t), ['a']); A.deepEqual(g({}).short, { A: 1 });
+  A.deepEqual(g({ fill: true }).items.map(i => i.t + i.k), ['arv', 'a2rv']); A.deepEqual(g({ fill: true }).held, {}); }
 const p = { code: 'z', d: '2026-12-23', items: [{ t: 'a', s: 1 }], r: [['', '']] };
 A.deepEqual(ch([p], { B: 0, C: 0 }, '2026-12-24').items.map(i => i.t), ['a2']);         // 採点待ちは出さない
 // 今日のうちの解き直し：今日✗・△のままの大問だけ。今日のうちに○なら、その場で完成

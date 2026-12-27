@@ -88,7 +88,7 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 <div class="row"><span class="lbl">レベルの題数</span><span id="steps" class="row" style="margin:0"></span></div>
 <div class="row"><span class="lbl">分野</span><span id="fields" class="row" style="margin:0"></span></div>
 <div class="row"><span class="lbl">回</span><span id="rounds" class="row" style="margin:0"></span></div>
-<div class="row"><span class="lbl">解き直し</span><button class="chip" data-rv="1">入れる（オン）</button><button class="chip" data-rv="0">入れない（オフ）</button></div>
+<div class="row"><span class="lbl">解き直し</span><button class="chip" data-rv="0">なし</button><button class="chip" data-rv="half">半分（A・B・Cそれぞれ半分ずつ）</button><button class="chip" data-rv="1">全て</button></div>
 <div class="row"><span class="lbl">足りないとき</span><button class="chip" data-fill="0">そのまま</button><button class="chip" data-fill="1">予定前・完成した大問で埋める</button></div>
 <div class="msg" id="info"></div>
 <div class="row"><button class="btn main" id="bPrint">印刷する</button><button class="btn" id="bNew">数を変えて作り直す</button><button class="btn" id="bAns">解答・解説を表示</button></div>
@@ -103,7 +103,7 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 <div class="panel"><details style="border:0;margin:0;padding:0"><summary>前の用紙・記録の持ち運び・出題のしくみ</summary>
 <div class="row"><input type="text" id="code" placeholder="LS-XXXXX-0001" size="22"><button class="btn s" id="bCode">この番号の用紙を出す</button></div>
 <div class="row"><button class="btn s" id="bOut">記録を書き出す</button><label class="btn s">記録を読みこむ<input type="file" id="fIn" accept=".json,application/json" hidden></label></div>
-<p class="note">・はじめてで全部○なら完成。✗・△があれば、翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成。<br>・その日のうちに「今日すぐ解き直す」で全部○なら、その場で完成。<br>・△は「ヒントや解答を見て解けた・説明できなかった」。予定の上では✗と同じです。<br>・各レベルで、予定日が来た解き直しを先に、残りを新しい大問（原本の順）にします。</p>
+<p class="note">・はじめてで全部○なら完成。✗・△があれば、翌日に大問ごと数を変えて解き直し → ○なら5日後にもう一度 → ○で完成。<br>・その日のうちに「今日すぐ解き直す」で全部○なら、その場で完成。<br>・△は「ヒントや解答を見て解けた・説明できなかった」。予定の上では✗と同じです。<br>・各レベルで、予定日が来た解き直しを先に、残りを新しい大問（原本の順）にします。<br>・解き直しの「半分」は、レベルごとに題数の半分まで（2題なら1題、3題なら2題、1題なら1題）。入らなかった分は、次の用紙にまわります。</p>
 </details></div>
 </div>
 <div class="wrapPg"><div id="paper"></div></div>
@@ -152,8 +152,8 @@ function fresh(){const c=PL.choose(H.tests,TPL,LS.ORDER,opt,today());CUR=build(c
   const a=[];if(CUR)a.push('出す大問：'+c.items.map(i=>`${TPL[i.t].level}「${TPL[i.t].name}」（${opt.mix?TPL[i.t].field+'・':''}${KIND[i.k]}）`).join('、'));
   else a.push('いま出せる大問がありません。');
   if(CUR&&opt.mix)a.push(`単元をまぜて選びました${opt.rounds.length?'（下で選んだ回の中から）':''}。「ランダム」をもう一度押すと、大問を選び直します。`);
-  const s=Object.keys(c.short);if(s.length)a.push(`${s.map(l=>`${l}があと${c.short[l]}題`).join('、')}足りません（選んだ範囲に、出せる大問がもうありません）。`);
-  const h=Object.keys(c.held);if(h.length)a.push(`${h.map(l=>`${l}が${c.held[l]}題`).join('、')}、解き直しの予定日が来ていますが、${opt.rv===false?'「解き直し」がオフなので':'題数や分野の設定で'}入っていません。`);
+  const s=Object.keys(c.short);if(s.length)a.push(`${s.map(l=>`${l}があと${c.short[l]}題`).join('、')}足りません（${opt.rv==='half'&&s.some(l=>c.held[l])?'選んだ範囲に新しい大問がもうありません。解き直しを「全て」にすると増やせます':'選んだ範囲に、出せる大問がもうありません'}）。`);
+  const h=Object.keys(c.held);if(h.length)a.push(`${h.map(l=>`${l}が${c.held[l]}題`).join('、')}、解き直しの予定日が来ていますが、${opt.rv===false?'「解き直し」が「なし」なので':opt.rv==='half'?'「解き直し」が「半分」なので（または分野の設定で）':'題数や分野の設定で'}入っていません。`);
   $('info').innerHTML=a.map(esc).join('<br>');drawPaper()}
 
 function drawPaper(){
@@ -176,7 +176,7 @@ function drawOpt(){
   $('fields').innerHTML=`<button class="chip ${opt.mix?'on':''}" data-mix="1" aria-pressed="${!!opt.mix}">ランダム（単元をまぜる）</button><button class="chip ${opt.fields.length||opt.mix?'':'on'}" data-fd="">全部（第1回から順に）</button>`+FN.map(f=>`<button class="chip ${opt.fields.includes(f)?'on':''}" data-fd="${f}">${f}（${PL.LV.map(l=>[l,LS.ORDER.filter(t=>TPL[t].field===f&&TPL[t].level===l).length]).filter(x=>x[1]).map(x=>x.join('')).join('・')}）</button>`).join('');
   $('rounds').innerHTML=`<button class="chip ${opt.rounds.length?'':'on'}" data-r="0">全部</button>`+RN.map(r=>`<button class="chip ${opt.rounds.includes(r)?'on':''}" data-r="${r}">${LS.rname(r)} ${LS.ROUNDS[r]}</button>`).join('');
   document.querySelectorAll('[data-fill]').forEach(b=>b.classList.toggle('on',!!+b.dataset.fill===!!opt.fill));
-  document.querySelectorAll('[data-rv]').forEach(b=>{const on=!!+b.dataset.rv===(opt.rv!==false);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  document.querySelectorAll('[data-rv]').forEach(b=>{const on=b.dataset.rv===(opt.rv===false?'0':opt.rv==='half'?'half':'1');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===filt));
 }
 const MK={'':'・',o:'○',x:'✗',t:'△'};
@@ -218,7 +218,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(D.mix){opt.mix=1+Math.floor(Math.random()*1e9);opt.fields=[]}
   else if(D.fd!==undefined){opt.mix=0;opt.fields=!D.fd?[]:opt.fields.includes(D.fd)?opt.fields.filter(x=>x!==D.fd):[...opt.fields,D.fd]}
   else if(D.sm){sameOff.has(D.sm)?sameOff.delete(D.sm):sameOff.add(D.sm);drawSame();return}
-  else if(D.rv!==undefined)opt.rv=!!+D.rv;
+  else if(D.rv!==undefined)opt.rv=D.rv==='half'?'half':D.rv==='1';
   else if(D.fill!==undefined)opt.fill=!!+D.fill;
   else if(D.f){filt=D.f;drawOpt();drawList();return}
   else if(D.one){const S=PL.states(H.tests,LS.ORDER)[D.one],k=S.s==='new'?'nw':S.due&&S.due<=today()?(S.s==='x'?'rv':'fn'):'ex';CUR=build([{t:D.one,k,c:S.cnt+1}]);showA=false;$('info').textContent=`「${TPL[D.one].name}」だけの用紙です（${KIND[k]}）。`;drawPaper();$('bPrint').scrollIntoView({behavior:'smooth',block:'center'});return}
