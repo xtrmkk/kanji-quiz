@@ -63,10 +63,12 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
 /* ── 用紙 ── */
 #paper{padding:10px 0 40px}
 .page{width:190mm;height:277mm;margin:10px auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:0;display:flex;flex-direction:column;overflow:hidden}
-.ph{display:flex;align-items:flex-end;gap:6px;border-bottom:.6mm solid #222;padding:0 1mm 2mm;height:23mm}
-.ph .tt{font-size:17px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+.ph{position:relative;display:flex;align-items:flex-end;gap:6px;border-bottom:.6mm solid #222;padding:0 1mm 2mm;height:23mm}
+.ph .lt{line-height:1.45}
+.ph .lt>div{display:flex;align-items:center;white-space:nowrap}
+.ph .tt{font-size:15px;font-weight:800;letter-spacing:.01em;white-space:nowrap}
 .ph .dy,.ph .ck,.ph .dt,.ph .rt{white-space:nowrap}
-.ph .dt{font-size:17px;font-weight:800;color:#000;margin-left:6px}
+.ph .dt{font-size:18px;font-weight:800;color:#000}
 .ph .dy{font-size:13px;font-weight:800;border:.4mm solid #222;border-radius:1.5mm;padding:0 2mm;margin-left:4px}
 .ph .rt{margin-left:auto;text-align:right;font-size:11px;line-height:1.7}
 .ph .cd{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;letter-spacing:.06em}
@@ -76,7 +78,9 @@ table.st td{padding:4px 6px;border-bottom:1px solid #f0f1f4}
 .ken{font-size:11px;color:#333;border-top:.2mm dashed #999;margin:1.5mm 52mm 0 0;padding-top:1.2mm;display:flex;flex-wrap:wrap;align-items:center;gap:0 3px}
 .ken b{font-size:10px;color:#fff;background:#555;border-radius:1mm;padding:0 1.2mm}
 .kc{font-size:9.5px;color:#fff;background:#555;border-radius:2mm;padding:0 1.5mm}
-.ph .sc{display:inline-block;width:14mm;border-bottom:.3mm solid #333;margin:0 1mm}
+/* 点数は用紙の真ん中に大きく（1枚目だけ。満点は問題数。2026-12-28 ユーザーの指示） */
+.ph .sc{position:absolute;left:50%;bottom:2mm;transform:translateX(-50%);font-size:18px;font-weight:800;line-height:1.3;white-space:nowrap}
+.ph .sc i{display:inline-block;width:20mm;height:10mm;border-bottom:.4mm solid #222;margin:0 1.5mm;vertical-align:baseline}
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));border-left:.3mm solid #999;margin-top:2mm}
 .cell{position:relative;border-right:.3mm solid #999;border-bottom:.3mm solid #999;border-top:.3mm solid #999;margin-top:-.3mm;padding:2.5mm 3mm;display:flex;flex-direction:column;min-height:0}
 .ch{display:flex;align-items:center;gap:6px}
@@ -887,10 +891,10 @@ function sheetHtml(sh){
   const pages = [];
   for(let i = 0; i < P.length; i += PER_PAGE) pages.push(P.slice(i, i + PER_PAGE).map((p, j) => [p, i + j]));
   const title = CUR.redo ? '計算・逆算トレーニング（解き直し）' : '計算・逆算トレーニング';
-  const day = (sh.day ? `<span class="dy">${sh.day}日目</span>` : '') + (sh.chk && !CUR.redo ? '<span class="ck">確認テスト</span>' : '');
+  const day = sh.day ? `<span class="dy">${sh.day}日目</span>` : '', ck = (sh.chk && !CUR.redo ? '<span class="ck">確認テスト</span>' : '');
   const kc = kenIdx(sh, P);
-  const head = (pi) => `<div class="ph"><span class="tt">${title}</span>${day}<span class="dt">${CUR.redo ? '印刷日 ' + jdate(today()) : jdate(sh.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>
-    <div class="rt"><div class="cd">${sh.code}${CUR.redo ? '-R' : ''}</div><div>名前<span class="nmf"></span>　<span class="sc"></span>/${P.length}</div><div>かかった時間<span class="tm"></span>分</div></div></div>`;
+  const head = (pi) => `<div class="ph"><div class="lt"><div><span class="tt">${title}</span>${day}</div><div><span class="dt">${CUR.redo ? (pages.length > 1 ? '' : '印刷日 ') + jdate(today()) : jdate(sh.d)}${pages.length > 1 ? `　${pi + 1}/${pages.length}枚` : ''}</span>${ck}</div></div>${pi ? '' : `<span class="sc">点数<i></i>／${P.length}点</span>`}
+    <div class="rt"><div class="cd">${sh.code}${CUR.redo ? '-R' : ''}</div><div>名前<span class="nmf"></span></div><div>かかった時間<span class="tm"></span>分</div></div></div>`;
   return pages.map((pg, pi) => `<div class="page">${head(pi)}<div class="grid">${
     pg.map(([p, i]) => cellHtml(p, i, sh.items[i], sh.hint, i === kc)).join('') +
     Array.from({ length: PER_PAGE - pg.length }, () => '<div class="cell empty"></div>').join('')
