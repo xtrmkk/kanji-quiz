@@ -75,4 +75,13 @@ A.deepEqual(ch(z1, { A: 1, B: 0, C: 0, fill: true }, '2026-12-24').items.map(i =
 A.deepEqual(ch([...z1, T('2026-12-24', 'a2', o)], { A: 1, B: 0, C: 0, fill: true }, '2026-12-25').items.map(i => i.t), ['a']);
 A.deepEqual(sd(D, T(D, 'a', x), T(D, 'a', x, D, 'td')), ['a']);
 A.deepEqual(sd(D, T(D, 'a', x), { code: 'w', d: D, items: [{ t: 'a', s: 1 }], r: [['', '']] }), []);
+// 解き直しのプール：用紙の日付（印刷日）ごと。解いた日や、そのあと完成したかによらず✗・△だった日に入る
+{ const q = [T('2026-12-23', 'a', x, '2026-12-22'), T('2026-12-23', 'c', tr), T('2026-12-23', 'b', o), T('2026-12-24', 'a', o), T('2026-12-25', 'a', x), T('2026-12-25', 'a', x)];
+  q.push({ code: 'w', d: '2026-12-26', items: [{ t: 'a2', s: 1 }], r: [['x', '']] });
+  const g = P.pool(q, O); A.ok(g.every((v, i) => !i || g[i - 1].d > v.d)); A.ok(!g.some(v => v.ts.includes('b') || v.ts.includes('a2')));
+  const days = t => g.filter(v => v.ts.includes(t)).length; A.equal(days('a'), 2); A.equal(days('c'), 1);
+  const k = (d, ...r) => P.poolKind(P.states(r, O), O, 'a', d);
+  A.equal(k(D, T(D, 'a', x)), 'td'); A.equal(k('2026-12-24', T(D, 'a', x)), 'rv');
+  A.equal(k('2026-12-24', T(D, 'a', x), T('2026-12-24', 'a', o)), 'ex'); A.equal(k('2026-12-29', T(D, 'a', x), T('2026-12-24', 'a', o)), 'fn');
+  A.equal(k('2026-12-24', T(D, 'a', x), T(D, 'a', o, D, 'td')), 'ex'); }
 console.log('予定の決まりのテストは通りました');

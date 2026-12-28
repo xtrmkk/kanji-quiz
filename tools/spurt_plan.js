@@ -64,6 +64,18 @@ function choose(tests, TPL, order, opt, today){
 function sameDay(S, order, today){
   return order.filter(t => { const z = S[t], h = z.hist[z.hist.length - 1]; return !z.pend && z.s === 'x' && h && h.d === today && h.r.some(x => x !== 'o'); });
 }
-const API = { add, states, choose, sameDay, LV };
+/* 解き直しのプール（2026-12-28 ユーザーの指示）：✗・△のあった大問を、用紙に刷ってある日付（印刷日）ごとにまとめる。新しい日が先。
+   [{d, ts:[記号]}]。同じ日に何枚もあれば1つにまとめ、同じ大問は1日に1回だけ */
+function pool(tests, order){
+  const D = {};
+  tests.filter(q => q.gd).forEach(q => q.items.forEach((it, i) => { if(order.includes(it.t) && q.r[i].some(x => x !== 'o')) (D[q.d] = D[q.d] || new Set()).add(it.t); }));
+  return Object.keys(D).sort().reverse().map(d => ({ d, ts: order.filter(t => D[d].has(t)) }));
+}
+// プールから出すときの出し方。今日✗・△→td、予定日が来ている→rv・fn、予定前と完成ずみ→ex（○なら予定は変わらない。✗・△なら翌日から）
+function poolKind(S, order, t, today){
+  const z = S[t]; if(sameDay(S, order, today).includes(t)) return 'td';
+  return z.due && z.due <= today ? (z.s === 'x' ? 'rv' : 'fn') : 'ex';
+}
+const API = { add, states, choose, sameDay, pool, poolKind, LV };
 if(typeof module !== 'undefined' && module.exports) module.exports = API; else root.PL = API;
 })(typeof self !== 'undefined' ? self : this);

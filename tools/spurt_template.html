@@ -83,6 +83,12 @@ input[type=text],input[type=number],select{border:1px solid var(--line);border-r
 <div class="row"><button class="btn main" id="bSame">今日すぐ解き直す</button></div>
 <p class="note">選んだ大問を、数を変えて出します。全部○なら、その場で完成です。✗・△なら、明日また解き直します。</p></div>
 
+<div class="panel" id="pPool"><h2>解き直しのプール（日付で選ぶ）</h2>
+<p class="note">まちがえた大問（✗・△）が、用紙に刷ってある日付ごとにたまります。日付はいくつでも選べます。</p>
+<div class="row" id="plDays"></div><div class="row" id="plItems"></div>
+<div class="row"><button class="btn main" id="bPool">解き直しの用紙を作る</button></div>
+<p class="note" id="plNote"></p></div>
+
 <div class="panel"><h2>② 今日の用紙</h2>
 <div class="row"><span class="lbl">割合</span><span id="presets" class="row" style="margin:0"></span></div>
 <div class="row"><span class="lbl">レベルの題数</span><span id="steps" class="row" style="margin:0"></span></div>
@@ -208,7 +214,19 @@ const sameList=()=>PL.sameDay(PL.states(H.tests,LS.ORDER),LS.ORDER,today());
 function drawSame(){const L=sameList(),n=L.filter(t=>!sameOff.has(t)).length;$('pSame').hidden=!L.length;
   $('same').innerHTML=L.map(t=>`<button class="chip ${sameOff.has(t)?'':'on'}" data-sm="${t}" aria-pressed="${!sameOff.has(t)}">${TPL[t].level}「${TPL[t].name}」</button>`).join('');
   $('bSame').textContent=n?`今日すぐ解き直す（${n}題）`:'大問を選んでください';$('bSame').disabled=!n}
-function all(){drawOpt();drawGrade();drawSame();drawList()}
+/* 解き直しのプール：日付を選び、その日の✗・△の大問から選んで、数を変えて出す（2026-12-28 ユーザーの指示） */
+const PLMAX=12,plDay=new Set(),plOff=new Set();let plOpen=false; // plOpen：完成した大問はのぞく
+function poolNow(){const S=PL.states(H.tests,LS.ORDER),days=PL.pool(H.tests,LS.ORDER).map(g=>({d:g.d,ts:g.ts.filter(t=>!plOpen||S[t].s!=='o')})).filter(g=>g.ts.length);
+  const ts=[...new Set(days.filter(g=>plDay.has(g.d)).reverse().flatMap(g=>g.ts))];return{S,days,ts,pick:ts.filter(t=>!S[t].pend&&!plOff.has(t))}} // 古い日から
+function drawPool(){const P=poolNow(),t0=today(),n=P.pick.length,any=H.tests.some(q=>q.gd&&q.r.some(r=>r.some(x=>x!=='o')));
+  $('plDays').innerHTML=!any?'<span class="note">まちがえた大問は、まだありません。</span>'
+    :P.days.map(g=>`<button class="chip ${plDay.has(g.d)?'on':''}" data-pd="${g.d}" aria-pressed="${plDay.has(g.d)}">${jd(g.d).replace(/^\d+年/,'')}　${g.ts.length}題</button>`).join('')
+    +`<button class="btn s" data-px="all">全部の日</button><button class="btn s" data-px="none">選び直す</button><button class="chip ${plOpen?'on':''}" data-px="open" aria-pressed="${plOpen}">完成した大問はのぞく</button>`;
+  $('plItems').innerHTML=P.ts.map(t=>{const z=P.S[t],on=!z.pend&&!plOff.has(t),st=z.pend?'採点待ち':z.s==='o'?'完成':z.due<=t0?'今日の予定':`予定 ${md(z.due)}`;
+    return `<button class="chip ${on?'on':''}" data-pt="${t}" aria-pressed="${on}" ${z.pend?'disabled':''}>${TPL[t].level}「${TPL[t].name}」・${st}</button>`}).join('');
+  $('bPool').hidden=!any;$('bPool').disabled=!n;$('bPool').textContent=n?`解き直しの用紙を作る（${Math.min(n,PLMAX)}題）`:P.ts.length?'大問を選んでください':'日付を選んでください';
+  $('plNote').textContent=!P.ts.length?'':(n>PLMAX?`1回に出せるのは${PLMAX}題までです。古い日付から${PLMAX}題を出します。印刷したあとにもう一度押すと、残りが出ます。`:'')+'大問をタップすると外せます。採点待ちの大問は、採点してから出せます。今日まちがえた大問は、全部○ならその場で完成です。完成した大問と予定日の前の大問は、全部○なら予定はそのまま、✗・△なら翌日から解き直しです。'}
+function all(){drawOpt();drawGrade();drawSame();drawPool();drawList()}
 function view(q,a){CUR=q;showA=a;drawPaper();$('info').textContent=`${q.code}（${md(q.d)}）の用紙を出しています。`;$('paper').scrollIntoView({behavior:'smooth'})}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
@@ -218,6 +236,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(D.mix){opt.mix=1+Math.floor(Math.random()*1e9);opt.fields=[]}
   else if(D.fd!==undefined){opt.mix=0;opt.fields=!D.fd?[]:opt.fields.includes(D.fd)?opt.fields.filter(x=>x!==D.fd):[...opt.fields,D.fd]}
   else if(D.sm){sameOff.has(D.sm)?sameOff.delete(D.sm):sameOff.add(D.sm);drawSame();return}
+  else if(D.pd){plDay.has(D.pd)?plDay.delete(D.pd):plDay.add(D.pd);drawPool();return}
+  else if(D.pt){plOff.has(D.pt)?plOff.delete(D.pt):plOff.add(D.pt);drawPool();return}
+  else if(D.px){if(D.px==='open')plOpen=!plOpen;else{plDay.clear();plOff.clear();if(D.px==='all')poolNow().days.forEach(g=>plDay.add(g.d))}drawPool();return}
   else if(D.rv!==undefined)opt.rv=D.rv==='half'?'half':D.rv==='1';
   else if(D.fill!==undefined)opt.fill=!!+D.fill;
   else if(D.f){filt=D.f;drawOpt();drawList();return}
@@ -239,6 +260,9 @@ document.addEventListener('change',e=>{const D=e.target.dataset;
 $('bSame').onclick=()=>{const S=PL.states(H.tests,LS.ORDER),L=sameList().filter(t=>!sameOff.has(t));if(!L.length){drawSame();return}
   CUR=build(L.map(t=>({t,k:'td',c:S[t].cnt+1})));showA=false;drawPaper();
   $('info').textContent=`今日の解き直しの用紙です（${L.map(t=>`${TPL[t].level}「${TPL[t].name}」`).join('、')}）。「印刷する」を押してください。`;$('bPrint').scrollIntoView({behavior:'smooth',block:'center'})};
+$('bPool').onclick=()=>{const P=poolNow(),L=P.pick.slice(0,PLMAX);if(!L.length){drawPool();return}
+  CUR=build(L.map(t=>({t,k:PL.poolKind(P.S,LS.ORDER,t,today()),c:P.S[t].cnt+1})));showA=false;drawPaper();
+  $('info').textContent=`解き直しのプールから作った用紙です（${L.map(t=>`${TPL[t].level}「${TPL[t].name}」`).join('、')}）。「印刷する」を押してください。`;$('bPrint').scrollIntoView({behavior:'smooth',block:'center'})};
 $('bNew').onclick=fresh;$('bAns').onclick=()=>{showA=!showA;drawPaper()};
 $('bPrint').onclick=()=>{if(!CUR)return;sel=null;DR=null;
   if(!showA&&!H.tests.some(t=>t.code===CUR.code)){H.tests.push(CUR);save();added=CUR.code;all()}

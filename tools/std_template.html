@@ -185,6 +185,15 @@ table.st td.src{color:var(--sub);font-size:11px}
     <p class="note">選んだ問題を、数を変えて出します（「原本の数」の問題は同じ数）。全部○なら、その場で完成です。✗・△なら、明日また解き直します。</p>
   </div>
 
+  <div class="step" id="pPool">
+    <div class="stp">解き直しのプール（日付で選ぶ）</div>
+    <p class="note">まちがえた問題（✗・△）が、用紙に刷ってある日付ごとにたまります。日付はいくつでも選べます。</p>
+    <div class="row" id="plDays"></div>
+    <div class="row" id="plItems"></div>
+    <div class="row"><button class="btn main" id="bPool">解き直しの用紙を作る</button></div>
+    <p class="note" id="plNote"></p>
+  </div>
+
   <div class="step">
     <div class="stp">② 今日の用紙</div>
     <div class="row cur"><span id="setNow"></span><button class="lnk" id="bOpenSet">設定を変える</button><button class="lnk" id="bAllRange" hidden>全範囲に戻す</button></div>
@@ -338,6 +347,8 @@ function states(){
         if(!ok) again(s);
       } else if(it.k === 'td' && ok){
         finish(s);   // その日のうちの解き直しで○：その場で完成
+      } else if(it.pl && ok && s.due && T.gd < s.due){
+        // 解き直しのプールから予定日より前に出して○：予定は変えない（1日に2回○でも「2日続けて」に数えない）
       } else if(s.wait){
         // 別の確認問題を待っている問題がまた出た（予定前の練習など）：○ならそのまま、✗・△なら翌日から
         if(!ok) again(s);
@@ -518,8 +529,14 @@ function drawSame(S){
   b.textContent = n ? `今日すぐ解き直す（${n}問）` : '問題を選んでください'; b.disabled = !n;
 }
 function makeSame(){
-  const ts = sameList(states()).filter(t => !sameOff.has(t)), H = load();
+  const ts = sameList(states()).filter(t => !sameOff.has(t));
   if(!ts.length) return;
+  makeRedo(ts.map(t => ({ t, k: 'td' })));
+  say(`今日の解き直しの用紙です（${ts.length}問）。「問題を印刷する」を押してください。`);
+}
+// 選んだ問題（{t,k,…}）だけの用紙を、数を変えて作る（今日すぐ解き直す・解き直しのプール）
+function makeRedo(items){
+  const ts = items.map(x => x.t), H = load();
   // 前に出したのと答えが同じになる数は、なるべくさける（答えを覚えて解けないように）
   const ans = (t, s, v) => JSON.stringify(SG.make(t, s, v).subs.map(x => x.a)), old = {};
   for(const T of H.tests) for(const it of T.items) if(ts.includes(it.t)) (old[it.t] = old[it.t] || new Set()).add(ans(it.t, it.s, T.v || 1));
@@ -528,10 +545,52 @@ function makeSame(){
     const sd = rnd32() & 0x1FFFFFF, c = ts.filter((t, i) => !SG.TPL[t].fixed && old[t].has(ans(t, SG.itemSeed(sd, i), SG.VERSION))).length;
     if(c < best){ best = c; seed = sd; }
   }
-  CUR = { code: SG.encodeCode(seed, ts), d: today(), v: SG.VERSION, items: ts.map((t, i) => ({ t, k: 'td', c: H.tests.filter(T => T.items.some(x => x.t === t)).length + 1, s: SG.itemSeed(seed, i) })) };
+  CUR = { code: SG.encodeCode(seed, ts), d: today(), v: SG.VERSION, items: items.map((x, i) => ({ ...x, c: H.tests.filter(T => T.items.some(y => y.t === x.t)).length + 1, s: SG.itemSeed(seed, i) })) };
   ansShown = false; syncAns(); renderPaper();
-  say(`今日の解き直しの用紙です（${ts.length}問）。「問題を印刷する」を押してください。`);
   document.getElementById('bPrint').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ── 解き直しのプール（2026-12-28 ユーザーの指示） ──
+   ✗・△のあった問題を、用紙に刷ってある日付（印刷日）ごとにまとめ、日付と問題を選んで数を変えて出す（item に pl:1）。
+   今日✗・△→td、予定日が来ている→rv、予定前・別の確認問題を待つ・完成ずみ→ex（○なら予定は変わらない。✗・△なら翌日から） */
+const PLMAX = 14, plDay = new Set(), plOff = new Set();
+let plOpen = false; // 完成した問題はのぞく
+function poolNow(S){
+  const D = {};
+  for(const T of load().tests) if(T.gd) T.items.forEach((it, i) => { if(SG.TPL[it.t] && !itemOk(T, i)) (D[T.d] = D[T.d] || new Set()).add(it.t); });
+  const any = Object.keys(D).length > 0;
+  const days = Object.keys(D).sort().reverse().map(d => ({ d, ts: SG.ORDER.filter(t => D[d].has(t) && !(plOpen && S[t].done)) })).filter(g => g.ts.length);
+  const ts = [...new Set(days.filter(g => plDay.has(g.d)).reverse().flatMap(g => g.ts))];   // 古い日から
+  return { any, days, ts, pick: ts.filter(t => !S[t].pend && !plOff.has(t)) };
+}
+function drawPool(S){
+  const P = poolNow(S), t0 = today(), n = P.pick.length, b = document.getElementById('bPool');
+  const wd = d => { const [y, m, q] = d.split('-').map(Number); return `${m}月${q}日（${'日月火水木金土'[new Date(y, m - 1, q).getDay()]}）`; };
+  document.getElementById('plDays').innerHTML = !P.any ? '<span class="note">まちがえた問題は、まだありません。</span>'
+    : P.days.map(g => `<button class="ftag${plDay.has(g.d) ? ' on' : ''}" data-pd="${g.d}" aria-pressed="${plDay.has(g.d)}">${wd(g.d)}　${g.ts.length}問</button>`).join('')
+      + `<button class="lnk" data-px="all">全部の日</button><button class="lnk" data-px="none">選び直す</button><button class="ftag${plOpen ? ' on' : ''}" data-px="open" aria-pressed="${plOpen}">完成した問題はのぞく</button>`;
+  document.getElementById('plItems').innerHTML = P.ts.map(t => {
+    const s = S[t], on = !s.pend && !plOff.has(t), st = s.pend ? '採点待ち' : s.done ? '完成' : s.wait ? '別の確認問題を待つ' : s.due <= t0 ? '今日の予定' : `予定 ${md(s.due)}`;
+    return `<button class="ftag${on ? ' on' : ''}" data-pt="${t}" aria-pressed="${on}"${s.pend ? ' disabled' : ''}>${SG.TPL[t].name}・${st}</button>`;
+  }).join('');
+  b.hidden = !P.any; b.disabled = !n;
+  b.textContent = n ? `解き直しの用紙を作る（${Math.min(n, PLMAX)}問）` : P.ts.length ? '問題を選んでください' : '日付を選んでください';
+  document.getElementById('plNote').textContent = !P.ts.length ? '' : (n > PLMAX ? `1回に出せるのは${PLMAX}問までです。古い日付から${PLMAX}問を出します。印刷したあとにもう一度押すと、残りが出ます。` : '')
+    + '問題をタップすると外せます。採点待ちの問題は、採点してから出せます。今日まちがえた問題は、全部○ならその場で完成です。完成した問題と予定日の前の問題は、全部○なら予定はそのまま、✗・△なら翌日から解き直しです。';
+}
+function makePool(){
+  const S = states(), t0 = today(), same = sameList(S), L = poolNow(S).pick.slice(0, PLMAX);
+  if(!L.length) return;
+  makeRedo(L.map(t => ({ t, k: same.includes(t) ? 'td' : !S[t].done && !S[t].wait && S[t].due && S[t].due <= t0 ? 'rv' : 'ex', pl: 1 })));
+  say(`解き直しのプールから作った用紙です（${L.length}問）。「問題を印刷する」を押してください。`);
+}
+function tapPool(D){
+  const flip = (set, v) => { if(set.has(v)) set.delete(v); else set.add(v); };
+  if(D.pd) flip(plDay, D.pd);
+  else if(D.pt) flip(plOff, D.pt);
+  else if(D.px === 'open') plOpen = !plOpen;
+  else { plDay.clear(); plOff.clear(); if(D.px === 'all') poolNow(states()).days.forEach(g => plDay.add(g.d)); }
+  drawPool(states());
 }
 
 /* ── 用紙 ── */
@@ -553,7 +612,7 @@ function sheetHtml(T){
 function cellHtml(p, i, it){
   const def = SG.TPL[p.t];
   // 画面では出し方（新しい問題・解き直し・別の確認問題…）と例題か確認問題か、印刷では「出題○回目」だけ（2026-12-12 ユーザーの指示）
-  const kind = it.k === 'nw' ? '<span class="tg nw noprint">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv noprint">解き直し ${rvLabel(it)}</span>` : it.k === 'ex' ? '<span class="tg ex noprint">練習（予定前）</span>' : it.k === 'td' ? '<span class="tg rv noprint">今日の解き直し</span>' : it.k === 'fn' ? '<span class="tg rv noprint">別の確認問題</span>' : it.k === 'dg' ? '<span class="tg dg noprint">診断</span>' : it.k === 'ck' ? '<span class="tg ck noprint">抜き打ち</span>' : '';
+  const kind = it.k === 'nw' ? '<span class="tg nw noprint">新しい問題</span>' : it.k === 'rv' ? `<span class="tg rv noprint">解き直し ${rvLabel(it)}</span>` : it.k === 'ex' ? `<span class="tg ex noprint">${it.pl ? '解き直し（プール）' : '練習（予定前）'}</span>` : it.k === 'td' ? '<span class="tg rv noprint">今日の解き直し</span>' : it.k === 'fn' ? '<span class="tg rv noprint">別の確認問題</span>' : it.k === 'dg' ? '<span class="tg dg noprint">診断</span>' : it.k === 'ck' ? '<span class="tg ck noprint">抜き打ち</span>' : '';
   const book = [...def.src.matchAll(/必修例題\d+|確認問題\d+/g)].map(m => m[0]).filter((x, j, a) => a.indexOf(x) === j).join('・');
   const tag = kind + (book ? `<span class="tg kind noprint">${book}</span>` : '') + (it.c ? `<span class="tg prt">出題${it.c}回目</span>` : '');
   const steps = ansShown ? p.steps.map((s, j) => `<div class="sl"><span class="no">${'①②③④⑤⑥⑦⑧'[j] || ''}</span>${s}</div>`).join('') : '';
@@ -593,7 +652,7 @@ function drawTarget(){
   const el = document.getElementById('ptarget');
   if(!CUR || !CUR.items.length){ el.innerHTML = '印刷するもの：なし'; return; }
   const n = CUR.items.length, pages = Math.ceil(n / 2);
-  const nm = CUR.items.every(x => x.k === 'td') ? '今日の解き直し' : '今日の用紙';
+  const nm = CUR.items.every(x => x.pl) ? '解き直しのプールの用紙' : CUR.items.every(x => x.k === 'td') ? '今日の解き直し' : '今日の用紙';
   const what = CUR.old ? `前の用紙（${jdate(CUR.d)}・${CUR.code}）` : recorded() ? `${nm}（${CUR.code}・もう印刷して記録ずみ）` : `${nm}（${CUR.code}）`;
   el.innerHTML = `印刷するもの：<b>${what}</b>・${n}問・${pages}枚・${ansShown ? '<b class="warn">解答つき（答え合わせ用。記録に残りません）</b>' : '問題だけ'}`;
   el.classList.toggle('alt', !!CUR.old || ansShown);
@@ -631,6 +690,7 @@ function drawStatus(){
   document.getElementById('dgInfo').textContent = dl ? `（まだ出していない節 ${dl}/${ALLSECS.length}）` : `（${ALLSECS.length}節すべて出した）`;
   drawSum(S, t0);
   drawSame(S);
+  drawPool(S);
   drawTags();
   const sel = opt.sel.includes('all') ? '全範囲' : opt.sel.map(k => (SG.UNITS.find(u => u.key === k) || {}).name || SG.SECS[k]).join('・');
   const now = `出題範囲：${sel}・解き直し${opt.rv}問＋新しい問題${opt.nn}問${opt.fill ? '（足りなければ予定前の練習で埋める）' : ''}`;
@@ -760,7 +820,7 @@ function drawGItems(){
   gc.innerHTML = t.gd ? '' : `✗ <b>${nx}</b>個・△ <b>${nt}</b>個／残りの小問は○で確定します`;
   box.innerHTML = t.items.map((it, i) => {
     const p = SG.make(it.t, it.s, t.v || 1), r = (t.r || {})[i] || [];
-    const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: '（予定前の練習）', fn: '（別の確認問題）', td: '（今日の解き直し）' }[it.k] || '';
+    const kl = { rv: `（解き直し ${rvLabel(it)}）`, nw: '（新しい問題）', dg: '（診断）', ck: '（抜き打ち）', ex: it.pl ? '（プールの解き直し）' : '（予定前の練習）', fn: '（別の確認問題）', td: '（今日の解き直し）' }[it.k] || '';
     return `<div class="gitem"><div class="gh">問${i + 1}　${SG.TPL[it.t].name}${kl}</div><div class="gbtns">${
       p.subs.map((_, j) => { const v = r[j] && r[j] !== 'o' ? r[j] : t.gd ? 'o' : ''; return `<button class="gb ${v === 'x' ? 'x' : v === 't' ? 't' : ''}" data-gi="${i}" data-gj="${j}"><span class="gm${v ? '' : ' none'}">${v ? MARK[v] : '・'}</span>${p.subs.length > 1 ? `(${j + 1})` : '答え'}</button>`; }).join('')
     }</div></div>`;
@@ -838,9 +898,11 @@ document.addEventListener('click', e => {
   else if(b.dataset.only){ if(!confirm(`出題範囲を「${SG.SECS[b.dataset.only]}」だけにしますか？`)) return; opt.sel = [b.dataset.only]; saveOpt(); drawStatus(); say(`出題範囲を「${SG.SECS[b.dataset.only]}」だけにしました（「全範囲に戻す」で戻せます）。`); document.querySelector('.step').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if(b.dataset.tag){ toggleTag(b.dataset.tag); refreshCur(); }
   else if(b.dataset.sm){ const t = b.dataset.sm; if(sameOff.has(t)) sameOff.delete(t); else sameOff.add(t); drawSame(states()); }
+  else if(b.dataset.pd || b.dataset.pt || b.dataset.px) tapPool(b.dataset);
   else if(b.dataset.gi !== undefined) tap(+b.dataset.gi, +b.dataset.gj);
 });
 document.getElementById('bSame').onclick = makeSame;
+document.getElementById('bPool').onclick = makePool;
 document.getElementById('bMake').onclick = make;
 document.getElementById('bOpenSet').onclick = () => { const d = document.getElementById('set'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 document.getElementById('bAllRange').onclick = () => { opt.sel = ['all']; saveOpt(); drawStatus(); refreshCur(); };
