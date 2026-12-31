@@ -243,7 +243,9 @@ const EVAP_TABLE="<table style=\"border-collapse:collapse;font-size:12px;margin:
      ansShown()      いま解答を表示しているか
      sections        節の一覧 [{key, name, keys:[問題キー…]}]（節ごとの状況の表に使う）
      pickSection(key) 節の行をタップしたとき、その節を出題範囲にする
-     replay(list, title, code, redo)   この並びでテストを作り直す（redo=解き直し用紙）
+     replay(list, title, code, redo, rec)   この並びでテストを作り直す（redo=解き直し用紙、rec=その用紙の記録）
+     dueShare 今日の復習でうめる割合の上限（省くと 0.25。四字熟語は 0.4）
+   begin の5つ目 extra は、印刷したとき用紙の記録に足す（四字熟語の出題の形 f）。
 */
 /* 解答欄の幅（mm）を答えの文字数から決める。手書きで1字約5mm（英数字は約2.8mm）＋余裕8mm。
    答えがわからない欄は dflt、範囲は lo〜hi にそろえる。 */
@@ -267,7 +269,7 @@ function makeHist(o){
     return 10 + h % 5;
   }
   const PEND_DAYS = 7;                // 採点待ちを待つ日数
-  const DUE_SHARE = 0.25;             // 復習の問題でうめる割合の上限
+  const DUE_SHARE = o.dueShare || 0.25;             // 復習の問題でうめる割合の上限
   let opt = { mode: 'plan' };         // plan=復習の予定どおり／random=ランダム
   let CUR = null;          // 画面に出ているテスト {code, title, ids, redo}
   let gradeSel = null;     // 採点中の記録の番号
@@ -408,8 +410,8 @@ function makeHist(o){
   }
 
   /* ── 用紙に番号と日付を刷る ── */
-  function begin(list, title, code, redo){
-    CUR = { code: code || newCode(), title, ids: list.map(o.keyOf), redo: !!redo };
+  function begin(list, title, code, redo, extra){
+    CUR = { code: code || newCode(), title, ids: list.map(o.keyOf), redo: !!redo, extra };
     sheetGrade = null; document.body.classList.remove('sgrade');
     stamp();
     const wb = document.getElementById('histWarn');
@@ -444,7 +446,7 @@ function makeHist(o){
     if(!CUR || CUR.redo || o.ansShown()) return;   // 解き直し・答え合わせ用の印刷は記録しない
     const h = load();
     if(h.some(r => r.code === CUR.code)) return;   // 同じテストの刷り直し
-    h.unshift({ code: CUR.code, d: today(), title: CUR.title, ids: CUR.ids, w: null });
+    h.unshift(Object.assign({ code: CUR.code, d: today(), title: CUR.title, ids: CUR.ids, w: null }, CUR.extra));
     save(h);
     draw();
   }
@@ -477,7 +479,7 @@ function makeHist(o){
       + `<div class="hinfo">`
       + (opt.mode === 'plan'
           ? '✗・△ の問題は翌日、○ の問題は10〜14日後にもう一度出し、それも○なら「定着」です。'
-            + '今日の復習（最大25%）のあと、まだ出ていない問題で埋めます。'
+            + '今日の復習（最大' + Math.round(DUE_SHARE * 100) + '%）のあと、まだ出ていない問題で埋めます。'
             + '範囲の問題がぜんぶ一度出たら、定着した問題も古い順にまた出します。'
           : '記録を使わず、範囲からランダムに出します（記録は残ります）。')
       + `</div>`;
@@ -528,7 +530,7 @@ function makeHist(o){
                           : `<span class="htag pend">採点待ち</span>`;
           return `<button class="hrow${r.code === gradeSel ? ' on' : ''}" onclick="HIST.choose('${r.code}')">`
             + `<span class="hc">${r.code}</span><span class="hd">${shortDate(r.d)}</span>`
-            + `<span class="ht">${esc(r.title.replace(/^(社会|理科)テスト\s*/, ''))}</span>${tag}</button>`;
+            + `<span class="ht">${esc(r.title.replace(/^(社会|理科|四字熟語)テスト\s*/, ''))}</span>${tag}</button>`;
         }).join('')
       + (h.length > 12 ? `<div class="hinfo">ほか${h.length - 12}枚（番号でさがせます）</div>` : '')
       + `</div>`;
@@ -622,7 +624,7 @@ function makeHist(o){
     // ans：答え合わせ用に、同じ用紙を解答つきで出す（解答つきの印刷は記録に残らない）
     const cb = document.getElementById('withans'), was = cb ? cb.checked : false;
     if(cb) cb.checked = !!ans;
-    try { o.replay(list, r.title, r.code, false); } finally { if(cb) cb.checked = was; }
+    try { o.replay(list, r.title, r.code, false, r); } finally { if(cb) cb.checked = was; }
     if(ans) startSheetGrade(r.code);
   }
 
@@ -666,7 +668,7 @@ function makeHist(o){
     if(!r || !r.w) return;
     const bad = new Set([...(r.w || []), ...(r.t || [])]);
     const list = r.ids.filter(k => bad.has(k)).map(k => BYKEY.get(k)).filter(Boolean);
-    if(list.length) o.replay(list, r.title.replace(/^(社会|理科)テスト/, '$1テスト 解き直し'), r.code, true);
+    if(list.length) o.replay(list, r.title.replace(/^(社会|理科|四字熟語)テスト/, '$1テスト 解き直し'), r.code, true, r);
   }
   function setMode(m){ opt.mode = m; saveOpt(); draw(); }
   function pickSection(key){ o.pickSection && o.pickSection(key); draw(); }

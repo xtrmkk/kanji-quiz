@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四字熟語テスト</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+/* iPhoneのSafariが小さく見える字を勝手に大きくすると、ページ割りつけの計算とずれて
+   問題が途中で切れる。字の大きさを勝手に変えさせない。 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:'Hiragino Mincho ProN','Yu Mincho','MS Mincho',serif;color:#111;
+  background:
+    radial-gradient(760px 420px at 12% -8%, #eef1ff 0%, transparent 60%),
+    radial-gradient(760px 420px at 100% 0%, #eafbf3 0%, transparent 55%),
+    #f2f4f8;
+  min-height:100vh}
+
+/* ── 操作画面 ── */
+.ctrl{max-width:640px;margin:0 auto;padding:36px 18px 48px}
+.app-badge{display:block;width:max-content;margin:0 auto 12px;font-size:11px;font-weight:700;
+  letter-spacing:.08em;color:#3f6212;background:#ecfccb;padding:5px 13px;border-radius:99px}
+.app-title{font-size:23px;font-weight:800;letter-spacing:-.01em;color:#1a1d29;text-align:center;margin-bottom:4px}
+.app-sub{font-size:13px;color:#6b7280;text-align:center;margin-bottom:24px}
+.card{background:#fff;border-radius:16px;padding:20px;
+  box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 20px rgba(16,24,40,.05);
+  border:1px solid #eceef2;margin-bottom:14px}
+.card-h{font-size:13px;font-weight:bold;color:#4a5568;margin-bottom:12px;
+  display:flex;align-items:center;gap:6px}
+.card-h::before{content:'';width:4px;height:13px;border-radius:2px;background:#4d7c0f}
+
+/* 範囲ボタン（理科テストと同じ ftag スタイル） */
+.frow{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:9px}
+.frow:last-child{margin-bottom:0}
+.flabel{font-size:12px;color:#8a94a6;min-width:34px}
+.ftag{padding:5px 12px;border:1px solid #dde1e8;border-radius:99px;font-size:12px;cursor:pointer;
+      background:#fff;color:#5c6270;font-family:inherit;transition:all .13s ease}
+.ftag:hover{border-color:#a3c46b;color:#3f6212}
+.ftag.on{background:#4d7c0f;color:#fff;font-weight:600;border-color:#4d7c0f;
+  box-shadow:0 2px 6px rgba(77,124,15,.3)}
+.ftag.era{font-weight:600}
+.ftag.all{border-color:#c7cbd4;color:#4a5568}
+.ftag.all.on{background:#232637;color:#fff;border-color:#232637;box-shadow:0 2px 6px rgba(35,38,55,.25)}
+
+.row{display:flex;align-items:center;gap:12px}
+label{font-size:14px;color:#4a5568;white-space:nowrap;min-width:66px;text-align:left}
+input[type=number]{flex:1;padding:11px 13px;border:1.5px solid #e2e8f0;border-radius:10px;
+                   font-size:17px;font-family:inherit;transition:border-color .13s ease}
+input[type=number]:focus{outline:none;border-color:#84a94a}
+.chk{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:#4a5568}
+.chk input{width:18px;height:18px;accent-color:#4d7c0f}
+.pool{font-size:12px;color:#718096;margin-top:12px}
+.pool b{color:#3f6212;font-size:14px}
+.btn{width:100%;padding:16px;background:linear-gradient(135deg,#65a30d,#3f6212);color:#fff;
+     border:none;border-radius:14px;font-size:18px;font-weight:700;font-family:inherit;
+     cursor:pointer;transition:filter .15s ease,transform .1s ease,box-shadow .15s ease;
+     box-shadow:0 6px 16px rgba(63,98,18,.28)}
+.btn:hover:not(:disabled){filter:brightness(1.06)}
+.btn:active:not(:disabled){transform:scale(.99)}
+.btn:disabled{background:#d5dfc4;box-shadow:none;cursor:not-allowed}
+.info{font-size:12px;color:#a0aec0;margin-top:14px;line-height:1.7;text-align:center}
+
+/* 出題順：セグメント切り替え */
+.seg{display:inline-flex;background:#eef0f5;border-radius:99px;padding:3px;gap:2px}
+.seg-btn{padding:5px 14px;border:none;border-radius:99px;font-size:12px;cursor:pointer;
+  background:transparent;color:#6b7280;font-family:inherit;font-weight:500;transition:all .13s ease}
+.seg-btn.on{background:#4d7c0f;color:#fff;font-weight:700;box-shadow:0 2px 6px rgba(77,124,15,.3)}
+
+/* ── テストシート ── */
+#sheet{display:none;padding:14px 16px 20px}
+.sh-head{display:flex;justify-content:space-between;align-items:flex-end;
+         border-bottom:2px solid #111;padding-bottom:5px;margin-bottom:9px}
+.sh-title{font-size:15px;font-weight:bold}
+.sh-meta{font-size:10.5px;letter-spacing:.02em}
+
+/* ── A4ページを実寸で組む ──
+   column-count の自動送りはページをまたぐ瞬間に break-inside:avoid が効かず、
+   ページ下端で問題が切れてしまう。そこでページ・段を実体の要素として作り、
+   JS（layoutPages）が1問ずつ高さを測って割りつける。 */
+#qc{display:flex;flex-direction:column;align-items:center;gap:16px}
+.page{width:192mm;height:272mm;background:#fff;overflow:hidden;
+      display:flex;flex-direction:column;
+      box-shadow:0 1px 2px rgba(16,24,40,.06),0 8px 22px rgba(16,24,40,.09)}
+.pcols{flex:1;min-height:0;display:flex;gap:9mm;
+       background:linear-gradient(#ddd,#ddd) center top/1px 100% no-repeat}
+.pcol{flex:0 0 91.5mm;width:91.5mm;overflow:hidden}
+@media screen and (max-width:880px){ #qc{zoom:.62}}
+@media screen and (max-width:580px){ #qc{zoom:.42}}
+
+.q,.qgroup{break-inside:avoid;page-break-inside:avoid;
+   display:flow-root;width:100%}
+.q{padding:3mm 0 3.5mm;border-bottom:1px dotted #c8c8c8;margin-bottom:0}
+/* 位置参照のある問題どうしは1つの塊にして列またぎを防ぐ（「上の地図」が成立する） */
+.qgroup>.q:not(:last-child){border-bottom:1px dotted #e8e8e8}
+
+/* 見出し行：問番号（大きく太く）・元の番号（小さく）・時代・採点の○×枠 */
+.q-head{display:flex;align-items:center;gap:6px;margin-bottom:1.5mm}
+.q-no{font-weight:bold;font-size:15px}
+.q-src{font-size:10.5px;color:#888}
+.mk{margin-left:auto;width:7mm;height:7mm;border:1px solid #999;border-radius:1mm;flex:none}
+/* 本文は約10pt（以前は約7pt） */
+.q-body{font-size:13.5px;line-height:1.62;text-align:justify}
+
+.ask{font-size:12.5px;line-height:1.45;flex:1}
+.q-no{white-space:nowrap;align-self:flex-start}
+.side{display:flex;align-items:flex-end;justify-content:space-between;gap:3mm}
+.side .opts{flex:1}
+.mean{border-left:3px solid #999;padding:0 0 0 7px;margin:1.8mm 0 0;font-size:13.5px;line-height:1.6}
+.yomi{font-size:12.5px;margin-top:1mm}
+.sent{font-size:14px;line-height:1.75;margin-top:1.5mm}
+.sent u{text-decoration:underline;text-underline-offset:3px;font-weight:bold}
+.big{font-size:21px;font-weight:bold;letter-spacing:.12em;margin-top:1.5mm}
+.cells{display:flex;margin-top:2.5mm}
+.cell{width:12mm;height:12mm;border:1px solid #333;margin-left:-1px;display:flex;align-items:center;justify-content:center;
+  font-size:8mm;line-height:1}
+.cell:first-child{margin-left:0}
+.cell.pre{font-size:7.5mm;background:#f3f3f3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.opts{margin-top:1.5mm;font-size:13px;line-height:1.6}
+.opts div{padding-left:1.5em;text-indent:-1.5em}
+.opts.two{display:grid;grid-template-columns:1fr 1fr}
+.ans{margin-top:2mm;display:flex;justify-content:flex-end;align-items:flex-end;gap:5mm}
+.ai{display:flex;align-items:flex-end;gap:4px;font-size:12px;white-space:nowrap}
+.al{display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+.al.box1{width:11mm;height:10mm;border:1px solid #333}
+.al.line{width:52mm;height:9mm;border-bottom:1px solid #333;font-size:12px;line-height:1.25;white-space:normal;text-align:center}
+.show{color:#c00}
+.kai{display:none;margin-top:2mm;padding:1.5mm 2.5mm;background:#f7f7f2;border-radius:1.5mm;font-size:11.5px;line-height:1.6}
+.kai b{font-size:12.5px}
+body.ans-on .kai{display:block}
+.sh-point{font-size:19px;font-weight:800;white-space:nowrap;align-self:center}
+.sheet-btns{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+.pbtn,.bbtn,.abtn{padding:11px 24px;color:#fff;border:none;border-radius:10px;
+      font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;
+      transition:filter .15s ease,transform .1s ease}
+.pbtn:hover,.bbtn:hover,.abtn:hover{filter:brightness(1.07)}
+.pbtn:active,.bbtn:active,.abtn:active{transform:scale(.97)}
+.pbtn{background:#48bb78}
+.bbtn{background:#718096}
+.abtn{background:#dd6b20}
+.abtn.on{background:#9c4221}
+.ordnote{font-size:11px;color:#a0aec0;margin-left:2px}
+
+@media print{
+  .ctrl,.sheet-btns{display:none!important}
+  #sheet{display:block!important;padding:0}
+  body{background:#fff}
+  @page{size:A4;margin:11mm 9mm}
+  #qc{display:block;gap:0;zoom:1}
+  .page{width:auto;height:272mm;box-shadow:none;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .show{color:#000}
+}
+</style>
+</head>
+<body>
+
+<div class="ctrl" id="ctrl">
+  <span class="app-badge">四字熟語</span>
+  <div class="app-title">四字熟語テスト</div>
+  <div class="app-sub">中学入試でよく見る<span id="totalQ"></span>語を、いろいろな入試の形で　1日10問</div>
+
+  <div class="card">
+    <div class="card-h">出題範囲</div>
+    <div class="frow" id="tags"></div>
+    <div class="pool">選択中：<b id="poolN">0</b> 語</div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label for="cnt">問題数</label>
+      <input type="number" id="cnt" value="10" min="1" max="50">
+    </div>
+    <div class="chk">
+      <input type="checkbox" id="withans">
+      <label for="withans" style="min-width:auto;cursor:pointer">解答を表示した状態で作成する</label>
+    </div>
+  </div>
+
+  <div id="histCard"></div>
+  <button class="btn" id="genBtn" onclick="generate()">テストを作成する</button>
+  <div class="info">※ 書き・穴うめ・漢数字・誤字直し・意味・使い方・読み・似た意味・反対の意味をまぜて出します。<br>
+  前に書けなかった語は、次はかならず書く形（漢字の少ない3語は読み）で出ます。<br>
+  灰色のますは、小学校で習わない漢字です（先に刷ってあります）。</div>
+</div>
+
+<div id="sheet">
+  <div class="sh-head" id="shHead">
+    <div class="sh-left"><span class="sh-title" id="shTitle">四字熟語テスト</span><span class="sh-date" id="shDate"></span></div>
+    <span class="sh-point" id="shPoint"></span>
+    <span class="sh-code" id="shCode"></span>
+  </div>
+  <div id="histWarn"></div>
+  <div id="qc"></div>
+  <div class="sheet-btns">
+    <button class="pbtn" onclick="HIST.print()">印刷する</button>
+    <button class="bbtn" onclick="back()">戻る</button>
+    <button class="abtn" id="ansBtn" onclick="setAns(!ansShown)">解答を表示</button>
+  </div>
+</div>
+
+<script>
+/*__QDATA__*/
+/*__GEN__*/
+/*__HIST__*/
+
+const BY=new Map(Q.map(q=>[q.w,q]));
+const sel=new Set(['all']);
+let ansShown=false;
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+                  .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── 出題範囲 ── */
+function buildTags(){
+  document.getElementById('totalQ').textContent=Q.length;
+  document.getElementById('tags').innerHTML=[{key:'all',name:'全範囲'},...SECS].map(s=>
+    `<button class="ftag${s.key==='all'?' all':''}" data-k="${s.key}" onclick="toggle('${s.key}')">${s.name}</button>`).join('');
+  render();
+}
+function toggle(k){
+  if(k==='all') sel.clear(); else { sel.delete('all'); if(!sel.delete(k)) sel.add(k); }
+  if(!sel.size) sel.add('all');
+  render();
+}
+function pool(){
+  if(sel.has('all')) return Q.slice();
+  return SECS.filter(s=>sel.has(s.key)).flatMap(s=>s.keys.map(k=>BY.get(k)));
+}
+function render(){
+  document.querySelectorAll('.ftag').forEach(b=>b.classList.toggle('on',sel.has(b.dataset.k)));
+  document.getElementById('poolN').textContent=pool().length;
+}
+function titleOf(){
+  return '四字熟語テスト'+(sel.has('all')?'':'　'+SECS.filter(s=>sel.has(s.key)).map(s=>s.name).join('・'));
+}
+
+/* ── テストを作る ──
+   fixed：前と同じ用紙を出すとき {list,title,code,redo,rec}。形は記録の f から読む */
+function generate(fixed){
+  const P=pool(), cnt=Math.min(P.length,50,Math.max(1,parseInt(document.getElementById('cnt').value)||10));
+  let tests=[]; try{ tests=JSON.parse(localStorage.getItem('yoji.tests')||'[]'); }catch(e){}
+  const list=fixed?fixed.list:HIST.pick(P,cnt);
+  const f=(fixed&&fixed.rec&&fixed.rec.f)||YG.assign(list,YG.history(tests));
+  SHEET=list.map((q,i)=>qEl(q,f[q.w],i+1));
+  const title=fixed?fixed.title:titleOf();
+  document.getElementById('shTitle').textContent=title;
+  document.getElementById('shPoint').textContent='点数＿＿＿／'+list.length+'点';
+  HIST.begin(list,title,fixed&&fixed.code,fixed&&fixed.redo,{f});
+  document.getElementById('ctrl').style.display='none';
+  document.getElementById('sheet').style.display='block';
+  setAns(document.getElementById('withans').checked);
+  window.scrollTo(0,0);
+}
+
+function qEl(q,code,no){
+  const p=YG.make(q,code,BY);
+  const blank=(v,cls)=>`<span class="al ${cls} show" data-a="${esc(v)}"></span>`;
+  let h=`<div class="q-head"><span class="q-no">問${no}</span><span class="ask">${p.ask}</span><span class="mk" data-k="${esc(q.w)}"></span></div>`;
+  const ans=p.ans?`<div class="ans">`+p.ans.map(a=>`<span class="ai">${a.lab||'答え'}${blank(a.v,a.kind==='line'?'line':'box1')}</span>`).join('')+`</div>`:'';
+  if(p.big)  h+=`<div class="side"><div class="big">${p.big}</div>${ans}</div>`;
+  if(p.mean) h+=`<div class="mean">${p.mean}</div>`;
+  if(p.yomi) h+=`<div class="yomi">読み：<b>${p.yomi}</b></div>`;
+  if(p.sent) h+=`<div class="sent">${p.sent[0]}${p.sent[1]===null?'（　　　　　　）':`<u>${p.sent[1]}</u>`}${p.sent[2]}</div>`;
+  if(p.opts) h+=`<div class="side"><div class="opts${p.f==='m'?'':' two'}">`+p.opts.map((o,i)=>`<div>${'アイウエ'[i]}　${o}</div>`).join('')+`</div>${p.f==='y'?ans:''}</div>`;
+  if(p.cells) h+=`<div class="cells">`+p.cells.map(c=>c.blank
+      ?`<span class="cell show" data-a="${c.c}"></span>`:`<span class="cell pre">${c.c}</span>`).join('')+`</div>`;
+  if(p.f==='g') h+=ans;
+  h+=`<div class="kai"><b>${q.w}</b>（${q.y.join('／')}）　${q.m}`
+    +(p.f==='k'||p.f==='g'||p.f==='y'?'':`<br>例：${q.e.replace('〓',q.w)}`)
+    +(q.b?`<br>書きまちがいに注意：「${q.b[1]}」ではなく「${q.b[0]}」`:'')
+    +(q.s?`<br>似た意味：${q.s}`:'')+(q.o?`<br>反対の意味：${q.o}`:'')+`</div>`;
+  const d=document.createElement('div'); d.className='q'; d.innerHTML=h;
+  return d;
+}
+
+function back(){
+  document.getElementById('ctrl').style.display='block';
+  document.getElementById('sheet').style.display='none';
+}
+function setAns(on){
+  ansShown=on;
+  document.body.classList.toggle('ans-on',on);
+  SHEET.forEach(el=>el.querySelectorAll('[data-a]').forEach(e=>{ e.textContent=on?e.dataset.a:''; }));
+  const b=document.getElementById('ansBtn');
+  b.textContent=on?'解答を隠す':'解答を表示';
+  b.classList.toggle('on',on);
+  paginate();      // 解答の有無で高さが変わるのでページを組み直す
+}
+
+/* ── ページ割りつけ（社会テストと同じ。1問ずつ高さを測ってA4の2段に詰める）── */
+let SHEET=[];      // 割りつけ対象の要素
+let PAGING=0;      // 画像待ちの競合を防ぐ通し番号
+const COL_MM=91.5; // 段の幅（A4幅192mm － 段間9mm を2等分）
+
+function pxPerMm(){
+  const d=document.createElement('div');
+  d.style.cssText='position:absolute;visibility:hidden;width:1mm;height:100mm';
+  document.body.appendChild(d);
+  const v=d.offsetHeight/100;
+  d.remove();
+  return v||3.7795;
+}
+
+/* 図の読み込みが終わってから測らないと高さがずれる */
+function paginate(){
+  const token=++PAGING;
+  const imgs=[];
+  SHEET.forEach(el=>el.querySelectorAll('img').forEach(i=>{if(!i.complete)imgs.push(i);}));
+  Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r;})))
+         .then(()=>{ if(token===PAGING) layoutPages(); });
+}
+
+function layoutPages(){
+  const qc=document.getElementById('qc');
+  const head=document.getElementById('shHead');   // 氏名欄は1ページ目にだけ置く
+  const colW=COL_MM*pxPerMm();
+
+  // 実寸の段幅で1問ずつ高さを測る（画面の見た目とは無関係に印刷と同じ幅になる）
+  const probe=document.createElement('div');
+  probe.className='pcol';
+  probe.style.cssText='position:absolute;left:-10000px;top:0;width:'+colW+'px';
+  document.body.appendChild(probe);
+  const hs=SHEET.map(el=>{
+    probe.appendChild(el);
+    const h=el.offsetHeight+(parseFloat(getComputedStyle(el).marginBottom)||0);
+    probe.removeChild(el);
+    return h;
+  });
+  probe.remove();
+
+  qc.textContent='';
+  let cols=null,col=null,used=0,limit=0,nCol=0;
+
+  function addCol(){
+    col=document.createElement('div'); col.className='pcol';
+    cols.appendChild(col); nCol++; used=0;
+  }
+  function addPage(){
+    const page=document.createElement('div'); page.className='page';
+    if(!qc.children.length){ if(head) page.appendChild(head); }
+    else page.appendChild(HIST.head2(document.getElementById('shTitle').textContent, qc.children.length+1));
+    cols=document.createElement('div'); cols.className='pcols';
+    page.appendChild(cols); qc.appendChild(page);
+    nCol=0; addCol();
+    limit=cols.clientHeight;    // ヘッダー分を引いた実際の段の高さ
+  }
+
+  addPage();
+  SHEET.forEach((el,i)=>{
+    if(used>0 && used+hs[i]>limit){ if(nCol<2){addCol();}else{addPage();} }
+    col.appendChild(el);
+    used+=hs[i];
+  });
+}
+
+buildTags();
+const HIST=makeHist({subj:'yoji',name:'四字熟語',prefix:'Y',color:'#4d7c0f',dueShare:.4,
+  keyOf:q=>q.w,
+  labelOf:(q,i)=>'問'+(i+1),
+  ansShown:()=>ansShown,
+  sections:SECS,
+  pickSection:k=>{sel.clear();sel.add(k);render();},
+  replay:(list,title,code,redo,rec)=>generate({list,title,code,redo,rec})});
+HIST.draw();
+</script>
+</body>
+</html>
