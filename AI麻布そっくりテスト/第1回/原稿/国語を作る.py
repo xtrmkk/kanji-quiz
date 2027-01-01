@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""国語の問題（A4たて・縦書き）、解答用紙（A3よこ）、解答と採点基準を作る。"""
+"""国語の問題（A4たて・縦書き）、解答用紙（A3たて）、解答と採点基準を作る。"""
 import re,html
 raw=open('国語本文.txt').read().rstrip('\n')
 N=48; PER=25; PITCH=7.0; F=4.6
@@ -116,20 +116,8 @@ css=f'''@page{{size:210mm 297mm;margin:0}}*{{box-sizing:border-box}}body{{margin
 .qs{{top:30mm;right:18mm;width:176mm;height:236mm;font-size:12.6pt;line-height:7.7mm}}.q{{padding-top:7.5mm;margin-left:4.6mm;position:relative}}.q0{{margin-left:6mm}}.qn{{position:absolute;top:0;width:7.7mm;text-align:center;line-height:1.15;display:block;text-orientation:upright;writing-mode:vertical-rl;padding-right:1.2mm}}.w2{{font-size:9.4pt;line-height:1}}.ch{{position:relative;margin-top:9mm;padding-top:7mm}}.end{{margin-top:150mm;margin-left:0}}
 .cv{{padding:42mm 24mm 0;text-align:center}}.t1{{font-size:34pt}}.t2{{font-size:16pt;margin-top:5mm}}.t3{{font-size:14pt;margin-top:3mm}}.cb{{border:.35mm solid #111;margin-top:14mm;padding:7mm 9mm;text-align:left;font-size:12.5pt;line-height:2}}.time{{text-align:center;margin-top:6mm}}.nt{{margin-top:7mm;font-size:9.5pt}}'''
 open('国語_問題.html','w').write(f'<!doctype html><html lang="ja"><meta charset="utf-8"><title>国語</title><style>{css}</style><body>{"".join(sec)}</body></html>')
-# 解答用紙
-def L(n,name,sub='',h=104):
-    return f'<div class="f"><div class="nm">{name}{"<br>"+sub if sub else ""}</div><div class="bx" style="width:{n*10.5}mm;height:{h}mm">'+''.join(f'<i style="left:{k*10.5}mm"></i>' for k in range(1,n))+'</div></div>'
-def K(name): return f'<div class="f"><div class="nm">{name}</div><div class="bx" style="width:14mm;height:14mm"></div></div>'
-def G(name,sub,rows,cols,c,mark=0):
-    cells=''.join(f'<b style="right:{x*c}mm;top:{y*c}mm;width:{c}mm;height:{c}mm"></b>' for x in range(cols) for y in range(rows))
-    mk=f'<em style="right:{(mark//rows-1)*c+c+.4}mm;top:{rows*c+1}mm">{mark}字</em>' if mark else ''
-    return f'<div class="f"><div class="nm">{name}{"<br>"+sub if sub else ""}</div><div class="gx" style="width:{cols*c}mm;height:{rows*c}mm">{cells}{mk}</div></div>'
-KJ='<div class="f"><div class="nm">十二</div><div class="kj">'+''.join(f'<div><span>{a}</span><u></u><s>{o}</s></div>' for a,o in (('ａ',''),('ｂ',''),('ｃ','い'),('ｄ','')))+'</div></div>'
-up=L(2,'一')+L(2,'二')+K('三')+G('四','',17,1,6.5)+L(2,'五')+L(2,'六')+L(3,'七')
-lo=L(3,'八')+K('九')+L(2,'十')+L(3,'十一','⑴')+G('　','⑵',15,10,7.2)+KJ
-acss='''@page{size:420mm 297mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Mincho ProN",serif}.sh{position:relative;width:420mm;height:296.5mm;overflow:hidden}
-.row{position:absolute;right:62mm;left:14mm;display:flex;flex-direction:row-reverse;justify-content:space-between}.f{position:relative}.nm{height:15mm;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;font-size:13pt;line-height:1.25;padding-bottom:1.5mm}.bx{position:relative;border:.4mm solid #111;margin:0 auto}.bx i{position:absolute;top:0;bottom:0;border-left:.25mm dotted #555}.gx{position:relative;border:.4mm solid #111;margin:0 auto}.gx b{position:absolute;border:.15mm solid #777}.gx em{position:absolute;font-style:normal;font-size:8pt;white-space:nowrap}
-.kj>div{display:flex;align-items:center;margin-bottom:3mm}.kj span{width:6mm}.kj u{width:26mm;height:15mm;border:.4mm solid #111;text-decoration:none}.kj s{text-decoration:none;width:6mm;font-size:13pt}
-.ti{position:absolute;right:14mm;top:16mm;width:36mm;height:265mm;border:.4mm solid #111;writing-mode:vertical-rl;padding:6mm 2mm;font-size:15pt;line-height:15mm}.ti b{font-size:20pt;font-weight:400}.sc{position:absolute;left:3mm;bottom:3mm;writing-mode:horizontal-tb;font-size:12pt;line-height:8mm;text-align:center}.sc i{display:block}.sc i{width:28mm;height:17mm;border:.4mm solid #111}'''
-open('国語_解答用紙.html','w').write(f'<!doctype html><html lang="ja"><meta charset="utf-8"><title>国語 解答用紙</title><style>{acss}</style><body><div class="sh"><div class="ti"><b>国語</b>　解答用紙　　　受験番号　　　　　　　　氏名<br><span style="text-combine-upright:all">PP</span>麻布そっくりテスト　第1回<div class="sc">合計<i></i></div></div><div class="row" style="top:14mm">{up}</div><div class="row" style="top:147mm">{lo}</div></div></body></html>')
-print('行数',len(lines),'ページ',pno,where)
+# 解答用紙（A3たて。形は 国語解答用紙.py）
+from 国語解答用紙 import sheet
+open('国語_解答用紙.html','w').write(sheet(
+ [('L','一',2),('L','二',2),('K','三',1),('G','四',17),('L','五',2),('L','六',2),('L','七',3),('L','八',3),('K','九',1)],
+ [('L','十',2),('L','十一<br>⑴',3),('M','⑵',150),('J','十二',[('ａ',2,''),('ｂ',2,''),('ｃ',1,'い'),('ｄ',2,'')])],'第1回'))
