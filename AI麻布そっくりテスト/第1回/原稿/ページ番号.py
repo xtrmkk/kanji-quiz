@@ -3,8 +3,8 @@
 import sys,subprocess,fitz,os
 for n in sys.argv[1:]:
     h=n+'.html'; s=open(h).read(); t='../../../tools/to_pdf.sh'
-    subprocess.run([t,h],check=True,stdout=subprocess.DEVNULL); k=len(fitz.open(n+'.pdf'))-1
-    open(h,'w').write(s.replace('@@',str(k))); subprocess.run([t,h],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run([t,h],check=True,stdout=subprocess.DEVNULL); d0=fitz.open(n+'.pdf'); k=len(d0)-1; st=next(i for i,p in enumerate(d0) if i and '問1' in p.get_text())
+    open(h,'w').write(s.replace('@@',str(k)).replace('@E',str(k)).replace('5ページから',f'{st}ページから')); subprocess.run([t,h],check=True,stdout=subprocess.DEVNULL)
     d=fitz.open(n+'.pdf')
     for i,p in enumerate(d):
         if i: 

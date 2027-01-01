@@ -25,7 +25,7 @@ def fig2(s,hexa=False):
     o=poly([q['D'],q['I'],q['A']],st='fill:#ccc;stroke:#111;stroke-width:.3') if not hexa else ''
     for P in (['A','B','C'],['A','D','E','B'],['B','F','G','C'],['C','H','I','A']): o+=poly([q[k] for k in P])
     if hexa:
-        o+=poly([q[k] for k in ['D','E','F','G','H','I']],st='fill:none;stroke:#111;stroke-width:.75')
+        o+=''.join(f'<path d="M{q[a][0]:.2f} {q[a][1]:.2f}L{q[b][0]:.2f} {q[b][1]:.2f}" stroke="#111" stroke-width=".9"/>' for a,b in ('DI','EF','GH'))
     off=dict(A=(.4,6.2),B=(-2.6,3.8),C=(2.8,3.6),D=(-1,-1.4),E=(-2.8,1.5),F=(-2.6,3),G=(2.6,3),H=(3,1.6),I=(1,-1.4))
     for k,(dx,dy) in off.items(): o+=T(q[k][0]+dx,q[k][1]+dy,k,3.8)
     return f'<svg width="{W:.1f}mm" height="{Hh:.1f}mm" viewBox="0 0 {W:.1f} {Hh:.1f}">{o}</svg>'
@@ -48,7 +48,7 @@ p1L=f'''<div class="q">{big(1)}次の式の<span class="sq"></span>に当ては�
 {box(46)}{ans(a())}
 <div class="q" style="margin-top:7mm"><div class="fl">{fig2(1.28)}<div class="fc">図1</div></div>{big(2)}AB = 10 cm，BC = 21 cm，CA = 17 cm の三角形ABCがあります．図1のように，三角形ABCの外側に，3つの辺をそれぞれ1辺とする正方形ADEB，BFGC，CHIAをかきました．BCを底辺とするときの三角形ABCの高さは 8 cm です．以下の問いに答えなさい．</div>
 <div class="s">(1)　図1の三角形ADIの面積は何 cm<sup>2</sup> ですか．</div>
-{box(36)}{ans(a(),u('cm<sup>2</sup>'))}<div class="s" style="margin-top:0"><div class="fl">{fig2(1.12,True)}<div class="fc">図2</div></div>(2)　図2の太線で囲まれた六角形DEFGHIの面積は何 cm<sup>2</sup> ですか．</div><div style="clear:both"></div>
+{box(36)}{ans(a(),u('cm<sup>2</sup>'))}<div class="s" style="margin-top:0"><div class="fl">{fig2(1.12,True)}<div class="fc">図2</div></div>(2)　図2の太線の長さDI，EF，GHを3辺とする三角形を作ります．この三角形の面積は何 cm<sup>2</sup> ですか．</div><div style="clear:both"></div>
 {box(38)}{ans(a(),u('cm<sup>2</sup>'))}'''
 p1R=f'''<div class="q">{big(3)}A町とB町を結ぶ一本道があります．太郎君はA町からB町へ一定の速さで歩きます．バスは，太郎君がA町を出発すると同時にB町を出発し，一定の速さでA町とB町の間を往復し続けます．ただし，バスはA町，B町に着くたびに3分間停車します．太郎君は，出発してから12分後にバスと初めて出会い，出発してから24分後にそのバスに追いこされました．</div>
 {line3}
@@ -70,7 +70,7 @@ p2R=f'''<div class="q">{big(5)}同じ大きさの箱を，上下2段に並べた
 {box(34)}{ans(a(),u('通り'))}<div class="s"><div class="fl">{ring(5)}<div class="fc">図3</div></div>(3)　横に5列並んだ棚の左はしと右はしをつないで，図3のような輪の形の棚を作りました．上の段は外側に，下の段は内側になり，1列目と5列目の箱もとなり合います（図3の数字は列の番号です）．この棚では，玉の入れ方は何通りありますか．ただし，回すと同じになる入れ方も，異なる入れ方として数えます．</div><div style="clear:both"></div>
 {box(44)}{ans(a(),u('通り'))}'''
 p3L=f'''<div class="q">{big(6)}整数を1つ表示する機械があり，はじめは1が表示されています．機械には次の2つのボタンがあります．<div class="btn">〔ボタンX〕　表示されている整数を2倍にする．<br>〔ボタンY〕　表示されている整数に1を足す．</div>　例えば，1 → 2 → 4 → 5 のように，ボタンを3回押して5を表示させることができます．5を表示させるには，少なくとも3回ボタンを押す必要があります．<br>　ある整数を表示させるために必要な，最も少ないボタンを押す回数を，その整数の〔手数〕と呼びます．例えば，5の〔手数〕は3です．また，1の〔手数〕は0とします．以下の問いに答えなさい．</div>
-<div class="s">(1)　25の〔手数〕は6です．ボタンを6回押して25を表示させるときの数の変化を，上の例のように矢印を用いて答えなさい．</div>
+<div class="s">(1)　25の〔手数〕は6です．ボタンを6回押して25を表示させるとき，表示される整数を順に矢印でつないで書きなさい．</div>
 {ans('<span class="a l" style="width:104mm">1 →</span>')}
 <div class="s">(2)　〔手数〕が5である整数をすべて答えなさい．ただし，解答らんはすべて使うとは限りません．</div>
 {box(100)}<div class="ans"><b>答</b><span class="grid">{a(19)*5}<br>{a(19)*5}</span></div>'''
@@ -79,7 +79,7 @@ p3R=f'''<div class="s" style="margin-top:0">(3)　〔手数〕が10である整�
 <div class="s">(4)　〔手数〕が8である整数をすべてたすと，いくつになりますか．</div>
 {box(124)}{ans(a())}'''
 def sheet(n,L,R): return f'''<section class="sh"><header><div class="ti">PP麻布そっくりテスト 第1回<br><span class="su">算　数</span><br>（その{n}）</div><table><tr><th>受験番号</th><td></td></tr><tr><th>氏　　名</th><td></td></tr></table></header><div class="c L">{L}</div><div class="c R">{R}</div><div class="ft"><span>整理番号</span><i></i><span style="margin-left:22mm">小計</span><i></i></div></section>'''
-cover='''<section class="sh"><div class="cv"><div class="t1">算　　数</div><div class="t2">（PP麻布そっくりテスト　第1回）</div><div class="t3">60分・60点満点</div><div class="cb"><p>《 注 意 》</p><ol><li>開始の合図があるまでは，問題用紙を開けてはいけません．</li><li>問題（解答）用紙は3枚あります．はじめに3枚そろっているかを確かめ，すべての用紙に名前を書きなさい．</li><li>終了の合図があったら，ただちに筆記用具を置きなさい．</li><li>用紙の余白は計算などに使ってかまいません．ただし，答えを求めるのに必要な図・式・計算・考えなどは，枠の中に書きなさい．</li><li>とちゅうまでの考えにも点がつくことがあります．消さずに残しなさい．</li></ol><p class="time">始めた時刻　　　時　　　分　　　終えた時刻　　　時　　　分</p></div></div></section>'''
+cover='''<section class="sh"><div class="cv"><div class="t1">算　　数</div><div class="t2">（PP麻布そっくりテスト　第1回）</div><div class="t3">60分・60点満点</div><div class="cb"><p>《 注 意 》</p><ol><li>開始の合図があるまでは，問題用紙を開けてはいけません．</li><li>問題（解答）用紙は3枚あります．はじめに3枚そろっているかを確かめ，すべての用紙に「受験番号」「氏名」を書きなさい．</li><li>答えは，決められた答のらんに，はっきりと書きなさい．</li><li>答えを求めるのに必要な図・式・計算・考えなどは，枠の中に書きなさい．</li><li>用紙の余白は計算などに使ってかまいません．</li><li>円周率の値を用いるときは，3.14として計算しなさい．</li><li>席をはなれたいときや，気分が悪くなったときは，だまって手をあげなさい．</li><li>終了の合図があったら，ただちに筆記用具を置き，用紙を番号の順に重ねて，裏返しなさい．</li></ol><p class="time">始めた時刻　　　時　　　分　　　終えた時刻　　　時　　　分</p></div></div></section>'''
 css='''@page{size:297mm 420mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:"Hiragino Mincho ProN",serif;color:#111;font-size:12.2pt;line-height:1.72}
 .sh{position:relative;width:297mm;height:419.5mm;break-after:page;overflow:hidden}header{position:absolute;left:14mm;top:11mm;display:flex;gap:16mm;align-items:center}.ti{text-align:center;font-size:12pt;line-height:1.5}.su{font-size:22pt}table{border-collapse:collapse}th,td{border:.35mm solid #111;height:12mm;font-size:14pt;font-weight:400}th{width:32mm}td{width:80mm}
 .c{position:absolute;top:56mm;width:127mm;height:322mm}.L{left:14mm}.R{left:156mm}.box{border:.3mm solid #111;margin-top:1.5mm;clear:both}.ans{display:flex;justify-content:flex-end;align-items:center;margin:1.5mm 0 2.5mm;font-size:14pt}.ans b{margin-right:5mm;font-family:"Hiragino Sans";font-weight:600}.a{display:inline-block;height:14mm;border:.3mm solid #111;vertical-align:middle;margin:.6mm}.a.l{padding:3mm 4mm}.u{margin:0 1.5mm;font-size:13pt}.big{display:inline-block;border:.35mm solid #111;width:7mm;height:7mm;line-height:6.4mm;text-align:center;font-weight:700;font-size:15pt;margin-right:3mm}.sq{display:inline-block;width:7mm;height:5.4mm;border:.3mm solid #111;vertical-align:-.8mm;margin:0 1mm}.siki{text-align:center;font-size:15pt;margin:3mm 0}.fr{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.15;margin:0 .6mm;text-align:center;font-size:12.5pt}.fr i{font-style:normal;padding:0 1mm}.fr i+i{border-top:.3mm solid #111}.fl{float:right;margin:0 0 1mm 3mm;text-align:center}.fc,.cap{text-align:center;font-size:10.5pt;line-height:1.3}.row{display:flex;justify-content:center;gap:18mm;margin:2mm 0}.s{margin-top:1.5mm}.btn{margin:1mm 0 1mm 8mm}.tz{font-size:11pt}.grid{text-align:left;line-height:1}svg{font-family:"Hiragino Mincho ProN"}

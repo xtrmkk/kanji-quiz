@@ -21,8 +21,12 @@ def go(t,w,top):
     return t,w,t+F(top,100)
 def peak(w): return (24-2*w)*100
 print('3-2',peak(10)); a=go(F(24),F(10),1200); print('3-3,4',[float(x) for x in a]); print('3-5',float(a[1]/(a[2]/2)*100))
-print('3-7',[h for h in range(0,3001,10) if go(F(24),F(10),h)[2]==27]); b=go(a[2],a[1],1200); print('3-8',[float(x) for x in b])
+b=go(a[2],a[1],1200); assert [float(x) for x in b]==[16,8,28]
+# 三つの日：山の高さ1400m。西の温度と、ありうる水蒸気の量（0.5gきざみ）を全部ためす
+for name,w0,e0 in (('1日目',24,24),('2日目',20,25),('3日目',24,30)):
+    ok=[(w/2,float(peak2)) for w in range(2,2*w0//2+1) for peak2 in [(F(w0)-w)*100] if go(F(w0),F(w,2),1400)[2]==e0]
+    print('3-8',name,'水蒸気g・雲のでき始めm',ok[:3],len(ok))
 # 4
 air=lambda p,a=3:F(a)/F(p); mass=lambda p,m=4,a=3:F(m)+4-air(p,a)
 print('4-表',[float(air(F(x))) for x in ('1','1.2','1.25','1.5','2')],'4-1',float(air('2.5')),'4-3',float(mass('1.25')))
-thr=lambda m:F(3)/(F(m)+4-6); print('4-4',float(thr(4)),'4-5(1)',float(thr(F(9,2))),'(2)',float(6-4+air('1.25')-4)); print('4-8 重さ',float(mass(1,4,F(3,2))),'→',float(mass(1,4,F(3,2))-6))
+thr=lambda m:F(3)/(F(m)+4-6); print('4-4',float(thr(4)),'4-5(1)',float(thr(F(9,2))),'(2)',float(6-4+air('1.25')-4)); print('4-8 重さが6gの深さ',[h for h in range(0,101) if mass(1+F(h,100))==6],'÷10 m')

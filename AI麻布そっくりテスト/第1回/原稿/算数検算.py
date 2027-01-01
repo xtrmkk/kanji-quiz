@@ -11,7 +11,9 @@ sq=lambda P,Q:((P[0]+Q[1]-P[1],P[1]-Q[0]+P[0]),(Q[0]+Q[1]-P[1],Q[1]-Q[0]+P[0]))
 ar=lambda P:abs(sum(P[i-1][0]*P[i][1]-P[i][0]*P[i-1][1] for i in range(len(P))))/2
 Fp,G=sq(B,C);H,I=sq(C,A);D,E=sq(A,B)
 assert math.dist(A,B)==10 and math.dist(A,C)==17
-assert ar([A,D,I])==84 and ar([D,E,Fp,G,H,I])==1166
+assert ar([A,D,I])==ar([B,E,Fp])==ar([C,G,H])==84
+x,y,z=math.dist(D,I),math.dist(E,Fp),math.dist(G,H); p=(x+y+z)/2
+assert abs(math.sqrt(p*(p-x)*(p-y)*(p-z))-252)<1e-6      # ヘロンの公式（別のやり方）
 # 3 太郎=1、町の間L、バスの速さvを全部ためし、12分に出会い・24分に追いこされるもの
 def bus(t,L,v,s=3):       # A町からの距離
     d=F(L)/v; t=F(t)%(2*(d+s))
